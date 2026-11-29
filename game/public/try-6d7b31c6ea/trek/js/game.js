@@ -58,7 +58,7 @@ function startLevel(i,fromCp){var L=TK.LEVELS[i];try{TK.audio();TK.Music.mute(!S
  S.npieces=4+L.tier;S.pieces=cp?(cp.pieces||0):0;S.gates=[];for(var gi=1;gi<=S.npieces;gi++){var pz=Math.round(L.len*gi/(S.npieces+1));S.zones.forEach(function(q){if(pz>q.a-30&&pz<q.b+25)pz=q.b+34});if(pz<L.len-100&&pz>S.D+60){S.gates.push(pz);S.ents.push({t:"gate",lane:0,z:pz,len:7,q:makeQ(gi),opened:-1,broke:-1,checked:false})}}
  placeSigns();
  if(use3d){S.loading=true;showLoad(true);setTimeout(function(){try{R3.reset(L,S)}catch(e){}S.loading=false;showLoad(false)},30)}[.5,.8].forEach(function(f,k){if(L.len*f>S.D+30)S.ents.push({t:"cp",lane:0,z:L.len*f,k:k})});
- for(var w=0;w<48;w++)S.wx.push(newWx(true));
+ for(var w=0;w<((S.L.weather==="leaves"||S.L.weather==="petals")?30:48);w++)S.wx.push(newWx(true));
  banner();hud();["ovStart","ovLevels","ovHow","ovDone","ovFail"].forEach(function(id){$(id).classList.add("hide")});$("top").classList.remove("hide");$("stage").classList.remove("hide");if(window.GT)GT.hit("play","trek")}
 function banner(){S.banner={t0:S.t,txt:S.L}}
 function hud(){$("sc").textContent=S.pieces+"/"+S.npieces;$("ds").textContent=Math.floor(S.D)+"m";var h="";for(var i=0;i<3;i++)h+='<i style="--h:'+(i<S.hearts?HEART1:HEART0)+'"></i>';$("hr").innerHTML=h}
@@ -124,7 +124,7 @@ function completeLevel(){if(S.over)return;S.over=true;var bs=recordBest();var st
  $("dNext").textContent=last?"WORLD MAP":"NEXT COUNTRY";$("dNext").onclick=function(){$("ovDone").classList.add("hide");if(last)showLevels(S.li,null);else{showLevels(S.li,S.li+1)}};
  $("dAgain").onclick=function(){startLevel(S.li,false)};
  $("ovDone").classList.remove("hide");$("top").classList.add("hide")}
-function failLevel(){if(S.over)return;S.over=true;var bf=recordBest();saveProg();TK.Music.stop();tone(150,.5,"sawtooth",.1);$("fSub").textContent=(S.cd<.5?"CRUSHED BY THE BOULDER! ":"")+S.L.n+" · "+Math.floor(S.D/S.L.len*100)+"% · SCORE "+bf.sc.toLocaleString()+(bf.nb?" · NEW BEST!":"");var hasCp=S.cp&&S.cp.li===S.li;$("fRetry").textContent=hasCp?"RETRY FROM CHECKPOINT":"TRY AGAIN";$("fRetry").onclick=function(){startLevel(S.li,hasCp)};$("fMap").onclick=function(){$("ovFail").classList.add("hide");showLevels(S.li,null)};setTimeout(function(){$("ovFail").classList.remove("hide");$("top").classList.add("hide")},700)}
+function failLevel(){if(S.over)return;S.over=true;var bf=recordBest();saveProg();TK.Music.stop();tone(150,.5,"sawtooth",.1);$("fSub").textContent=(S.cd<.5?"CAUGHT BY THE CHASERS! ":"")+S.L.n+" · "+Math.floor(S.D/S.L.len*100)+"% · SCORE "+bf.sc.toLocaleString()+(bf.nb?" · NEW BEST!":"");var hasCp=S.cp&&S.cp.li===S.li;$("fRetry").textContent=hasCp?"RETRY FROM CHECKPOINT":"TRY AGAIN";$("fRetry").onclick=function(){startLevel(S.li,hasCp)};$("fMap").onclick=function(){$("ovFail").classList.add("hide");showLevels(S.li,null)};setTimeout(function(){$("ovFail").classList.remove("hide");$("top").classList.add("hide")},700)}
 
 /* ---------------- level select (the world map) ---------------- */
 var lc=$("lc"),lx=lc.getContext("2d");
@@ -141,11 +141,12 @@ function sizeLevels(){var r=$("ovLevels").getBoundingClientRect();if(!r.width)re
 
 /* ---------------- drawing the world of a level ---------------- */
 function wxNew(){}
-function newWx(init){var T=S.L.weather,w={x:Math.random()*W,y:init?Math.random()*H:-10,p:Math.random()*6.28,s:1+Math.random()*2.5};if(T==="snow"){w.vy=40+Math.random()*60;w.vx=-10+Math.random()*20}else if(T==="petals"||T==="leaves"){w.vy=25+Math.random()*30;w.vx=-20+Math.random()*30}else if(T==="dust"){w.y=HZ+Math.random()*(H-HZ);w.vx=-90-Math.random()*90;w.vy=Math.random()*8;w.x=Math.random()*W}else{w.vy=0;w.vx=0}return w}
+function newWx(init){var T=S.L.weather,w={x:Math.random()*W,y:init?Math.random()*H:-10,p:Math.random()*6.28,s:1+Math.random()*2.5,r:Math.random()*6.28};if(T==="snow"){w.vy=40+Math.random()*60;w.vx=-10+Math.random()*20}else if(T==="petals"||T==="leaves"){w.vy=22+Math.random()*26;w.vx=-16+Math.random()*24;var P=T==="leaves"?[["#7bd86a","#4fae3e"],["#a6e063","#6fb83a"],["#7bd86a","#4fae3e"],["#e8b82a","#c98f1a"]]:[["#ffc4d8","#f08aae"],["#fff0f4","#f5c6d6"]],pc=P[Math.floor(Math.random()*P.length)];w.c1=pc[0];w.c2=pc[1]}else if(T==="dust"){w.y=HZ+Math.random()*(H-HZ);w.vx=-90-Math.random()*90;w.vy=Math.random()*8;w.x=Math.random()*W}else{w.vy=0;w.vx=0}return w}
+function drawLeaf(c,w,veins){var L=3+w.s*2.1,fl=Math.cos(w.p*1.4),k=Math.max(.22,Math.abs(fl));c.save();c.translate(w.x+Math.sin(w.p*.8)*5,w.y);c.rotate(Math.sin(w.p*.6)*.8+w.r);c.scale(1,k);c.fillStyle=fl>0?w.c1:w.c2;c.beginPath();c.moveTo(-L,0);c.quadraticCurveTo(-L*.2,-L*.62,L,0);c.quadraticCurveTo(-L*.2,L*.62,-L,0);c.fill();if(veins){c.strokeStyle="rgba(20,70,20,.5)";c.lineWidth=.7;c.beginPath();c.moveTo(-L,0);c.lineTo(L*.8,0);c.stroke()}c.restore()}
 function updWx(dt){var T=S.L.weather;if(T==="none")return;S.wx.forEach(function(w){w.x+=(w.vx-S.x*10)*dt;w.y+=w.vy*dt;w.p+=dt*2;if(T==="dust"){if(w.x<-20){w.x=W+10;w.y=HZ+Math.random()*(H-HZ)}}else if(w.y>H+10||w.x<-20||w.x>W+20){w.y=-10;w.x=Math.random()*W}})}
 function drawWx(c){var T=S.L.weather;if(T==="none")return;S.wx.forEach(function(w){if(T==="snow"){c.fillStyle="rgba(255,255,255,"+(.5+w.s*.15)+")";c.beginPath();c.arc(w.x,w.y,w.s*.9,0,7);c.fill()}
- else if(T==="petals"){c.fillStyle=w.s>2?"#ffc4d8":"#fff0f4";c.save();c.translate(w.x,w.y);c.rotate(w.p);c.beginPath();c.ellipse(0,0,w.s*1.6,w.s*.8,0,0,7);c.fill();c.restore()}
- else if(T==="leaves"){c.fillStyle=w.s>2?"#7bd86a":"#e8b82a";c.save();c.translate(w.x,w.y);c.rotate(w.p);c.beginPath();c.ellipse(0,0,w.s*1.8,w.s*.9,0,0,7);c.fill();c.restore()}
+ else if(T==="petals"){drawLeaf(c,w,false)}
+ else if(T==="leaves"){drawLeaf(c,w,true)}
  else if(T==="dust"){c.strokeStyle="rgba(255,230,170,"+(.12+w.s*.03)+")";c.lineWidth=w.s*.7;c.beginPath();c.moveTo(w.x,w.y);c.lineTo(w.x+22*w.s,w.y-1);c.stroke()}})}
 function decals(c,L,par,idx,a,b){var seed=(idx*7919+13)>>>0;function r(){seed=(seed*9301+49297)%233280;return seed/233280}var g=L.ground,s=a.s;
  function ell(x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
