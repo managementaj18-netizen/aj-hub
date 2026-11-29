@@ -30,7 +30,7 @@ function makeQ(k){var L=S.L,idx=S.li,pool=[],i;for(i=Math.max(0,idx-14);i<=Math.
  prompt=type==="cap"?"CAPITAL OF "+L.n+"?":type==="flag"?"FLAG OF "+L.n+"?":L.cap.toUpperCase()+" IS THE CAPITAL OF…";
  return{type:type,prompt:prompt,opts:opts,ok:ok}}
 function rowGap(){var p=S.D/S.L.len;return Math.max(11,27-S.L.dd*9-p*6)}
-function mkLow(e){if(e.t==="low"&&TK.R3D&&TK.R3D.Props&&TK.R3D.Props.smallAnimal&&TK.R3D.Props.smallAnimal(S.L)&&Math.random()<.5){e.run=Math.random()<.5?-1:1;e.lane=Math.max(-1,Math.min(1,e.lane))}return e}
+function mkLow(e){if(e.t==="low"&&TK.R3D&&TK.R3D.Props&&TK.R3D.Props.pickAnimal){e.an=TK.R3D.Props.pickAnimal(S.L);if(TK.R3D.Props.smallAnimal(e.an)&&Math.random()<.5){e.run=Math.random()<.5?-1:1;e.lane=Math.max(-1,Math.min(1,e.lane))}}return e}
 function spawnRow(z){if(z<45||z>S.L.len-70)return;for(var gi=0;gi<S.gates.length;gi++)if(Math.abs(z-S.gates[gi])<30)return;var r=Math.random(),lanes=[-1,0,1],L=lanes[(Math.random()*3)|0];if(Math.random()<.028){S.ents.push({t:"shield",lane:L,z:z});return}
  var dd=S.L.dd,q2=Math.random(),oth=lanes.filter(function(l){return l!==L});
  if(dd>.4&&z>100&&q2<.2+dd*.1){S.ents.push({t:"roll",lane:L,z:z+14,vz:6+Math.random()*3});addCoins(oth[(Math.random()*2)|0],z,4,false);return}
@@ -38,7 +38,7 @@ function spawnRow(z){if(z<45||z>S.L.len-70)return;for(var gi=0;gi<S.gates.length
  if(r<.30+(1-hard)*.15){addCoins(L,z,5+((Math.random()*3)|0),Math.random()<.45)}
  else if(r<.62){var t=T[(Math.random()*T.length)|0];S.ents.push(mkLow({t:t,lane:L,z:z}));var o=lanes.filter(function(l){return l!==L});addCoins(o[(Math.random()*2)|0],z,4,false)}
  else if(r<.90){var a=lanes.slice();a.sort(function(){return Math.random()-.5});var t1=T[(Math.random()*T.length)|0],t2=T[(Math.random()*T.length)|0];S.ents.push(mkLow({t:t1,lane:a[0],z:z}));S.ents.push(mkLow({t:t2,lane:a[1],z:z}));addCoins(a[2],z,5,false)}
- else{var ft=Math.random()<.5?"low":"high";S.ents.push({t:ft,lane:0,z:z,full:true});addCoins(0,z-6,4,false)}}
+ else{var ft=Math.random()<.5?"low":"high";S.ents.push(mkLow({t:ft,lane:0,z:z,full:true}));addCoins(0,z-6,4,false)}}
 var OVC={};
 function overlayFor(L){var f=OVC[L.id];if(f)return f;f=document.createElement("canvas");f.width=180;f.height=320;var c=f.getContext("2d");c.scale(.5,.5);c.fillStyle=L.tint;c.fillRect(0,0,W,H);var gl=c.createRadialGradient(250,HZ-66,6,250,HZ-66,200);gl.addColorStop(0,"rgba(255,245,200,.22)");gl.addColorStop(1,"rgba(255,245,200,0)");c.fillStyle=gl;c.fillRect(0,0,W,H);var vg=c.createRadialGradient(180,330,200,180,330,480);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.28)");c.fillStyle=vg;c.fillRect(0,0,W,H);OVC[L.id]=f;return f}
 var FOGC={};

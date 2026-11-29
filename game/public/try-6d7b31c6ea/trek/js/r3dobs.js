@@ -113,7 +113,7 @@ Pr.entity=function(L,e){var key,make;if(e.t==="sign"){key="sign"+e.dir;make=func
  else if(e.t==="coin"){key="coin";make=Pr.coin}else if(e.t==="mag"){key="mag";make=Pr.magnet}else if(e.t==="shield"){key="shield";make=Pr.shield}else if(e.t==="roll"){key="roll";make=Pr.roller}else if(e.t==="ramp"){key="ramp";make=Pr.ramp}else if(e.t==="jet"){key="jet";make=Pr.jetpack}
  else if(e.t==="block"&&e.len){key="train"+e.len;make=function(){return Pr.train(L,e.len)}}
  else if(e.t==="finish"||e.t==="cp")return Pr.gate(e.t==="finish");else if(e.t==="chest")return Pr.chest();
- else{key=e.t+"|"+((L.obs||{})[e.t])+"|"+(e.t==="low"?Pr.animalOf(L):"")+"|"+(e.full?1:0);make=function(){return Pr.obstacle(L,e.t,!!e.full)}}
+ else{key=e.t+"|"+((L.obs||{})[e.t])+"|"+(e.t==="low"?(e.an||Pr.animalOf(L)):"")+"|"+(e.full?1:0);make=function(){return Pr.obstacle(L,e.t,!!e.full,e.an)}}
  var p=PC[key];if(!p){p=PC[key]=make();markShared(p);ALL.push(p)}return p.clone()};
 var NAT={boreal:["snowpine","snowpine","snowpine"],namer:["oak","oak"],latam:["palm","cactus","oak"],trop:["jungle","banana","jungle","palm"],island:["palm","palm","palm"],andes:["rocks","fir"],pampas:["oak","oak"],savanna:["acacia","baobab","acacia"],desert:["palm","rocks","cactus"],med:["oak","palm"],euro:["oak","oak","birch"],alps:["snowpine","fir"],steppe:["rocks"],india:["palm","banana","oak"],east:["cherry","cherry","fir"],sea:["palm","banana","palm"],pacific:["fir","jungle","oak"],outback:["rocks","cactus","acacia"]};
 var CITY={namer:.82,euro:.85,med:.85,latam:.8,east:.7,sea:.78,india:.8,desert:.65,alps:.6,boreal:.5,trop:.28,savanna:.2,island:.3,andes:.3,pampas:.22,steppe:.18,pacific:.3,outback:.15};
@@ -303,15 +303,18 @@ ANI.monkey=function(){return aQuad({c:"#7a5030",l:"#e6c49a",ear:"round",tail:"lo
 ANI.panda=function(){return aQuad({c:"#f6f6f6",d:"#1a1a1a",leg:"#1a1a1a",ec:"#1a1a1a",ear:"round",patch:1,tail:"thin",s:1.05})};
 ANI.snake=function(){return aSnake("#4aa84a",false)};ANI.cobra=function(){return aSnake("#b8962a",true)};
 ANI.croc=function(){return aCroc("#4a8a3a",1)};ANI.lizard=function(){return aCroc("#8a9a3a",.7)};
-ANI.crab=aCrab;ANI.scorpion=aScorpion;
+ANI.crab=aCrab;ANI.scorpion=aScorpion;ANI.fox=function(){return aQuad({c:"#d8722a",l:"#f6ead8",ec:"#a8481a",tail:"bush",tc:"#f4ecdf"})};ANI.bear=function(){return aQuad({c:"#5a4030",l:"#8a6a50",ear:"round",tail:"thin",s:1.08,fangs:1})};
 function animalOf(L){var n=(L.obs||{}).low,k=L.kit;
  if(n==="snowlog")return"arcticfox";if(n==="barrier")return L.id==="sg"?"lizard":"wolf";
  if(n==="stonewall")return k==="savanna"?"lioncub":k==="desert"?"scorpion":k==="outback"?"croc":"boar";
  if(n==="jlog")return k==="pacific"?"boar":"snake";if(n==="bamboo")return k==="island"?"crab":k==="india"?"tiger":"monkey";
  if(n==="rope")return"panda";if(n==="naga")return"cobra";return null}
-Pr.animalOf=animalOf;Pr.smallAnimal=function(L){return /^(arcticfox|crab|lizard|scorpion|monkey|snake)$/.test(animalOf(L)||"")};
+var POOL={boreal:["arcticfox","wolf","bear"],namer:["wolf","fox","bear"],euro:["wolf","boar","fox"],med:["wolf","boar","fox"],alps:["wolf","fox","bear"],latam:["boar","lizard","snake"],andes:["boar","fox","lizard"],pampas:["boar","fox","lizard"],savanna:["lioncub","scorpion","lizard"],desert:["scorpion","snake","lizard"],steppe:["wolf","fox","boar"],outback:["croc","lizard","scorpion"],trop:["snake","monkey","tiger"],pacific:["boar","lizard","fox"],island:["crab","lizard","monkey"],india:["tiger","monkey","snake"],sea:["monkey","crab","lizard","snake"],east:["panda","monkey","fox"]};
+Pr.animalPool=function(L){if(L.id==="kh")return["cobra","monkey","crab"];if(L.id==="sg")return["lizard","monkey","crab"];return POOL[L.kit]||[animalOf(L)]};
+Pr.pickAnimal=function(L){var p=Pr.animalPool(L);return p[Math.floor(Math.random()*p.length)]};
+Pr.animalOf=animalOf;Pr.smallAnimal=function(an){return /^(arcticfox|crab|lizard|scorpion|monkey|snake|fox)$/.test(an||"")};
 function animalGroup(an,full){var f=ANI[an];if(!full){var s1=f();s1.scale.setScalar(1.22);return s1}var g=new T.Group();[-2,0,2].forEach(function(x,i){var a=f();a.position.x=x;a.rotation.y=(i-1)*.12;g.add(a)});return g}
-Pr.obstacle=function(L,type,full){var o=L.obs||{},name=o[type],w=full?5.8:1.7,g;
- var an=type==="low"?animalOf(L):null;if(an&&ANI[an]){g=animalGroup(an,full)}else{var tab=type==="block"?SK:type==="low"?LK:HK;var f=tab[name]||tab[Object.keys(tab)[0]];g=f(w,L);if(full){g.scale.x=1}}
+Pr.obstacle=function(L,type,full,an0){var o=L.obs||{},name=o[type],w=full?5.8:1.7,g;
+ var an=type==="low"?(an0||animalOf(L)):null;if(an&&ANI[an]){g=animalGroup(an,full)}else{var tab=type==="block"?SK:type==="low"?LK:HK;var f=tab[name]||tab[Object.keys(tab)[0]];g=f(w,L);if(full){g.scale.x=1}}
  H.shadowAll(g,true,true);return g}
 })(window.TK=window.TK||{});
