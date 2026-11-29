@@ -274,12 +274,12 @@ function aQuad(o){var g=new T.Group(),L=new T.Group(),c=o.c,d=o.d||H.shade(c,-.3
  var t=new T.Group();t.name="tail";t.position.set(0,.55,-.5);L.add(t);
  if(o.tail==="bush")H.sph(.15,o.tc||c,0,.04,-.2,t,null,1,1,1.8);else if(o.tail==="long"){var tl=H.cyl(.035,.03,.6,H.mat(d),0,.25,-.12,t,6);tl.rotation.x=-.7;H.sph(.06,d,0,.5,-.33,t)}else if(o.tail==="thin")H.cyl(.03,.02,.4,H.mat(d),0,0,-.2,t,6).rotation.x=-Math.PI/2.4;
  return g}
-function aSnake(col,cobra){var g=new T.Group(),m=H.mat(col);g.userData.an=1;
- [[.38,.15,.15],[.29,.3,.14],[.2,.44,.13]].forEach(function(r){var t=new T.Mesh(new T.TorusGeometry(r[0],r[2],8,18),m);t.rotation.x=Math.PI/2;t.position.y=r[1];g.add(t)});
- var hd=new T.Group();hd.name="head";hd.position.set(0,.6,.05);g.add(hd);H.cyl(.09,.12,.34,m,0,-.1,0,hd,8);
- if(cobra)H.sph(1,H.shade(col,.12),0,.08,0,hd,null,.3,.26,.05);
- H.sph(.16,col,0,.16,.1,hd,null,1,.8,1.3);aEyes(hd,.08,.2,.22,.8);
- H.box(.012,.012,.12,"#d02020",0,.1,.34,hd);H.box(.05,.012,.012,"#d02020",0,.1,.4,hd);return g}
+function aSnake(col,cobra){var g=new T.Group(),m=H.mat(col),bl=H.mat(H.shade(col,.3));g.userData.an=1;var b=new T.Group();b.name="tail";g.add(b);
+ for(var i=0;i<12;i++){var u=i/11,z=-.62+u*1.0,x=Math.sin(u*7)*.3*(1-u*.4);H.sph(.1-(1-u)*.035,i%2?m:bl,x,.1,z,b)}
+ var hd=new T.Group();hd.name="head";hd.position.set(Math.sin(7)*.18,.1,.4);g.add(hd);
+ H.cyl(.085,.1,.32,m,0,.17,0,hd,8);if(cobra)H.sph(1,H.shade(col,.12),0,.36,.03,hd,null,.26,.24,.05);
+ H.sph(.14,col,0,.4,.07,hd,null,1,.8,1.3);aEyes(hd,.075,.45,.19,.8);
+ H.box(.012,.012,.14,"#d02020",0,.37,.3,hd);H.box(.06,.012,.012,"#d02020",0,.37,.37,hd);return g}
 function aCroc(col,s){var g=new T.Group(),L=new T.Group();g.add(L);L.scale.setScalar(s||1);g.userData.an=1;var lt=H.shade(col,.4);
  H.sph(1,col,0,.3,0,L,null,.38,.2,.8);var t=new T.Group();t.name="tail";t.position.set(0,.28,-.7);L.add(t);H.cone(.17,.9,H.mat(col),0,0,-.4,t,8).rotation.x=-Math.PI/2;
  H.box(.3,.13,.6,col,0,.27,.95,L);H.box(.28,.06,.56,lt,0,.2,.95,L);for(var i=0;i<4;i++)[-1,1].forEach(function(sd){H.cone(.018,.05,H.mat("#fff"),sd*.14,.22,.7+i*.14,L,4).rotation.x=Math.PI});
@@ -309,8 +309,8 @@ function animalOf(L){var n=(L.obs||{}).low,k=L.kit;
  if(n==="stonewall")return k==="savanna"?"lioncub":k==="desert"?"scorpion":k==="outback"?"croc":"boar";
  if(n==="jlog")return k==="pacific"?"boar":"snake";if(n==="bamboo")return k==="island"?"crab":k==="india"?"tiger":"monkey";
  if(n==="rope")return"panda";if(n==="naga")return"cobra";return null}
-Pr.animalOf=animalOf;
-function animalGroup(an,full){var f=ANI[an];if(!full)return f();var g=new T.Group();[-2,0,2].forEach(function(x,i){var a=f();a.position.x=x;a.rotation.y=(i-1)*.12;g.add(a)});return g}
+Pr.animalOf=animalOf;Pr.smallAnimal=function(L){return /^(arcticfox|crab|lizard|scorpion|monkey|snake)$/.test(animalOf(L)||"")};
+function animalGroup(an,full){var f=ANI[an];if(!full){var s1=f();s1.scale.setScalar(1.22);return s1}var g=new T.Group();[-2,0,2].forEach(function(x,i){var a=f();a.position.x=x;a.rotation.y=(i-1)*.12;g.add(a)});return g}
 Pr.obstacle=function(L,type,full){var o=L.obs||{},name=o[type],w=full?5.8:1.7,g;
  var an=type==="low"?animalOf(L):null;if(an&&ANI[an]){g=animalGroup(an,full)}else{var tab=type==="block"?SK:type==="low"?LK:HK;var f=tab[name]||tab[Object.keys(tab)[0]];g=f(w,L);if(full){g.scale.x=1}}
  H.shadowAll(g,true,true);return g}
