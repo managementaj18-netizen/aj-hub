@@ -844,13 +844,17 @@ const DEFS = {
 const CHECKIN_META = {icon:'✍️', short:'ឆែកអ៊ីន', title:'Guest Check-in', full:'Guest Registration & Declaration'};
 const TABLET_TYPES = ['booking','checkin','arrival','companion','guarantee','cancel','luggage','leave','stock','drinks'];
 const LIST_TYPES = [...TABLET_TYPES,'guard']; /* boss list/filter only — 🛡️ guard report is opened by staff from «💬 សារពីមេ», never a locked tablet form */
-const QR_TYPES = [...TABLET_TYPES,'decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
+const QR_TYPES = [...TABLET_TYPES,'scan','decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
 const qrHash = t => t==='payroll'?'#payroll':t==='view'?'#view':'#f/'+t;
 const DECL_URL = 'https://aj-guest-declaration-23-08-26.netlify.app/';
 const DECL_META = {icon:'📋', short:'ប្រកាសភ្ញៀវ', title:'Guest Declaration Form', full:'Guest Declaration Form'};
-const qrUrl = t => t==='decl'?DECL_URL:location.href.split('#')[0]+qrHash(t);
+const SCAN_URL = 'https://aj-kampot-guest.pages.dev/';
+const SCAN_META = {icon:'🛂', short:'ស្កេនភ្ញៀវ', title:'Guest Scan · Passport / ID', full:'A&J Guest Scan (Passport / ID)'};
+/* staff opens the scan app without login: reuse the Staff link key saved on this device (⚙️ on the Check-in form) */
+const scanUrl = () => { try{ const l=ls.get('aj_scan_stafflink')||''; const k=l?new URL(l).searchParams.get('k'):''; return SCAN_URL+(k?'?k='+encodeURIComponent(k):''); }catch(e){ return SCAN_URL; } };
+const qrUrl = t => t==='decl'?DECL_URL:t==='scan'?scanUrl():location.href.split('#')[0]+qrHash(t);
 const VIEW_META = {icon:'📅', short:'Booking Board', title:'Booking Board · View only', full:'Booking Board (មើលតែប៉ុណ្ណោះ)'};
-const typeMeta = t => t==='checkin'?CHECKIN_META:t==='view'?VIEW_META:t==='decl'?DECL_META:DEFS[t];
+const typeMeta = t => t==='checkin'?CHECKIN_META:t==='view'?VIEW_META:t==='decl'?DECL_META:t==='scan'?SCAN_META:DEFS[t];
 
 /* =====================================================================
    HELPERS
