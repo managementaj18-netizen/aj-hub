@@ -846,7 +846,7 @@ const CHECKIN_META = {icon:'✍️', short:'ឆែកអ៊ីន', title:'Guest
 const TABLET_TYPES = ['booking','checkin','arrival','companion','guarantee','cancel','luggage','leave','stock','drinks'];
 const LIST_TYPES = [...TABLET_TYPES,'guard']; /* boss list/filter only — 🛡️ guard report is opened by staff from «💬 សារពីមេ», never a locked tablet form */
 const QR_TYPES = [...TABLET_TYPES,'hk','scan','decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
-const qrHash = t => t==='payroll'?'#payroll':t==='view'?'#view':t==='hk'?'#hk':'#f/'+t;
+const qrHash = t => t==='payroll'?'#payroll':t==='view'?'#view':t==='hk'?'#housekeeping':'#f/'+t;
 const HK_META = {icon:'🧹', short:'អ្នកសម្អាត', title:'Housekeeping · Room cleaning', full:'Housekeeping (អ្នកសម្អាត)'};
 const DECL_URL = 'https://aj-guest-declaration-23-08-26.netlify.app/';
 const DECL_META = {icon:'📋', short:'ប្រកាសភ្ញៀវ', title:'Guest Declaration Form', full:'Guest Declaration Form'};
@@ -971,10 +971,11 @@ function stockPost(r){ r.itemName=(r.item===NEW_ITEM?r.newItem:r.item)||r.newIte
    ===================================================================== */
 /* ---------- tablet lock: a guest tablet can only show its own form; everything else needs the staff PIN ---------- */
 const TAB=()=>{try{return JSON.parse(ls.get('ajhub_tablet')||'null')}catch(e){return null}};
-const setTAB=v=>v?ls.set('ajhub_tablet',JSON.stringify(v)):(()=>{try{localStorage.removeItem('ajhub_tablet')}catch(e){}})();
+const BOSSDEV=()=>ls.get('ajhub_bossdev')==='1'; /* this browser has logged in as boss → links open normally (no tablet / housekeeping lock) */
+const setTAB=v=>v?(()=>{try{localStorage.removeItem('ajhub_bossdev')}catch(e){} return ls.set('ajhub_tablet',JSON.stringify(v));})():(()=>{try{localStorage.removeItem('ajhub_tablet')}catch(e){}})();
 const unlocked=()=>{try{return sessionStorage.getItem('ajhub_unlock')==='1'}catch(e){return false}};
 /* 🧹 housekeeping-only device: opened from the Housekeeping QR (#hk) → this device only ever shows room cleaning, no guest info / forms / board. Cleared when the boss logs in on it. */
-const HKO=()=>ls.get('ajhub_hkonly')==='1';
+const HKO=()=>!BOSSDEV()&&ls.get('ajhub_hkonly')==='1';
 const setUnlocked=v=>{try{v?sessionStorage.setItem('ajhub_unlock','1'):sessionStorage.removeItem('ajhub_unlock')}catch(e){}};
 function deviceKey(){ const t=TAB(); return (t&&t.key)||staffKey()||bossKey()||ls.get('ajhub_view_key')||''; }
 function showLock(html){ ['vHome','vTablet','vForm','vBoss','vStaff','vView'].forEach(v=>$(v).classList.add('hide')); $('vLock').classList.remove('hide');
@@ -992,11 +993,12 @@ async function doUnlock(){ const p=await checkPin(); if(!p) return; const t=TAB(
     <p><button class="btn alt sm" style="color:var(--bad);margin-top:10px" onclick="if(confirm('ដកការចាក់សោ? ថេប្លេតនេះនឹងលែងជាថេប្លេតភ្ញៀវ។')){setTAB(null);setUnlocked(false);location.hash='';route()}">ដកការចាក់សោថេប្លេតនេះ</button></p>`); }
 function route(){
   const h=location.hash.replace('#',''); clearTimeout(window._rt);
-  if(h==='hk') ls.set('ajhub_hkonly','1');
+  if(h==='housekeeping'){ history.replaceState(null,'','#hk'); return route(); }
+  if(h==='hk'&&!BOSSDEV()) ls.set('ajhub_hkonly','1');
   if(HKO()&&h!=='hk'&&h!=='boss'&&h!=='payroll'){ history.replaceState(null,'','#hk'); return route(); }
   ['vHome','vTablet','vForm','vBoss','vStaff','vLock','vView'].forEach(v=>$(v).classList.add('hide'));
   const T=TAB(); $('lockBtn').classList.toggle('hide',!T);
-  if(T&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
+  if(T&&!BOSSDEV()&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
   const ft=h==='tablet'?'checkin':(h.startsWith('f/')?h.slice(2):'');
   if(ft&&(ft==='checkin'||(DEFS[ft]&&!DEFS[ft].bossOnly))&&!deviceKey()) return tabletSetup(ft);
   if(h==='tablet'||h==='f/checkin'){ $('vTablet').classList.remove('hide'); initTabletCommon(); const first=!ciInit; initCheckin(); applyPrefill('checkin'); flowSwitch('checkin');
@@ -1562,7 +1564,7 @@ async function bossLogin(){
   }catch(e){ $('loginErr').textContent=/WRONG/.test(e.message)?'ពាក្យសម្ងាត់មិនត្រឹមត្រូវ':e.message; }
 }
 function bossLogout(){ try{sessionStorage.removeItem('ajhub_key')}catch(e){} location.reload(); }
-function enterBoss(){ ROLE='boss'; try{localStorage.removeItem('ajhub_hkonly')}catch(e){} delete _mem.ajhub_hkonly; $('bossLogin').classList.add('hide'); $('bossApp').classList.remove('hide'); startBoss();
+function enterBoss(){ ROLE='boss'; try{localStorage.removeItem('ajhub_hkonly')}catch(e){} delete _mem.ajhub_hkonly; ls.set('ajhub_bossdev','1'); $('bossLogin').classList.add('hide'); $('bossApp').classList.remove('hide'); startBoss();
   if(window._openPayroll){ window._openPayroll=0; try{ showTab('payroll'); openPayrollNew(); }catch(e){} history.replaceState(null,'','#boss'); } }
 function startBoss(){
   if(bossStarted) return; bossStarted=true;
@@ -2225,7 +2227,7 @@ function renderHK(){
 function renderTabletLinks(){
   const base=location.href.split('#')[0];
   $('tabletLinks').innerHTML=`<div class="row" style="grid-column:1/-1;margin:0;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="printAllQR()">🖨️ បោះពុម្ព QR ទាំងអស់</button><button class="btn alt sm" onclick="downloadAllQR()">⬇️ ទាញយក QR ទាំងអស់ (PNG)</button></div>`+
-  QR_TYPES.map(t=>`<div class="card"><h3>${typeMeta(t).icon} ${esc(typeMeta(t).short)}</h3><div class="muted">${esc(typeMeta(t).title)}</div><canvas class="qrcard" id="qr_${t}" aria-label="QR ${esc(typeMeta(t).title)}"></canvas><div class="link">${esc(qrUrl(t))}${t==='payroll'?'<div class="muted" style="font-size:12px">🔐 សម្រាប់មេប៉ុណ្ណោះ — ត្រូវការពាក្យសម្ងាត់មេ</div>':''}</div><div class="row" style="margin:8px 0 0;flex-wrap:wrap"><button class="btn alt sm" onclick="downloadQR('${t}')">⬇️ ទាញយក</button><button class="btn alt sm" onclick="copyText('${qrUrl(t)}',this)">ចម្លងលីង</button><a class="btn alt sm" href="${qrUrl(t)}" target="_blank" rel="noopener" style="text-decoration:none">បើក</a></div></div>`).join('');
+  QR_TYPES.map((t,i)=>`<div class="card"><h3><span class="muted">${i+1}.</span> ${typeMeta(t).icon} ${esc(typeMeta(t).short)}</h3><div class="muted">${esc(typeMeta(t).title)}</div><canvas class="qrcard" id="qr_${t}" aria-label="QR ${esc(typeMeta(t).title)}"></canvas><div class="link">${esc(qrUrl(t))}${t==='payroll'?'<div class="muted" style="font-size:12px">🔐 សម្រាប់មេប៉ុណ្ណោះ — ត្រូវការពាក្យសម្ងាត់មេ</div>':''}</div><div class="row" style="margin:8px 0 0;flex-wrap:wrap"><button class="btn alt sm" onclick="downloadQR('${t}')">⬇️ ទាញយក</button><button class="btn alt sm" onclick="copyText('${qrUrl(t)}',this)">ចម្លងលីង</button><a class="btn alt sm" href="${qrUrl(t)}" target="_blank" rel="noopener" style="text-decoration:none">បើក</a></div></div>`).join('');
   const go=()=>QR_TYPES.forEach(t=>{try{drawQRCard($('qr_'+t),t,qrUrl(t))}catch(e){console.warn('QR',t,e)}});
   Promise.all([document.fonts?document.fonts.load("700 40px 'Kantumruy Pro'","ក"):0,loadQRLogo()]).catch(()=>{}).then(go);
 }
