@@ -1752,17 +1752,15 @@ function hkHTML(){
       ${r.savedAt&&!r.by.startsWith('import')?`<div class="muted" style="font-size:11.5px">កែចុងក្រោយ ${new Date(r.savedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${r.by?' · '+esc(r.by):''}</div>`:''}</div>`}).join('');
   return html+'</div>';
 }
-function hkOnlyHTML(){
-  const t=todayStr(); const outToday=r=>(r.bk&&r.bk.status==='checkedin'&&bkEnd(r.bk)===t)||r.checkoutDate===t;
-  const st=hkState().filter(r=>r.status==='dirty'||r.status==='maintenance'||outToday(r))
-    .sort((a,b)=>(a.status==='dirty'?0:outToday(a)?1:2)-(b.status==='dirty'?0:outToday(b)?1:2)||String(a.room).localeCompare(String(b.room)));
-  const c=f=>st.filter(f).length;
-  let html=`<div class="grid" style="margin-bottom:12px">${[['🧹 ត្រូវសម្អាត',c(r=>r.status==='dirty')],['🚪 ភ្ញៀវចេញថ្ងៃនេះ',c(r=>r.status!=='dirty'&&outToday(r))],['🔧 ជួសជុល',c(r=>r.status==='maintenance')]].map(([l,v])=>`<div class="card stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
-  if(!st.length) return html+'<div class="card muted" style="text-align:center;padding:24px">✨ គ្មានបន្ទប់ត្រូវសម្អាតទេ · No rooms to clean</div>';
-  html+='<div class="hkgrid">'+st.map(r=>{const s=HK_STATUS.find(x=>x[0]===r.status)||HK_STATUS[0];
+function hkOnlyHTML(){ /* 🧹 cleaner QR (#hk): every room like the Housekeeping tab, but no guest name / guest count / check-in · extend · check-out buttons */
+  const t=todayStr(); const st=hkState(); const c=k=>st.filter(r=>r.status===k).length;
+  const outDay=r=>r.bk&&r.bk.status==='checkedin'?bkEnd(r.bk):(r.checkoutDate||'');
+  let html=`<div class="grid" style="margin-bottom:12px">${[['🛏 មានភ្ញៀវ',c('occupied')],['🧹 ត្រូវសម្អាត',c('dirty')],['✨ ស្អាត',c('clean')],['🔧 ជួសជុល',c('maintenance')],['សរុប',st.length]].map(([l,v])=>`<div class="card stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div><div class="hkgrid">`;
+  html+=st.map(r=>{const s=HK_STATUS.find(x=>x[0]===r.status)||HK_STATUS[0]; const od=r.status==='occupied'?outDay(r):'';
     return `<div class="hkc"><div class="top"><b>${r.room}</b><span class="pill ${s[2]}">${esc(s[1])}</span></div><div class="muted">${esc(r.type)}</div>
-      ${outToday(r)&&r.status!=='dirty'?`<div><b>🚪 ភ្ញៀវចេញថ្ងៃនេះ</b> <span class="muted">· រង់ចាំភ្ញៀវចេញ</span></div>`:''}${r.checkoutTime?`<div class="muted">🕐 ម៉ោងចេញ ${esc(r.checkoutTime)}</div>`:''}${r.notes?`<div class="muted">📝 ${esc(r.notes)}</div>`:''}
-      <div class="acts">${HK_STATUS.filter(x=>x[0]!=='occupied').map(x=>`<button class="${x[0]===r.status?'on':''}" onclick="setRoom('${r.room}','${x[0]}')">${esc(x[1].split(' / ')[0])}</button>`).join('')}<button onclick="noteRoom('${r.room}')">📝</button></div></div>`}).join('');
+      ${od?(od===t?`<div><b>🚪 ភ្ញៀវចេញថ្ងៃនេះ</b></div>`:`<div class="muted">🚪 ចេញ ${fmtD(od)}</div>`):''}${r.checkoutTime?`<div class="muted">🕐 ម៉ោងចេញ ${esc(r.checkoutTime)}</div>`:''}${r.notes?`<div class="muted">📝 ${esc(r.notes)}</div>`:''}
+      <div class="acts">${HK_STATUS.map(x=>`<button class="${x[0]===r.status?'on':''}" onclick="setRoom('${r.room}','${x[0]}')">${esc(x[1].split(' / ')[0])}</button>`).join('')}<button onclick="noteRoom('${r.room}')">📝</button></div>
+      ${r.savedAt&&!String(r.by).startsWith('import')?`<div class="muted" style="font-size:11.5px">កែចុងក្រោយ ${new Date(r.savedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${r.by?' · '+esc(r.by):''}</div>`:''}</div>`}).join('');
   return html+'</div>';
 }
 function renderBoardViews(){
