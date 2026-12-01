@@ -975,7 +975,9 @@ const BOSSDEV=()=>ls.get('ajhub_bossdev')==='1'; /* this browser has logged in a
 const setTAB=v=>v?(()=>{try{localStorage.removeItem('ajhub_bossdev')}catch(e){} return ls.set('ajhub_tablet',JSON.stringify(v));})():(()=>{try{localStorage.removeItem('ajhub_tablet')}catch(e){}})();
 const unlocked=()=>{try{return sessionStorage.getItem('ajhub_unlock')==='1'}catch(e){return false}};
 /* 🧹 housekeeping-only device: opened from the Housekeeping QR (#hk) → this device only ever shows room cleaning, no guest info / forms / board. Cleared when the boss logs in on it. */
-const HKO=()=>!BOSSDEV()&&ls.get('ajhub_hkonly')==='1';
+/* v2: housekeeping-only view applies only while on the Housekeeping link (#hk) — scanning any other QR on the same device opens that QR normally */
+const HKO=()=>!BOSSDEV()&&location.hash==='#hk';
+try{localStorage.removeItem('ajhub_hkonly')}catch(e){}
 const setUnlocked=v=>{try{v?sessionStorage.setItem('ajhub_unlock','1'):sessionStorage.removeItem('ajhub_unlock')}catch(e){}};
 function deviceKey(){ const t=TAB(); return (t&&t.key)||staffKey()||bossKey()||ls.get('ajhub_view_key')||''; }
 function showLock(html){ ['vHome','vTablet','vForm','vBoss','vStaff','vView'].forEach(v=>$(v).classList.add('hide')); $('vLock').classList.remove('hide');
@@ -994,8 +996,6 @@ async function doUnlock(){ const p=await checkPin(); if(!p) return; const t=TAB(
 function route(){
   const h=location.hash.replace('#',''); clearTimeout(window._rt);
   if(h==='housekeeping'){ history.replaceState(null,'','#hk'); return route(); }
-  if(h==='hk'&&!BOSSDEV()) ls.set('ajhub_hkonly','1');
-  if(HKO()&&h!=='hk'&&h!=='boss'&&h!=='payroll'){ history.replaceState(null,'','#hk'); return route(); }
   ['vHome','vTablet','vForm','vBoss','vStaff','vLock','vView'].forEach(v=>$(v).classList.add('hide'));
   const T=TAB(); $('lockBtn').classList.toggle('hide',!T);
   if(T&&!BOSSDEV()&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
