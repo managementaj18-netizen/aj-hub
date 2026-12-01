@@ -287,6 +287,7 @@ dialog::backdrop{background:#0008}
 .bkl-r small{color:var(--muted,#888);font-size:12px}
 .bkl-b{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:#eee;white-space:nowrap}
 .bkl-b.w{background:#fdf0d5;color:#92400e}.bkl-b.c{background:#dcfce7;color:#166534}.bkl-b.o{background:#f1f1f1;color:#555}
+#vStaff.hko #stabs button[data-t]:not([data-t="shk"]){display:none}
 </style>
 </head>
 <body>
@@ -972,6 +973,8 @@ function stockPost(r){ r.itemName=(r.item===NEW_ITEM?r.newItem:r.item)||r.newIte
 const TAB=()=>{try{return JSON.parse(ls.get('ajhub_tablet')||'null')}catch(e){return null}};
 const setTAB=v=>v?ls.set('ajhub_tablet',JSON.stringify(v)):(()=>{try{localStorage.removeItem('ajhub_tablet')}catch(e){}})();
 const unlocked=()=>{try{return sessionStorage.getItem('ajhub_unlock')==='1'}catch(e){return false}};
+/* 🧹 housekeeping-only device: opened from the Housekeeping QR (#hk) → this device only ever shows room cleaning, no guest info / forms / board. Cleared when the boss logs in on it. */
+const HKO=()=>ls.get('ajhub_hkonly')==='1';
 const setUnlocked=v=>{try{v?sessionStorage.setItem('ajhub_unlock','1'):sessionStorage.removeItem('ajhub_unlock')}catch(e){}};
 function deviceKey(){ const t=TAB(); return (t&&t.key)||staffKey()||bossKey()||ls.get('ajhub_view_key')||''; }
 function showLock(html){ ['vHome','vTablet','vForm','vBoss','vStaff','vView'].forEach(v=>$(v).classList.add('hide')); $('vLock').classList.remove('hide');
@@ -989,6 +992,8 @@ async function doUnlock(){ const p=await checkPin(); if(!p) return; const t=TAB(
     <p><button class="btn alt sm" style="color:var(--bad);margin-top:10px" onclick="if(confirm('ដកការចាក់សោ? ថេប្លេតនេះនឹងលែងជាថេប្លេតភ្ញៀវ។')){setTAB(null);setUnlocked(false);location.hash='';route()}">ដកការចាក់សោថេប្លេតនេះ</button></p>`); }
 function route(){
   const h=location.hash.replace('#',''); clearTimeout(window._rt);
+  if(h==='hk') ls.set('ajhub_hkonly','1');
+  if(HKO()&&h!=='hk'&&h!=='boss'&&h!=='payroll'){ history.replaceState(null,'','#hk'); return route(); }
   ['vHome','vTablet','vForm','vBoss','vStaff','vLock','vView'].forEach(v=>$(v).classList.add('hide'));
   const T=TAB(); $('lockBtn').classList.toggle('hide',!T);
   if(T&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
@@ -1557,7 +1562,7 @@ async function bossLogin(){
   }catch(e){ $('loginErr').textContent=/WRONG/.test(e.message)?'ពាក្យសម្ងាត់មិនត្រឹមត្រូវ':e.message; }
 }
 function bossLogout(){ try{sessionStorage.removeItem('ajhub_key')}catch(e){} location.reload(); }
-function enterBoss(){ ROLE='boss'; $('bossLogin').classList.add('hide'); $('bossApp').classList.remove('hide'); startBoss();
+function enterBoss(){ ROLE='boss'; try{localStorage.removeItem('ajhub_hkonly')}catch(e){} delete _mem.ajhub_hkonly; $('bossLogin').classList.add('hide'); $('bossApp').classList.remove('hide'); startBoss();
   if(window._openPayroll){ window._openPayroll=0; try{ showTab('payroll'); openPayrollNew(); }catch(e){} history.replaceState(null,'','#boss'); } }
 function startBoss(){
   if(bossStarted) return; bossStarted=true;
@@ -1737,6 +1742,7 @@ function hkState(){
     return {room:r,type:e.roomType||(g?g[0].split(' / ').pop():''),status:e.status||'clean',notes:e.notes||'',checkoutTime:e.checkoutTime||'',checkinTime:e.checkinTime||'',checkoutDate:e.checkoutDate||'',guests:e.guests||'',children:e.children||'',by:e.by||'',savedAt:e.savedAt||'',guest:b&&b.status!=='blocked'?b.guest:(e.guestName||''),bk:b}});
 }
 function hkHTML(){
+  if(HKO()) return hkOnlyHTML();
   const st=hkState(); const c=k=>st.filter(r=>r.status===k).length;
   let html=`<div class="grid" style="margin-bottom:12px">${[['🛏 មានភ្ញៀវ',c('occupied')],['🧹 ត្រូវសម្អាត',c('dirty')],['✨ ស្អាត',c('clean')],['🔧 ជួសជុល',c('maintenance')],['សរុប',st.length]].map(([l,v])=>`<div class="card stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div><div class="hkgrid">`;
   html+=st.map(r=>{const s=HK_STATUS.find(x=>x[0]===r.status)||HK_STATUS[0];
@@ -1744,6 +1750,19 @@ function hkHTML(){
       ${r.guest?`<div>👤 ${esc(r.guest)}${r.bk?` <span class="muted">· ចេញ ${fmtD(bkEnd(r.bk))}${(r.bk.extensions||[]).length?' · ⏰ ពន្យារ ×'+r.bk.extensions.length:''}</span>`:''}</div>`:''}${r.status==='occupied'&&(r.guests||r.checkinTime)?`<div class="muted">${r.guests?'👥 '+esc(r.guests)+' នាក់'+(Number(r.children)?' + កុមារ '+esc(r.children):''):''}${r.checkinTime?' · 🕐 ចូល '+esc(r.checkinTime):''}</div>`:''}${r.bk&&r.bk.status==='reserved'&&r.bk.start===todayStr()?`<div><button class="btn sm" style="margin-top:6px" onclick="openFormFromBoard('checkin','${esc(r.bk.bkId)}')">✍️ Check-in ${esc(r.bk.guest)}</button></div>`:''}${r.bk&&r.bk.status==='checkedin'?`<div class="row" style="margin:6px 0 0;gap:6px"><button class="btn alt sm" onclick="openExtend('${esc(r.bk.bkId)}')">⏰ Extend</button><button class="btn alt sm" onclick="doCheckout('${esc(r.bk.bkId)}')">🚪 Check-out</button></div>`:''}${r.checkoutTime?`<div class="muted">🕐 ម៉ោងចេញ ${esc(r.checkoutTime)}</div>`:''}${r.notes?`<div class="muted">📝 ${esc(r.notes)}</div>`:''}
       <div class="acts">${HK_STATUS.map(x=>`<button class="${x[0]===r.status?'on':''}" onclick="setRoom('${r.room}','${x[0]}')">${esc(x[1].split(' / ')[0])}</button>`).join('')}<button onclick="noteRoom('${r.room}')">📝</button></div>
       ${r.savedAt&&!r.by.startsWith('import')?`<div class="muted" style="font-size:11.5px">កែចុងក្រោយ ${new Date(r.savedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${r.by?' · '+esc(r.by):''}</div>`:''}</div>`}).join('');
+  return html+'</div>';
+}
+function hkOnlyHTML(){
+  const t=todayStr(); const outToday=r=>(r.bk&&r.bk.status==='checkedin'&&bkEnd(r.bk)===t)||r.checkoutDate===t;
+  const st=hkState().filter(r=>r.status==='dirty'||r.status==='maintenance'||outToday(r))
+    .sort((a,b)=>(a.status==='dirty'?0:outToday(a)?1:2)-(b.status==='dirty'?0:outToday(b)?1:2)||String(a.room).localeCompare(String(b.room)));
+  const c=f=>st.filter(f).length;
+  let html=`<div class="grid" style="margin-bottom:12px">${[['🧹 ត្រូវសម្អាត',c(r=>r.status==='dirty')],['🚪 ភ្ញៀវចេញថ្ងៃនេះ',c(r=>r.status!=='dirty'&&outToday(r))],['🔧 ជួសជុល',c(r=>r.status==='maintenance')]].map(([l,v])=>`<div class="card stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  if(!st.length) return html+'<div class="card muted" style="text-align:center;padding:24px">✨ គ្មានបន្ទប់ត្រូវសម្អាតទេ · No rooms to clean</div>';
+  html+='<div class="hkgrid">'+st.map(r=>{const s=HK_STATUS.find(x=>x[0]===r.status)||HK_STATUS[0];
+    return `<div class="hkc"><div class="top"><b>${r.room}</b><span class="pill ${s[2]}">${esc(s[1])}</span></div><div class="muted">${esc(r.type)}</div>
+      ${outToday(r)&&r.status!=='dirty'?`<div><b>🚪 ភ្ញៀវចេញថ្ងៃនេះ</b> <span class="muted">· រង់ចាំភ្ញៀវចេញ</span></div>`:''}${r.checkoutTime?`<div class="muted">🕐 ម៉ោងចេញ ${esc(r.checkoutTime)}</div>`:''}${r.notes?`<div class="muted">📝 ${esc(r.notes)}</div>`:''}
+      <div class="acts">${HK_STATUS.filter(x=>x[0]!=='occupied').map(x=>`<button class="${x[0]===r.status?'on':''}" onclick="setRoom('${r.room}','${x[0]}')">${esc(x[1].split(' / ')[0])}</button>`).join('')}<button onclick="noteRoom('${r.room}')">📝</button></div></div>`}).join('');
   return html+'</div>';
 }
 function renderBoardViews(){
@@ -1890,6 +1909,8 @@ let staffInit=false;
 function initStaff(){
   document.querySelectorAll('.hlogo').forEach(i=>i.src=document.querySelector('.brand img').src); document.querySelectorAll('.hlogo-d').forEach(i=>i.src=LOGO_DARK);
   ROLE='staff';
+  $('vStaff').classList.toggle('hko',HKO()); { const sm=document.querySelector('#vStaff header small'); if(sm) sm.textContent=HKO()?'🧹 Housekeeping · អ្នកសម្អាត':'Staff · Booking Board & Housekeeping'; }
+  if(HKO()){ const b=document.querySelector('#stabs button[data-t="shk"]'); document.querySelectorAll('#stabs button[data-t]').forEach(x=>x.classList.toggle('on',x===b)); ['swait','sboard','shk','sforms'].forEach(t=>$('st-'+t)&&$('st-'+t).classList.toggle('hide',t!=='shk')); }
   if(!staffInit){ staffInit=true; $('stabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;document.querySelectorAll('#stabs button[data-t]').forEach(x=>x.classList.toggle('on',x===b));['swait','sboard','shk','sforms'].forEach(t=>$('st-'+t).classList.toggle('hide',t!==b.dataset.t))});
     $('sForms').innerHTML=TABLET_TYPES.map(t=>`<a href="#f/${t}"><div class="card"><h3>${typeMeta(t).icon} ${esc(typeMeta(t).short)} · ${esc(typeMeta(t).title)}</h3></div></a>`).join(''); setInterval(()=>{if(!document.hidden&&staffKey())loadBoard()},60000); }
   if(staffKey()){ $('staffLogin').classList.add('hide'); $('staffApp').classList.remove('hide'); loadBoard(); } else { $('staffLogin').classList.remove('hide'); $('staffApp').classList.add('hide'); }
