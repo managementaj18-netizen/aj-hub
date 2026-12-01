@@ -844,8 +844,9 @@ const DEFS = {
 const CHECKIN_META = {icon:'✍️', short:'ឆែកអ៊ីន', title:'Guest Check-in', full:'Guest Registration & Declaration'};
 const TABLET_TYPES = ['booking','checkin','arrival','companion','guarantee','cancel','luggage','leave','stock','drinks'];
 const LIST_TYPES = [...TABLET_TYPES,'guard']; /* boss list/filter only — 🛡️ guard report is opened by staff from «💬 សារពីមេ», never a locked tablet form */
-const QR_TYPES = [...TABLET_TYPES,'scan','decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
-const qrHash = t => t==='payroll'?'#payroll':t==='view'?'#view':'#f/'+t;
+const QR_TYPES = [...TABLET_TYPES,'hk','scan','decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
+const qrHash = t => t==='payroll'?'#payroll':t==='view'?'#view':t==='hk'?'#hk':'#f/'+t;
+const HK_META = {icon:'🧹', short:'អ្នកសម្អាត', title:'Housekeeping · Room cleaning', full:'Housekeeping (អ្នកសម្អាត)'};
 const DECL_URL = 'https://aj-guest-declaration-23-08-26.netlify.app/';
 const DECL_META = {icon:'📋', short:'ប្រកាសភ្ញៀវ', title:'Guest Declaration Form', full:'Guest Declaration Form'};
 const SCAN_URL = 'https://aj-kampot-guest.pages.dev/';
@@ -854,7 +855,7 @@ const SCAN_META = {icon:'🛂', short:'ស្កេនភ្ញៀវ', title:'G
 const scanUrl = () => { try{ const l=ls.get('aj_scan_stafflink')||''; const k=l?new URL(l).searchParams.get('k'):''; return SCAN_URL+(k?'?k='+encodeURIComponent(k):''); }catch(e){ return SCAN_URL; } };
 const qrUrl = t => t==='decl'?DECL_URL:t==='scan'?scanUrl():location.href.split('#')[0]+qrHash(t);
 const VIEW_META = {icon:'📅', short:'Booking Board', title:'Booking Board · View only', full:'Booking Board (មើលតែប៉ុណ្ណោះ)'};
-const typeMeta = t => t==='checkin'?CHECKIN_META:t==='view'?VIEW_META:t==='decl'?DECL_META:t==='scan'?SCAN_META:DEFS[t];
+const typeMeta = t => t==='checkin'?CHECKIN_META:t==='view'?VIEW_META:t==='decl'?DECL_META:t==='scan'?SCAN_META:t==='hk'?HK_META:DEFS[t];
 
 /* =====================================================================
    HELPERS
@@ -997,7 +998,7 @@ function route(){
     if(window._pickedBoard||window._pickedBooking||step>1){ $('ciMain').classList.remove('dash'); renderPicked(); if(!first) loadBookingPick(); } else { /* open the check-in form straight away (list still reachable via ← បញ្ជី) */ if(hasDraft()){ $('ciMain').classList.remove('dash'); renderPicked(); } else openCiForm(-1); renderCiDash(); loadBookingPick(); window.scrollTo(0,0); } }
   else if(h.startsWith('f/') && DEFS[h.slice(2)] && !DEFS[h.slice(2)].bossOnly){ $('vForm').classList.remove('hide'); initTabletCommon(); openGeneric(h.slice(2)); applyPrefill(h.slice(2)); flowSwitch(h.slice(2)); }
   else if(h==='view'){ if(!deviceKey()) return viewSetup(); $('vView').classList.remove('hide'); initView(); }
-  else if(h==='staff'){ $('vStaff').classList.remove('hide'); initStaff(); }
+  else if(h==='staff'||h==='hk'){ $('vStaff').classList.remove('hide'); initStaff(); if(h==='hk'){ const b=document.querySelector('#stabs button[data-t="shk"]'); if(b) b.click(); } } /* #hk = housekeeping QR: staff area opened on 🧹 Housekeeping */
   else if(h==='boss'||h==='payroll'){ if(h==='payroll') window._openPayroll=1; $('gfBody').innerHTML=''; $('vBoss').classList.remove('hide'); initBoss(); }
   else { $('vHome').classList.remove('hide');
     $('homeList').innerHTML=`<a href="#staff"><div class="card"><h3>📅 បុគ្គលិក · Booking Board &amp; Housekeeping</h3><div class="muted">ចូលដោយលេខ PIN បុគ្គលិក · ហ្វម និងការកំណត់ថេប្លេតនៅខាងក្នុង</div></div></a>`+
