@@ -90,7 +90,7 @@ function step(dt){
  if(!S.bw&&S.D>L.len-150&&!S.done){S.bw=1;ftxt("BORDER AHEAD!",180,170,"#ff9a4a");tone(520,.15,"square",.1)}
  S.cd=Math.min(1.2,S.cd+dt*(S.cd<.45?.12:.06));TK.Music.setDanger(S.cd<.4);if(S.mag>0)S.mag-=dt;for(var ti=S.txt.length-1;ti>=0;ti--){S.txt[ti].t+=dt;if(S.txt[ti].t>1)S.txt.splice(ti,1)}
  if(S.slide>0)S.slide-=dt;S.slideK+=((S.slide>0?1:0)-S.slideK)*Math.min(1,dt*16);if(S.landT>0)S.landT-=dt;if(S.jb>0)S.jb-=dt;if(S.inv>0)S.inv-=dt;if(S.shake>0)S.shake-=dt;if(S.flash>0)S.flash-=dt;
- if(!S.done){while(S.nextRow<S.D+ZMAX){S.extra=0;spawnRow(S.nextRow);S.nextRow+=rowGap()+S.extra}}
+ if(!S.done){while(S.nextRow<S.D+104){S.extra=0;spawnRow(S.nextRow);S.nextRow+=rowGap()+S.extra}}
  if(!use3d)while(S.nextScen<S.D+ZMAX){addScen(S.nextScen);S.nextScen+=3.8+Math.random()*4.4}
  S.ents.forEach(function(e){if(e.run&&!e.dead&&e.z-S.D<30){e.lane+=e.run*dt*1.5;if(e.lane>1){e.lane=1;e.run=-1}else if(e.lane<-1){e.lane=-1;e.run=1}}if(e.t==="roll")e.z-=e.vz*dt;else if(e.t==="coin"&&S.mag>0&&!e.dead){var zz=e.z-S.D;if(e.pull||(zz>0&&zz<17&&Math.abs(e.lane-S.x)<2.3)){e.pull=true;var k=Math.min(1,dt*7);e.lane+=(S.x-e.lane)*k;e.hh+=((S.h+.62)-e.hh)*k;e.z-=34*dt}}});if(S.shield>0)S.shield-=dt;if(S.turbo>0){S.turbo-=dt;S.shake=Math.max(S.shake,.05);if(S.turbo<=0)S.turbo=0}else if(!S.done){S.en=Math.min(1,S.en+dt*.012);if(S.en>=1){S.turbo=5;S.en=0;S.flash=.3;ftxt("TURBO!",180,YP-135,"#ff9a2a");tone(300,.3,"sawtooth",.12);setTimeout(function(){tone(600,.25,"square",.1)},120)}}S.score+=S.speed*dt*S.mult*.8;
  var cy=S.h+.62;
