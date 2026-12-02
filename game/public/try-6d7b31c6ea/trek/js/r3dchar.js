@@ -104,8 +104,8 @@ function heroUpdate(S,dt,L){var h=P.hero,sp=clamp((S.speed-L.v0)/Math.max(3,L.v1
  if(h.cur==="run"&&h.acts.run)h.acts.run.timeScale=.85+sp*.7+S.speed*.012;
  else if(h.acts[h.cur]){var cl=h.acts[h.cur].getClip().duration;h.acts[h.cur].timeScale=h.cur==="slide"?cl/.8:cl/.62}
  h.mixer.update(dt);
- var p=P,lq=S.landT>0?S.landT/.2:0,roll=clamp((S.lane-S.x)*.22,-.3,.3);
- p.root.position.set(S.x*2,S.h*1.0,0);p.root.rotation.z=roll;p.root.rotation.y=clamp((S.lane-S.x)*-.2,-.28,.28);
+ var p=P,lq=S.landT>0?S.landT/.2:0,roll=clamp((S.ln||0)*.22,-.3,.3);
+ p.root.position.set(S.x*2,S.h*1.0,0);p.root.rotation.z=roll;p.root.rotation.y=clamp((S.ln||0)*-.2,-.28,.28);
  var sq=S.landT>0?1-.08*lq:1;p.root.scale.set(1+(1-sq)*.5,sq,1+(1-sq)*.5);
  p.root.visible=!(S.inv>0&&((S.t*14)|0)%2);
  if(p.bubble){p.bubble.visible=S.shield>0;if(S.shield>0&&S.shield<1.2&&((S.t*10)|0)%2)p.bubble.visible=false}
@@ -142,7 +142,7 @@ C.update=function(S,dt,L){if(!P)return;fxUpdate(S);if(P.hero){heroUpdate(S,dt,L)
  if(p.pony){p.pony.rotation.x=.55+.6*s*wr+.3*wa-.5*ws;p.pony.rotation.z=.15*c}
  if(p.hairL){p.hairL.rotation.x=.3+.4*s*wr+.4*wa}
  p.root.position.set(S.x*2,S.h*1.0,0);
- var roll=clamp((S.lane-S.x)*.22,-.3,.3);p.root.rotation.z=roll*(1-ws);p.root.rotation.y=clamp((S.lane-S.x)*-.2,-.28,.28);
+ var roll=clamp((S.ln||0)*.22,-.3,.3);p.root.rotation.z=roll*(1-ws);p.root.rotation.y=clamp((S.ln||0)*-.2,-.28,.28);
  var sq=S.landT>0?1-.1*lq:1;p.root.scale.set(1.05*(1+(1-sq)*.6),1.05*sq*out.sy,1.05*(1+(1-sq)*.6));
  if(S.inv>0&&((S.t*14)|0)%2){p.root.visible=false}else p.root.visible=true;
  if(p.bubble){p.bubble.visible=S.shield>0;p.bubble.scale.setScalar(1+.04*Math.sin(S.t*8));if(S.shield>0&&S.shield<1.2&&((S.t*10)|0)%2)p.bubble.visible=false}
