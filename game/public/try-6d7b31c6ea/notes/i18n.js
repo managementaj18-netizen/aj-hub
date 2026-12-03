@@ -1,4 +1,4 @@
-/* Soramma Folio — UI texts (km, en, zh, fr, ru, ko). Machine-drafted: please have native speakers check them. */
+/* S&A Notebook — UI texts (km, en, zh, fr, ru, ko). Machine-drafted: please have native speakers check them. */
 window.FL_LANGS=[["km","ខ្មែរ"],["en","English"],["zh","中文"],["fr","Français"],["ru","Русский"],["ko","한국어"]];
 window.FL_T={
 en:{

@@ -2,7 +2,7 @@
 <html lang="km" data-theme="auto"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#24403a">
-<title>Soramma Folio</title>
+<title>S&A Notebook</title>
 <style>
 :root{--bg:#f4efe3;--card:#fffdf8;--ink:#1f2a26;--mute:#6b776f;--line:#e2d9c3;--brand:#24403a;--brand2:#36594f;--gold:#d29a3f;--gold-ink:#2b1e06;--paper:#fffaf0;--rule:#ece3cd;--shadow:0 2px 0 #0000000d,0 10px 24px -14px #0000004d;--nfs:18px}
 :root[data-theme=dark]{--bg:#141a18;--card:#1d2522;--ink:#e9efe9;--mute:#93a39a;--line:#2d3833;--brand:#0f1c18;--brand2:#2a4a40;--gold:#e0ac52;--gold-ink:#241800;--paper:#1a211e;--rule:#27312d;--shadow:0 10px 24px -14px #000c}
@@ -213,7 +213,7 @@ function applyPrefs() { document.documentElement.dataset.theme = theme; document
 const NAV = [["home", "home", "nav_home"], ["lib", "books", "nav_lib"], ["notes", "note", "nav_notes"], ["set", "gear", "nav_set"]];
 let view = "home", reading = false;
 function buildNav() {
-  $("rail").innerHTML = '<div class="brand">' + ic("logo", 30) + '<div>Soramma Folio<small>' + esc(t("tag")) + '</small></div></div>' +
+  $("rail").innerHTML = '<div class="brand">' + ic("logo", 30) + '<div>S&A Notebook<small>' + esc(t("tag")) + '</small></div></div>' +
     NAV.map(n => '<button class="rb ' + (view === n[0] && !reading ? "on" : "") + '" data-v="' + n[0] + '">' + ic(n[1], 22) + "<span>" + esc(t(n[2])) + "</span></button>").join("") + '<div class="rail-sp"></div>';
   $("bnav").innerHTML = NAV.map(n => '<button class="' + (view === n[0] ? "on" : "") + '" data-v="' + n[0] + '">' + ic(n[1], 24) + "<span>" + esc(t(n[2])) + "</span></button>").join("");
   [$("rail"), $("bnav")].forEach(e => e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b) go2(b.dataset.v); });
@@ -223,7 +223,7 @@ async function go2(v) { if (reading) await closeBook(true); view = v; showView()
 function showView() {
   ["home", "lib", "notes", "set"].forEach(k => $("v-" + k).hidden = (k !== view) || reading); $("rd").hidden = !reading;
   $("shell").classList.toggle("reading", reading); $("back").hidden = !reading; $("export").hidden = !reading; $("brandm").style.display = reading ? "none" : "";
-  $("title").textContent = reading ? (cur ? cur.title : "") : (view === "home" ? "Soramma Folio" : t("nav_" + (view === "lib" ? "lib" : view === "set" ? "set" : view)));
+  $("title").textContent = reading ? (cur ? cur.title : "") : (view === "home" ? "S&A Notebook" : t("nav_" + (view === "lib" ? "lib" : view === "set" ? "set" : view)));
   buildNav(); if (!reading) { ({ home: drawHome, lib: drawLib, notes: drawNotes, set: drawSet })[view](); $("v-" + view).scrollTop = 0; } }
 
 /* ---------- home ---------- */
@@ -275,7 +275,7 @@ function drawSet() {
     '<div class="card0 grp"><h4>' + esc(t("set_theme")) + "</h4>" + seg("sTheme", [["auto", t("th_auto")], ["light", t("th_light")], ["dark", t("th_dark")]], theme) +
     "<h4>" + esc(t("set_size")) + "</h4>" + seg("sSize", [["s", t("sz_s")], ["m", t("sz_m")], ["l", t("sz_l")]], nsize) + "</div>" +
     '<div class="card0 grp"><h4>' + esc(t("set_data")) + '</h4><button class="rowx" id="bkE"><span>' + esc(t("bk_export")) + '</span></button><button class="rowx" id="bkI"><span>' + esc(t("bk_import")) + '</span></button><button class="rowx dng" id="bkD"><span>' + esc(t("clear_all")) + "</span></button></div>" +
-    '<div class="card0 grp"><h4>' + esc(t("about_t")) + '</h4><div class="about">Soramma Folio · v0.2<br>' + esc(t("about_d")) + "</div></div></div>";
+    '<div class="card0 grp"><h4>' + esc(t("about_t")) + '</h4><div class="about">S&A Notebook · v0.2<br>' + esc(t("about_d")) + "</div></div></div>";
   el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => setLang(b.dataset.l));
   $("sTheme").onclick = e => { const k = e.target.dataset.k; if (k) { theme = k; LS.set("fl_theme", k); applyPrefs(); drawSet(); } };
   $("sSize").onclick = e => { const k = e.target.dataset.k; if (k) { nsize = k; LS.set("fl_size", k); applyPrefs(); drawSet(); } };
