@@ -35,7 +35,7 @@ canvas{flex:1;width:100%;display:block;min-height:0}
 <canvas id="c"></canvas>
 <div id="bar"><button class="act" id="undo"></button><button class="act" id="restart"></button><button class="act" id="addt"></button></div>
 <div class="ov hide" id="ovWin"><div class="stars" id="stars"></div><h1 id="tWin"></h1><p id="tWinSub"></p><div class="pay" id="tPay"></div><button class="big" id="next"></button></div>
-<div class="ov hide" id="ovFail"><div style="font-size:64px">😞</div><h1 id="tFail"></h1><p id="tFailSub"></p><button class="big" id="retry"></button></div>
+<div class="ov hide" id="ovFail"><div style="font-size:64px">😞</div><h1 id="tOver"></h1><p id="tFail" style="font-size:19px;font-weight:700"></p><p id="tFailSub"></p><button class="big" id="retry"></button></div>
 <div class="ov hide" id="ovMenu"><div style="font-size:56px">🏺🌴🥥</div><h1 id="mTitle"></h1><p id="mHow"></p><button class="big" id="resume"></button><button class="sm" id="lang"></button><button class="sm" id="reset"></button></div>
 </div>
 <script>
@@ -73,8 +73,8 @@ function orderFor(lv){var nc=levelColors(lv),n=lv<4?1:(lv<14?2:3);n=Math.min(n,n
 function colDone(tubes,c){return tubes.some(function(t){return t.length===CAP&&t.every(function(x){return x===c})})}
 function orderDone(tubes,order){return order.every(function(c){return colDone(tubes,c)})}
 /* ===== state ===== */
-var TX={km:{title:"តូបទឹកកំពត",lv:"កម្រិត {n}",mv:"ដំណើរ {n}",how:"អតិថិជនមកតូបអ្នក ហើយបញ្ជាទឹកខ្លះ។ ចុចពាងមួយ រួចចុចពាងមួយទៀត ដើម្បីចាក់ទឹក។ ចាក់បានតែទឹកដូចគ្នា ឬចូលពាងទទេ។ ធ្វើឲ្យពាងមានទឹកពេញតែមួយប្រភេទ តាមអ្វីដែលគេបញ្ជា ហើយអ្នកនឹងទទួលបានលុយ ៛!",say:"ខ្ញុំចង់បាន៖",lose_time:"អតិថិជនរង់ចាំយូរពេក!",lose_stuck:"ពាងពេញអស់ មិនអាចចាក់បានទៀតទេ!",lose_sub:"កុំបារម្ភ ព្យាយាមម្តងទៀត។",retry:"ព្យាយាមម្តងទៀត",tip:"+ ជូនពរ ៛{r}",undo:"ត្រឡប់",restart:"ចាប់ផ្តើមឡើងវិញ",add:"បន្ថែមពាង",win:"អតិថិជនសប្បាយចិត្ត!",winsub:"កម្រិត {n} ចប់ក្នុង {m} ដំណើរ",pay:"ទទួលបាន ៛{r}",next:"អតិថិជនបន្ទាប់",resume:"លេងបន្ត",reset:"លុបកំណត់ត្រា",reset_q:"ត្រឡប់ទៅកម្រិត 1?"},
- en:{title:"Kampot Juice Stall",lv:"Level {n}",mv:"{n} moves",how:"Customers visit your market stall and order drinks. Tap a jar, then tap another to pour. You can pour onto the same drink or into an empty jar. Fill jars with exactly what the customer ordered and earn riel (៛)!",say:"I would like:",lose_time:"The customer got tired of waiting!",lose_stuck:"No more pours are possible!",lose_sub:"No worries, try again.",retry:"Try again",tip:"+ tip ៛{r}",undo:"Undo",restart:"Restart",add:"Add jar",win:"Happy customer!",winsub:"Level {n} done in {m} moves",pay:"You earned ៛{r}",next:"Next customer",resume:"Continue",reset:"Reset progress",reset_q:"Go back to level 1?"}};
+var TX={km:{title:"តូបទឹកកំពត",lv:"កម្រិត {n}",mv:"ដំណើរ {n}",how:"អតិថិជនមកតូបអ្នក ហើយបញ្ជាទឹកខ្លះ។ ចុចពាងមួយ រួចចុចពាងមួយទៀត ដើម្បីចាក់ទឹក។ ចាក់បានតែទឹកដូចគ្នា ឬចូលពាងទទេ។ ធ្វើឲ្យពាងមានទឹកពេញតែមួយប្រភេទ តាមអ្វីដែលគេបញ្ជា ហើយអ្នកនឹងទទួលបានលុយ ៛!",say:"ខ្ញុំចង់បាន៖",lose_time:"អតិថិជនរង់ចាំយូរពេក!",lose_stuck:"ពាងពេញអស់ មិនអាចចាក់បានទៀតទេ!",lose_sub:"កុំបារម្ភ ព្យាយាមម្តងទៀត។",over:"ចប់ហើយ! GAME OVER",retry:"លេងម្តងទៀត",tip:"+ ជូនពរ ៛{r}",undo:"ត្រឡប់",restart:"ចាប់ផ្តើមឡើងវិញ",add:"បន្ថែមពាង",win:"អតិថិជនសប្បាយចិត្ត!",winsub:"កម្រិត {n} ចប់ក្នុង {m} ដំណើរ",pay:"ទទួលបាន ៛{r}",next:"អតិថិជនបន្ទាប់",resume:"លេងបន្ត",reset:"លុបកំណត់ត្រា",reset_q:"ត្រឡប់ទៅកម្រិត 1?"},
+ en:{title:"Kampot Juice Stall",lv:"Level {n}",mv:"{n} moves",how:"Customers visit your market stall and order drinks. Tap a jar, then tap another to pour. You can pour onto the same drink or into an empty jar. Fill jars with exactly what the customer ordered and earn riel (៛)!",say:"I would like:",lose_time:"The customer got tired of waiting!",lose_stuck:"No more pours are possible!",lose_sub:"No worries, try again.",over:"GAME OVER",retry:"Play again",tip:"+ tip ៛{r}",undo:"Undo",restart:"Restart",add:"Add jar",win:"Happy customer!",winsub:"Level {n} done in {m} moves",pay:"You earned ៛{r}",next:"Next customer",resume:"Continue",reset:"Reset progress",reset_q:"Go back to level 1?"}};
 function ld(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var LANG=ld("js_lang",(navigator.language||"").toLowerCase().indexOf("km")===0?"km":"en"),SND=ld("js_snd",true),$=function(i){return document.getElementById(i)};
 function t(k,v){var s=TX[LANG][k]||TX.en[k]||k;if(v)for(var x in v)s=s.split("{"+x+"}").join(v[x]);return s}
@@ -86,19 +86,25 @@ function texts(){document.documentElement.lang=LANG;$("tLv").textContent=t("lv",
 function unlockAudio(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var a=beep.a||(beep.a=new A());if(a.state==="suspended")a.resume();var b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0);startMusic()}catch(e){}}
 ["pointerdown","touchstart","click","keydown"].forEach(function(n){window.addEventListener(n,unlockAudio,{passive:true})});
 /* background music: a gentle Khmer-style pentatonic tune on a xylophone-like (roneat) sound, made with the phone's own audio engine */
-var MU={on:false,step:0,next:0,tid:0,out:null};
-var SCALE=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,784,880];
-var PHR=[[4,-1,5,4,2,-1,3,2, 0,-1,2,3,4,-1,-1,-1],[5,-1,6,5,4,-1,2,4, 3,-1,2,0,1,-1,-1,-1],[4,5,6,7,6,5,4,-1, 5,4,2,3,2,0,-1,-1],[2,3,4,-1,2,-1,0,1, 2,-1,4,3,2,-1,0,-1]];
-var ORDER=[0,0,1,0,2,0,1,3];
-function mNote(a,f,when,dur,gain,type){var o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(gain,when+.006);g.gain.exponentialRampToValueAtTime(.0008,when+dur);o.connect(g);g.connect(MU.out);o.start(when);o.stop(when+dur+.05)}
+var MU={on:false,step:0,next:0,tid:0,out:null,nz:null};
+var SCALE=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,784,880,1046.5];
+var PHR=[[5,-1,4,5,7,-1,5,4,3,-1,4,3,2,-1,0,-1],[5,-1,7,8,7,5,4,5,3,4,3,2,0,2,3,-1],[7,-1,8,7,5,-1,7,5,4,5,4,3,2,-1,3,4],[8,7,5,4,5,-1,3,2,3,4,3,2,0,-1,0,-1]];
+var ORDER=[0,1,0,2,0,1,2,3],ROOT=[0,3,4,3];
+/* wooden-bar (roneat-like) note: a bright pluck plus an inharmonic overtone, softened by a low-pass filter */
+function mBar(a,f,t0,vol){var o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),lp=a.createBiquadFilter();o.type="triangle";o.frequency.value=f;o2.type="sine";o2.frequency.value=f*2.76;lp.type="lowpass";lp.frequency.setValueAtTime(5200,t0);lp.frequency.exponentialRampToValueAtTime(900,t0+.5);
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.004);g.gain.exponentialRampToValueAtTime(.0008,t0+.75);var g2=a.createGain();g2.gain.setValueAtTime(vol*.28,t0);g2.gain.exponentialRampToValueAtTime(.0005,t0+.18);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(lp);lp.connect(MU.out);o.start(t0);o2.start(t0);o.stop(t0+.85);o2.stop(t0+.3)}
+function mSoft(a,f,t0,dur,vol,type){var o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.04);g.gain.setValueAtTime(vol,t0+dur*.6);g.gain.linearRampToValueAtTime(0,t0+dur);o.connect(g);g.connect(MU.out);o.start(t0);o.stop(t0+dur+.05)}
+function mKick(a,t0){var o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(48,t0+.14);g.gain.setValueAtTime(.34,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.2);o.connect(g);g.connect(MU.out);o.start(t0);o.stop(t0+.22)}
+function mNoise(a,t0,dur,vol,hp){var s=a.createBufferSource();s.buffer=MU.nz;var f=a.createBiquadFilter(),g=a.createGain();f.type="highpass";f.frequency.value=hp;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);s.connect(f);f.connect(g);g.connect(MU.out);s.start(t0);s.stop(t0+dur+.02)}
 function mTick(){var a=beep.a;if(!a||!MU.on)return;if(!SND||document.hidden){MU.next=Math.max(MU.next,a.currentTime);return}
- var sp=[.30,.34,.38][(S.lv-1)%3];if(MU.next<a.currentTime-.2)MU.next=a.currentTime+.05;
- while(MU.next<a.currentTime+.4){var st=MU.step%128,ph=PHR[ORDER[(st>>4)%ORDER.length]],d=ph[st%16],t0=MU.next;
-  if(d>=0){var f=SCALE[d];mNote(a,f,t0,.9,.15,"sine");mNote(a,f*2,t0,.35,.045,"triangle")}
-  if(st%8===0){mNote(a,SCALE[[0,2,1,0][(st>>3)%4]]/2,t0,2*sp*4,.09,"sine")}
-  if(st%4===2){mNote(a,SCALE[7],t0,.12,.012,"square")}
+ var sp=[.235,.26,.285][(S.lv-1)%3];if(MU.next<a.currentTime-.2)MU.next=a.currentTime+.05;
+ while(MU.next<a.currentTime+.4){var st=MU.step%128,bar=st>>3,ph=PHR[ORDER[st>>4]],d=ph[st%16],t0=MU.next,k=st%8;
+  if(d>=0){mBar(a,SCALE[d],t0,.2);if(k%4===0&&d>1)mBar(a,SCALE[d]/2,t0+.01,.07)}
+  if(k===0||k===4)mKick(a,t0);if(k===2||k===6)mNoise(a,t0,.09,.12,1800);if(k%2===1)mNoise(a,t0,.03,.04,7000);if(k===7)mNoise(a,t0+sp*.5,.03,.03,7000);
+  if(k===0||k===4||k===6){var r=ROOT[bar%4];mSoft(a,SCALE[r]/2,t0,sp*(k===6?1.6:3.2),.16,"triangle")}
+  if(k===0&&(bar%2===0)){var r2=ROOT[(bar>>1)%4];mSoft(a,SCALE[r2],t0,sp*15,.05,"sine");mSoft(a,SCALE[r2+2>9?r2:r2+2],t0,sp*15,.035,"sine")}
   MU.next+=sp;MU.step++}}
-function startMusic(){if(MU.on)return;var a=beep.a;if(!a)return;try{var m=a.createGain();m.gain.value=.5;var dl=a.createDelay(1),fb=a.createGain();dl.delayTime.value=.42;fb.gain.value=.28;m.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(a.destination);m.connect(a.destination);MU.out=m;MU.on=true;MU.next=a.currentTime+.1;MU.tid=setInterval(mTick,120)}catch(e){}}
+function startMusic(){if(MU.on)return;var a=beep.a;if(!a)return;try{var n=a.sampleRate,buf=a.createBuffer(1,n>>1,n),dd=buf.getChannelData(0);for(var i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;MU.nz=buf;var m=a.createGain();m.gain.value=.7;var dl=a.createDelay(1),fb=a.createGain(),lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;dl.delayTime.value=.36;fb.gain.value=.3;m.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(a.destination);m.connect(a.destination);MU.out=m;MU.on=true;MU.next=a.currentTime+.1;MU.tid=setInterval(mTick,120)}catch(e){}}
 function beep(f,d){if(!SND)return;try{var a=beep.a||(beep.a=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.1,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
 function tap(i){if(S.won||S.lost||i<0||i>=S.tubes.length)return;
  if(S.sel<0){if(S.tubes[i].length){S.sel=i;S.started=true;beep(500,.06)}return}
@@ -108,7 +114,7 @@ function tap(i){if(S.won||S.lost||i<0||i>=S.tubes.length)return;
   if(orderDone(S.tubes,S.order)){S.won=true;var par=S.order.length*4+2,st=S.moves<=par?3:S.moves<=par*2?2:1,tip=S.patMax?Math.round(Math.max(0,S.pat)*8/50)*50:0,pay=S.order.length*1000+(st-1)*500+tip;S.riel+=pay;sv("js_riel",S.riel);$("stars").textContent="⭐".repeat(st)+"☆".repeat(3-st);$("tWinSub").textContent=t("winsub",{n:S.lv,m:S.moves});$("tPay").textContent=t("pay",{r:pay.toLocaleString("en-US")})+(tip?"  "+t("tip",{r:tip.toLocaleString("en-US")}):"");setTimeout(function(){$("ovWin").classList.remove("hide");beep(784,.25);setTimeout(function(){beep(988,.3)},140)},450)}}
  else{S.sel=b.length?i:-1;beep(180,.08)}
  if(!S.won&&S.extra&&!hasMove(S.tubes))lose("stuck");texts()}
-function lose(why){if(S.won||S.lost)return;S.lost=true;S.sel=-1;$("tFail").textContent=t(why==="time"?"lose_time":"lose_stuck");$("tFailSub").textContent=t("lose_sub");setTimeout(function(){$("ovFail").classList.remove("hide")},350);beep(220,.25);setTimeout(function(){beep(165,.35)},200)}
+function lose(why){if(S.won||S.lost)return;S.lost=true;S.sel=-1;$("tOver").textContent=t("over");$("tFail").textContent=t(why==="time"?"lose_time":"lose_stuck");$("tFailSub").textContent=t("lose_sub");setTimeout(function(){$("ovFail").classList.remove("hide")},350);beep(220,.25);setTimeout(function(){beep(165,.35)},200)}
 function tick(dt){if(!S.patMax||S.won||S.lost||!S.started||!$("ovMenu").classList.contains("hide"))return;S.pat-=dt;var f=Math.max(0,S.pat/S.patMax);$("pbi").style.width=(f*100)+"%";var low=f<.25?1:0;if(low!==S.face){S.face=low;texts()}if(S.pat<=0)lose("time")}
 function undo(){if(!S.hist.length||S.won||S.lost)return;S.tubes=S.hist.pop();S.moves=Math.max(0,S.moves-1);S.sel=-1;texts()}
 function addTube(){if(S.extra||S.won||S.lost)return;S.tubes.push([]);S.extra=true;S.sel=-1;texts()}
