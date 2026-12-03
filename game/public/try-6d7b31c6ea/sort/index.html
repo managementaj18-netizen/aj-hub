@@ -86,19 +86,25 @@ function texts(){document.documentElement.lang=LANG;$("tLv").textContent=t("lv",
 function unlockAudio(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var a=beep.a||(beep.a=new A());if(a.state==="suspended")a.resume();var b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0);startMusic()}catch(e){}}
 ["pointerdown","touchstart","click","keydown"].forEach(function(n){window.addEventListener(n,unlockAudio,{passive:true})});
 /* background music: a gentle Khmer-style pentatonic tune on a xylophone-like (roneat) sound, made with the phone's own audio engine */
-var MU={on:false,step:0,next:0,tid:0,out:null};
-var SCALE=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,784,880];
-var PHR=[[4,-1,5,4,2,-1,3,2, 0,-1,2,3,4,-1,-1,-1],[5,-1,6,5,4,-1,2,4, 3,-1,2,0,1,-1,-1,-1],[4,5,6,7,6,5,4,-1, 5,4,2,3,2,0,-1,-1],[2,3,4,-1,2,-1,0,1, 2,-1,4,3,2,-1,0,-1]];
-var ORDER=[0,0,1,0,2,0,1,3];
-function mNote(a,f,when,dur,gain,type){var o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(gain,when+.006);g.gain.exponentialRampToValueAtTime(.0008,when+dur);o.connect(g);g.connect(MU.out);o.start(when);o.stop(when+dur+.05)}
+var MU={on:false,step:0,next:0,tid:0,out:null,nz:null};
+var SCALE=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,784,880,1046.5];
+var PHR=[[5,-1,4,5,7,-1,5,4,3,-1,4,3,2,-1,0,-1],[5,-1,7,8,7,5,4,5,3,4,3,2,0,2,3,-1],[7,-1,8,7,5,-1,7,5,4,5,4,3,2,-1,3,4],[8,7,5,4,5,-1,3,2,3,4,3,2,0,-1,0,-1]];
+var ORDER=[0,1,0,2,0,1,2,3],ROOT=[0,3,4,3];
+/* wooden-bar (roneat-like) note: a bright pluck plus an inharmonic overtone, softened by a low-pass filter */
+function mBar(a,f,t0,vol){var o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),lp=a.createBiquadFilter();o.type="triangle";o.frequency.value=f;o2.type="sine";o2.frequency.value=f*2.76;lp.type="lowpass";lp.frequency.setValueAtTime(5200,t0);lp.frequency.exponentialRampToValueAtTime(900,t0+.5);
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.004);g.gain.exponentialRampToValueAtTime(.0008,t0+.75);var g2=a.createGain();g2.gain.setValueAtTime(vol*.28,t0);g2.gain.exponentialRampToValueAtTime(.0005,t0+.18);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(lp);lp.connect(MU.out);o.start(t0);o2.start(t0);o.stop(t0+.85);o2.stop(t0+.3)}
+function mSoft(a,f,t0,dur,vol,type){var o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.04);g.gain.setValueAtTime(vol,t0+dur*.6);g.gain.linearRampToValueAtTime(0,t0+dur);o.connect(g);g.connect(MU.out);o.start(t0);o.stop(t0+dur+.05)}
+function mKick(a,t0){var o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(48,t0+.14);g.gain.setValueAtTime(.34,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.2);o.connect(g);g.connect(MU.out);o.start(t0);o.stop(t0+.22)}
+function mNoise(a,t0,dur,vol,hp){var s=a.createBufferSource();s.buffer=MU.nz;var f=a.createBiquadFilter(),g=a.createGain();f.type="highpass";f.frequency.value=hp;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);s.connect(f);f.connect(g);g.connect(MU.out);s.start(t0);s.stop(t0+dur+.02)}
 function mTick(){var a=beep.a;if(!a||!MU.on)return;if(!SND||document.hidden){MU.next=Math.max(MU.next,a.currentTime);return}
- var sp=[.30,.34,.38][(S.lv-1)%3];if(MU.next<a.currentTime-.2)MU.next=a.currentTime+.05;
- while(MU.next<a.currentTime+.4){var st=MU.step%128,ph=PHR[ORDER[(st>>4)%ORDER.length]],d=ph[st%16],t0=MU.next;
-  if(d>=0){var f=SCALE[d];mNote(a,f,t0,.9,.15,"sine");mNote(a,f*2,t0,.35,.045,"triangle")}
-  if(st%8===0){mNote(a,SCALE[[0,2,1,0][(st>>3)%4]]/2,t0,2*sp*4,.09,"sine")}
-  if(st%4===2){mNote(a,SCALE[7],t0,.12,.012,"square")}
+ var sp=[.235,.26,.285][(S.lv-1)%3];if(MU.next<a.currentTime-.2)MU.next=a.currentTime+.05;
+ while(MU.next<a.currentTime+.4){var st=MU.step%128,bar=st>>3,ph=PHR[ORDER[st>>4]],d=ph[st%16],t0=MU.next,k=st%8;
+  if(d>=0){mBar(a,SCALE[d],t0,.2);if(k%4===0&&d>1)mBar(a,SCALE[d]/2,t0+.01,.07)}
+  if(k===0||k===4)mKick(a,t0);if(k===2||k===6)mNoise(a,t0,.09,.12,1800);if(k%2===1)mNoise(a,t0,.03,.04,7000);if(k===7)mNoise(a,t0+sp*.5,.03,.03,7000);
+  if(k===0||k===4||k===6){var r=ROOT[bar%4];mSoft(a,SCALE[r]/2,t0,sp*(k===6?1.6:3.2),.16,"triangle")}
+  if(k===0&&(bar%2===0)){var r2=ROOT[(bar>>1)%4];mSoft(a,SCALE[r2],t0,sp*15,.05,"sine");mSoft(a,SCALE[r2+2>9?r2:r2+2],t0,sp*15,.035,"sine")}
   MU.next+=sp;MU.step++}}
-function startMusic(){if(MU.on)return;var a=beep.a;if(!a)return;try{var m=a.createGain();m.gain.value=.5;var dl=a.createDelay(1),fb=a.createGain();dl.delayTime.value=.42;fb.gain.value=.28;m.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(a.destination);m.connect(a.destination);MU.out=m;MU.on=true;MU.next=a.currentTime+.1;MU.tid=setInterval(mTick,120)}catch(e){}}
+function startMusic(){if(MU.on)return;var a=beep.a;if(!a)return;try{var n=a.sampleRate,buf=a.createBuffer(1,n>>1,n),dd=buf.getChannelData(0);for(var i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;MU.nz=buf;var m=a.createGain();m.gain.value=.7;var dl=a.createDelay(1),fb=a.createGain(),lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;dl.delayTime.value=.36;fb.gain.value=.3;m.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(a.destination);m.connect(a.destination);MU.out=m;MU.on=true;MU.next=a.currentTime+.1;MU.tid=setInterval(mTick,120)}catch(e){}}
 function beep(f,d){if(!SND)return;try{var a=beep.a||(beep.a=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.1,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
 function tap(i){if(S.won||S.lost||i<0||i>=S.tubes.length)return;
  if(S.sel<0){if(S.tubes[i].length){S.sel=i;S.started=true;beep(500,.06)}return}
