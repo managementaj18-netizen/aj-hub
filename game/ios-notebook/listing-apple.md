@@ -15,6 +15,7 @@ S&A Notebook is a notebook for your documents. Add a PDF as a book, read it, and
 • Wide screens (iPad, unfolded phone): PDF on the left, notes on the right. Narrow screens: switch between Document and Notes.
 • Notes for each page, plus general notes for the whole book. Auto-saved.
 • Find any note across all your books and jump to its page.
+• Add a PDF from Files, choose photos from your library, or take photos with the camera (each photo becomes a page).
 • Zoom, swipe to turn pages, share your notes as text.
 • Light, dark or automatic; three note sizes.
 • Back up everything to a file and restore it.

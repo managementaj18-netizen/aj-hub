@@ -6,6 +6,10 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+		<key>NSCameraUsageDescription</key>
+	<string>Take a photo to turn it into a page of your notebook.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos to turn them into pages of your notebook.</string>
 	<key>CFBundleDisplayName</key>
         <string>S&amp;A Notebook</string>
 	<key>CFBundleExecutable</key>
