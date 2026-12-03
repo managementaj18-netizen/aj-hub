@@ -112,6 +112,9 @@ dialog::backdrop{background:#0009}dialog h2{margin:0 0 12px;font-size:20px}
 dialog label.l{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font-size:17px}
 .filebtn{display:block;border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;background:var(--bg);font-size:15px}
+.srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.srcs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.2}.srcs button:active{background:var(--rule)}
+.srcs.big{max-width:360px;margin:14px auto 0}.srcs.big button{background:var(--card)}
+#dFileTxt{display:block;margin-top:8px;font-size:13px;color:var(--mute);min-height:18px}
 .row{display:flex;gap:10px;margin-top:18px}.row button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:16px;background:var(--rule)}.row button.ok{background:var(--brand2);color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;border-radius:99px;padding:10px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:88vw;text-align:center}#toast.on{opacity:.95}
 #busy{position:fixed;inset:0;background:#000a;color:#fff;display:none;align-items:center;justify-content:center;font-weight:700;z-index:40}#busy.on{display:flex}
@@ -157,11 +160,13 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
   <h2 id="dT"></h2>
   <label class="l" id="dL1"></label><input type="text" id="dName" maxlength="80">
   <label class="l" id="dL2"></label>
-  <label class="filebtn" id="dFile">📄 <span id="dFileTxt"></span><input type="file" id="fIn" accept="application/pdf,.pdf" hidden></label>
+  <div class="srcs" id="dSrc"></div><span id="dFileTxt"></span>
   <div class="row"><button id="dCancel"></button><button class="ok" id="dOk"></button></div>
 </dialog>
 <dialog id="ldlg" class="lang-sheet"><h2 id="lT"></h2><div id="lList"></div><div class="row"><button id="lClose"></button></div></dialog>
-<input type="file" id="fAdd" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fPhoto" accept="image/*" multiple hidden>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="fImp" accept="application/json,.json" hidden>
 <div id="toast"></div><div id="busy"></div>
 
@@ -189,6 +194,7 @@ const ic = (n, s = 22) => { const P = {
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 5-7 7 7 7"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v7.5h14V12"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   logo: '<path d="M5 4.5h6.2c.5 0 .8.4.8.9v14.1c-1-.9-2.2-1.3-3.4-1.3H5z"/><path d="M19 4.5h-6.2c-.5 0-.8.4-.8.9v14.1c1-.9 2.2-1.3 3.4-1.3H19z"/>' };
   return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + P[n] + "</svg>"; };
 const isWide = () => matchMedia("(min-width:700px)").matches;
@@ -299,15 +305,42 @@ $("fImp").onchange = async e => { const f = e.target.files[0]; e.target.value = 
     await loadBooks(); toast(t("bk_done")); if (view === "set") drawSet(); } catch (er) { toast(t("bk_bad")); } busy(false); };
 
 /* ---------- new book ---------- */
-let pendingFile = null;
-function newBookDialog() { pendingFile = null; $("dName").value = ""; $("dFileTxt").textContent = t("pick"); $("fIn").value = ""; $("dlg").showModal(); }
-$("fIn").onchange = e => { pendingFile = e.target.files[0] || null; $("dFileTxt").textContent = pendingFile ? t("picked") + pendingFile.name : t("pick");
-  if (pendingFile && !$("dName").value.trim()) $("dName").value = pendingFile.name.replace(/\.pdf$/i, ""); };
+let pending = { pdf: null, imgs: [] }, srcMode = "new";
+const srcHtml = () => [["pdf", "note", "opt_pdf"], ["photo", "books", "opt_photo"], ["cam", "cam", "opt_cam"]].map(x => '<button type="button" data-src="' + x[0] + '">' + ic(x[1], 26) + "<span>" + esc(t(x[2])) + "</span></button>").join("");
+function bindSrc(el, mode) { el.onclick = e => { const b = e.target.closest("[data-src]"); if (!b) return; srcMode = mode; ({ pdf: "fPdf", photo: "fPhoto", cam: "fCam" })[b.dataset.src] && $({ pdf: "fPdf", photo: "fPhoto", cam: "fCam" }[b.dataset.src]).click(); }; }
+function pendTxt() { return pending.pdf ? t("picked") + pending.pdf.name : pending.imgs.length ? t("picked") + pending.imgs.length + " " + t("n_photos") : ""; }
+function newBookDialog() { pending = { pdf: null, imgs: [] }; $("dName").value = ""; $("dSrc").innerHTML = srcHtml(); bindSrc($("dSrc"), "new"); $("dFileTxt").textContent = ""; $("dlg").showModal(); }
+async function onPicked(kind, files) {
+  if (!files.length) return;
+  if (srcMode === "new") { if (kind === "pdf") pending = { pdf: files[0], imgs: [] }; else pending = { pdf: null, imgs: pending.imgs.concat(files) };
+    $("dFileTxt").textContent = pendTxt(); if (pending.pdf && !$("dName").value.trim()) $("dName").value = pending.pdf.name.replace(/\.pdf$/i, ""); return; }
+  if (!cur) return; busy(true);
+  try { const f = kind === "pdf" ? files[0] : await imagesToPdf(files); cur.numPages = await countPages(f); cur.pdf = f; cur.last = 1; page = 1; cur.updated = Date.now(); await DB.put(cur); pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { toast(t("bad_pdf")); }
+  busy(false); drawPdfUI(); render(); drawNote(); }
+[["fPdf", "pdf"], ["fPhoto", "photo"], ["fCam", "cam"]].forEach(([id, k]) => $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; onPicked(k, f); });
 $("dCancel").onclick = () => $("dlg").close();
-$("dOk").onclick = async () => { const f = pendingFile; $("dlg").close();
+$("dOk").onclick = async () => { const pd = pending; $("dlg").close();
   const book = { id: uid(), title: $("dName").value.trim() || t("untitled"), created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
-  if (f) { busy(true); try { book.pdf = f; book.numPages = await countPages(f); } catch (e) { busy(false); toast(t("bad_pdf")); return; } busy(false); }
+  if (pd.pdf || pd.imgs.length) { busy(true); try { const f = pd.pdf || await imagesToPdf(pd.imgs); book.pdf = f; book.numPages = await countPages(f); } catch (e) { busy(false); toast(t("bad_pdf")); return; } busy(false); }
   await DB.put(book); await loadBooks(); openBook(book.id); };
+/* photos -> one PDF (each photo = one page) */
+async function imagesToPdf(files) {
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0; const push = u => { parts.push(u); len += u.length; }; const str = x => push(enc.encode(x));
+  const imgs = [];
+  for (const f of files) { let bmp; try { bmp = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch (e) { bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); }); }
+    const w0 = bmp.width, h0 = bmp.height, k = Math.min(1, 2200 / Math.max(w0, h0)), w = Math.round(w0 * k), h = Math.round(h0 * k), c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h); if (bmp.close) bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85)); imgs.push({ w, h, data: new Uint8Array(await blob.arrayBuffer()) }); }
+  const n = imgs.length; str("%PDF-1.4\n");
+  const obj = (id, body) => { offs[id] = len; str(id + " 0 obj\n" + body + "\nendobj\n"); };
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Count " + n + " /Kids [" + imgs.map((_, i) => (3 + i * 3) + " 0 R").join(" ") + "] >>");
+  imgs.forEach((im, i) => { const pg = 3 + i * 3, ct = pg + 1, ig = pg + 2, pw = 595, ph = Math.round(595 * im.h / im.w); const cs = "q " + pw + " 0 0 " + ph + " 0 0 cm /Im0 Do Q";
+    obj(pg, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pw + " " + ph + "] /Resources << /XObject << /Im0 " + ig + " 0 R >> >> /Contents " + ct + " 0 R >>");
+    obj(ct, "<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream");
+    offs[ig] = len; str(ig + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.data.length + " >>\nstream\n"); push(im.data); str("\nendstream\nendobj\n"); });
+  const total = 3 + n * 3, xr = len; let x = "xref\n0 " + total + "\n0000000000 65535 f \n"; for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+  str(x + "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF"); return new Blob(parts, { type: "application/pdf" }); }
 async function countPages(blob) { const d = await pdfjs.getDocument({ data: await blob.arrayBuffer() }).promise; const n = d.numPages; d.destroy(); return n; }
 
 /* ---------- reader ---------- */
@@ -323,7 +356,7 @@ async function closeBook(skipShow) { await flush(); reading = false; cur = null;
 $("back").onclick = () => closeBook();
 function drawPdfUI() { const has = !!pdf, n = cur.numPages || 0; ["prev", "next", "zin", "zout", "pg"].forEach(i => $(i).disabled = !has);
   $("pg").max = n; $("pgOf").textContent = has ? "/ " + n : ""; $("pg").value = has ? page : ""; $("prev").disabled = !has || page <= 1; $("next").disabled = !has || page >= n;
-  if (!has) { $("view").innerHTML = '<div class="nopdf"><div class="eico">' + ic("note", 30) + "</div><p>" + esc(t("no_pdf_here")) + '</p><button class="btn" id="addp">' + ic("plus", 20) + esc(t("add_pdf")) + "</button></div>"; $("addp").onclick = () => $("fAdd").click(); } }
+  if (!has) { $("view").innerHTML = '<div class="nopdf"><div class="eico">' + ic("note", 30) + "</div><p>" + esc(t("no_pdf_here")) + '</p><div class="srcs big" id="addSrc">' + srcHtml() + "</div></div>"; bindSrc($("addSrc"), "add"); } }
 async function render() { if (!pdf) return; const my = ++rtok; const p = await pdf.getPage(page); if (my !== rtok) return;
   const v = $("view"), base = p.getViewport({ scale: 1 }), fit = Math.max(120, v.clientWidth - 20) / base.width, scale = zoom ? fit * zoom : fit, dpr = Math.min(window.devicePixelRatio || 1, 3), vp = p.getViewport({ scale: scale * dpr });
   const c = document.createElement("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height); c.style.width = Math.floor(vp.width / dpr) + "px"; c.style.height = Math.floor(vp.height / dpr) + "px";
@@ -337,10 +370,6 @@ $("zout").onclick = () => { zoom = Math.max(.5, (zoom || 1) / 1.25); if (Math.ab
 (() => { let x0 = null, y0 = 0; const v = $("view");
   v.addEventListener("touchstart", e => { if (e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
   v.addEventListener("touchend", e => { if (x0 == null || zoom) return; const q = e.changedTouches[0], dx = q.clientX - x0, dy = q.clientY - y0; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) go(page + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true }); })();
-$("fAdd").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f || !cur) return; busy(true);
-  try { cur.numPages = await countPages(f); cur.pdf = f; cur.last = 1; page = 1; cur.updated = Date.now(); await DB.put(cur); pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { toast(t("bad_pdf")); }
-  busy(false); drawPdfUI(); render(); drawNote(); };
-
 /* notes editor */
 let dirty = false, st;
 function drawNote() { $("sPage").textContent = t("this_page") + (cur.pdf ? " (" + page + ")" : ""); $("sAll").textContent = t("general");
@@ -365,7 +394,7 @@ $("export").onclick = async () => { await flush(); if (!cur) return; let s = cur
 
 /* ---------- static text + boot ---------- */
 function initStatic() { $("tabPdf").textContent = t("tab_doc"); $("tabNote").textContent = t("tab_note"); $("dT").textContent = t("d_title"); $("dL1").textContent = t("d_name"); $("dL2").textContent = t("d_pdf");
-  $("dFileTxt").textContent = pendingFile ? t("picked") + pendingFile.name : t("pick"); $("dCancel").textContent = t("cancel"); $("dOk").textContent = t("create"); $("export").title = t("share"); $("back").title = t("back"); if (cur) { drawNote(); drawPdfUI(); } }
+  $("dFileTxt").textContent = pendTxt(); if ($("dSrc").firstChild) $("dSrc").innerHTML = srcHtml(); $("dCancel").textContent = t("cancel"); $("dOk").textContent = t("create"); $("export").title = t("share"); $("back").title = t("back"); if (cur) { drawNote(); drawPdfUI(); } }
 applyPrefs(); initStatic(); buildNav();
 loadBooks().then(showView).catch(() => { toast("Storage unavailable"); showView(); });
 window.FL = { get cur() { return cur; }, openBook, go, get page() { return page; }, setLang };
