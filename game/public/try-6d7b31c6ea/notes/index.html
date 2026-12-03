@@ -259,7 +259,7 @@ function drawLib() {
     const list = books.filter(b => !q || b.title.toLowerCase().includes(q)); const g = $("grid"); g.innerHTML = "";
     list.forEach(b => { const c = COVERS[b.cover % COVERS.length]; const el2 = document.createElement("button"); el2.className = "book"; el2.style.setProperty("--c1", c[0]); el2.style.setProperty("--c2", c[1]);
       el2.innerHTML = "<b>" + esc(b.title) + "</b><small>" + esc((b.pdf ? b.numPages + " " + t("pages") : t("no_pdf")) + " · " + noteCount(b) + " " + t("notes")) + '</small><button class="del" aria-label="Delete">✕</button>';
-      el2.onclick = () => openBook(b.id); el2.querySelector(".del").onclick = async e => { e.stopPropagation(); if (confirm(t("del_q"))) { await DB.del(b.id); await loadBooks(); fill(); } }; g.appendChild(el2); });
+      el2.onclick = () => openBook(b.id); el2.querySelector(".del").onclick = async e => { e.stopPropagation(); if (confirm(t("del_q"))) { await DB.del(b.id); markDeleted(b.id); await loadBooks(); fill(); } }; g.appendChild(el2); });
     $("lempty").innerHTML = list.length ? "" : '<div class="empty"><div class="eico">' + ic("books", 30) + "</div><h4>" + esc(t("none_t")) + "</h4>" + esc(t("none_d")) + "</div>"; };
   $("lq").oninput = fill; $("lfab").onclick = newBookDialog; fill();
 }
@@ -280,12 +280,12 @@ function drawSet() {
   el.innerHTML = '<div class="wrap"><div class="card0 grp"><h4>' + esc(t("set_lang")) + "</h4>" + FL_LANGS.map(l => '<button class="rowx ' + (lang === l[0] ? "on" : "") + '" data-l="' + l[0] + '"><span>' + esc(l[1]) + '</span><span class="chk"></span></button>').join("") + "</div>" +
     '<div class="card0 grp"><h4>' + esc(t("set_theme")) + "</h4>" + seg("sTheme", [["auto", t("th_auto")], ["light", t("th_light")], ["dark", t("th_dark")]], theme) +
     "<h4>" + esc(t("set_size")) + "</h4>" + seg("sSize", [["s", t("sz_s")], ["m", t("sz_m")], ["l", t("sz_l")]], nsize) + "</div>" +
-    '<div class="card0 grp"><h4>' + esc(t("set_data")) + '</h4><button class="rowx" id="bkE"><span>' + esc(t("bk_export")) + '</span></button><button class="rowx" id="bkI"><span>' + esc(t("bk_import")) + '</span></button><button class="rowx dng" id="bkD"><span>' + esc(t("clear_all")) + "</span></button></div>" +
+    accCard() + '<div class="card0 grp"><h4>' + esc(t("set_data")) + '</h4><button class="rowx" id="bkE"><span>' + esc(t("bk_export")) + '</span></button><button class="rowx" id="bkI"><span>' + esc(t("bk_import")) + '</span></button><button class="rowx dng" id="bkD"><span>' + esc(t("clear_all")) + "</span></button></div>" +
     '<div class="card0 grp"><h4>' + esc(t("about_t")) + '</h4><div class="about">S&A Notebook · v0.2<br>' + esc(t("about_d")) + "</div></div></div>";
   el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => setLang(b.dataset.l));
   $("sTheme").onclick = e => { const k = e.target.dataset.k; if (k) { theme = k; LS.set("fl_theme", k); applyPrefs(); drawSet(); } };
   $("sSize").onclick = e => { const k = e.target.dataset.k; if (k) { nsize = k; LS.set("fl_size", k); applyPrefs(); drawSet(); } };
-  $("bkE").onclick = exportAll; $("bkI").onclick = () => $("fImp").click();
+  bindAcc(); $("bkE").onclick = exportAll; $("bkI").onclick = () => $("fImp").click();
   $("bkD").onclick = async () => { if (confirm(t("clear_q"))) { await DB.clear(); await loadBooks(); toast(t("cleared")); drawSet(); } };
 }
 function setLang(l) { lang = l; LS.set("fl_lang", l); applyPrefs(); initStatic(); showView(); if ($("ldlg").open) $("ldlg").close(); }
@@ -315,13 +315,13 @@ async function onPicked(kind, files) {
   if (srcMode === "new") { if (kind === "pdf") pending = { pdf: files[0], imgs: [] }; else pending = { pdf: null, imgs: pending.imgs.concat(files) };
     $("dFileTxt").textContent = pendTxt(); if (pending.pdf && !$("dName").value.trim()) $("dName").value = pending.pdf.name.replace(/\.pdf$/i, ""); return; }
   if (!cur) return; busy(true);
-  try { const f = kind === "pdf" ? files[0] : await imagesToPdf(files); cur.numPages = await countPages(f); cur.pdf = f; cur.last = 1; page = 1; cur.updated = Date.now(); await DB.put(cur); pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { toast(t("bad_pdf")); }
+  try { const f = kind === "pdf" ? files[0] : await imagesToPdf(files); cur.numPages = await countPages(f); cur.pdf = f; cur.pdfVer = Date.now(); cur.last = 1; page = 1; cur.updated = Date.now(); await DB.put(cur); pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { toast(t("bad_pdf")); }
   busy(false); drawPdfUI(); render(); drawNote(); }
 [["fPdf", "pdf"], ["fPhoto", "photo"], ["fCam", "cam"]].forEach(([id, k]) => $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; onPicked(k, f); });
 $("dCancel").onclick = () => $("dlg").close();
 $("dOk").onclick = async () => { const pd = pending; $("dlg").close();
-  const book = { id: uid(), title: $("dName").value.trim() || t("untitled"), created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
-  if (pd.pdf || pd.imgs.length) { busy(true); try { const f = pd.pdf || await imagesToPdf(pd.imgs); book.pdf = f; book.numPages = await countPages(f); } catch (e) { busy(false); toast(t("bad_pdf")); return; } busy(false); }
+  const book = { id: uid(), title: $("dName").value.trim() || t("untitled"), created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, pdfVer: 0, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
+  if (pd.pdf || pd.imgs.length) { busy(true); try { const f = pd.pdf || await imagesToPdf(pd.imgs); book.pdf = f; book.pdfVer = Date.now(); book.numPages = await countPages(f); } catch (e) { busy(false); toast(t("bad_pdf")); return; } busy(false); }
   await DB.put(book); await loadBooks(); openBook(book.id); };
 /* photos -> one PDF (each photo = one page) */
 async function imagesToPdf(files) {
@@ -381,7 +381,7 @@ function drawChips() { const c = $("chips"); c.innerHTML = ""; c.dataset.empty =
 $("note").oninput = () => { dirty = true; $("saved").textContent = t("saving"); clearTimeout(st); st = setTimeout(flush, 600); };
 async function flush() { if (!dirty || !cur) return; dirty = false; clearTimeout(st); const v = $("note").value, now = Date.now(); cur.pts = cur.pts || {};
   if (mode === "all") { cur.all = v; cur.allTs = now; } else { cur.pages = cur.pages || {}; if (v.trim()) { cur.pages[page] = v; cur.pts[page] = now; } else { delete cur.pages[page]; delete cur.pts[page]; } }
-  cur.updated = now; await DB.put(cur); $("saved").textContent = t("saved"); drawChips(); }
+  cur.updated = now; await DB.put(cur); $("saved").textContent = t("saved"); drawChips(); queueSync(); }
 $("sPage").onclick = async () => { await flush(); mode = "page"; drawNote(); }; $("sAll").onclick = async () => { await flush(); mode = "all"; drawNote(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); }); addEventListener("pagehide", flush);
 function showTab(w) { const p = w === "pdf"; $("pdfPane").classList.toggle("off", !p); $("notePane").classList.toggle("off", p); $("tabPdf").classList.toggle("on", p); $("tabNote").classList.toggle("on", !p); if (p && pdf) setTimeout(render, 0); }
@@ -392,11 +392,61 @@ $("export").onclick = async () => { await flush(); if (!cur) return; let s = cur
   try { if (navigator.share) { await navigator.share({ title: cur.title, text: s }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(s); toast(t("copied")); } catch (e) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "text/plain" })); a.download = cur.title + ".txt"; a.click(); } };
 
+
+/* ---------- optional account + sync ---------- */
+const API = /^https?:$/.test(location.protocol) ? "/api/nb" : "https://play.soramma.app/api/nb";
+let tok = LS.get("fl_tok", ""), accUser = LS.get("fl_user", ""), syncing = false, syncT, accBusy = false;
+async function api(m, path, body) { const r = await fetch(API + path, { method: m, headers: { "content-type": "application/json", ...(tok ? { authorization: "Bearer " + tok } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); if (r.status === 401 && tok && path !== "/login") { tok = ""; LS.set("fl_tok", ""); } if (!r.ok) { const e = new Error(j.error || "http"); e.code = j.error; e.status = r.status; throw e; } return j; }
+function markDeleted(id) { if (!tok) return; try { const a = JSON.parse(LS.get("fl_del", "[]")); a.push(id); LS.set("fl_del", JSON.stringify(a)); } catch (e) {} queueSync(); }
+function queueSync() { if (!tok) return; clearTimeout(syncT); syncT = setTimeout(() => syncAll(false), 4000); }
+const b64s = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const metaOf = b => ({ title: b.title, cover: b.cover, numPages: b.numPages, last: b.last, created: b.created, pages: b.pages || {}, pts: b.pts || {}, all: b.all || "", allTs: b.allTs || 0 });
+async function pushPdf(b) { if (b.pdf.size > 20 * 1024 * 1024) { toast(t("e_big")); return; } const ver = b.pdfVer || b.created, CH = 600000, n = Math.ceil(b.pdf.size / CH);
+  for (let i = 0; i < n; i++) { const u8 = new Uint8Array(await b.pdf.slice(i * CH, (i + 1) * CH).arrayBuffer()); await api("PUT", "/books/" + b.id + "/pdf/" + ver + "/" + i, { data: b64s(u8) }); }
+  await api("PUT", "/books/" + b.id + "/pdf/commit", { ver, size: b.pdf.size, chunks: n }); }
+async function pullPdf(b, rb) { const parts = []; for (let i = 0; i < rb.chunks; i++) { const r = await api("GET", "/books/" + b.id + "/pdf/" + rb.pdfVer + "/" + i); parts.push(Uint8Array.from(atob(r.data), c => c.charCodeAt(0))); }
+  b.pdf = new Blob(parts, { type: "application/pdf" }); b.pdfVer = rb.pdfVer; }
+async function pullBook(id, rb, base) { const r = await api("GET", "/books/" + id), m = r.meta || {}; const b = base || { id, pdf: null, pdfVer: 0 };
+  Object.assign(b, { title: m.title || "Untitled", cover: m.cover || 0, numPages: m.numPages || 0, last: m.last || 1, created: m.created || r.updated, pages: m.pages || {}, pts: m.pts || {}, all: m.all || "", allTs: m.allTs || 0, updated: r.updated });
+  if (rb.pdfVer > (b.pdf ? (b.pdfVer || b.created) : 0)) await pullPdf(b, rb); await DB.put(b); }
+async function syncAll(manual) {
+  if (!tok || syncing) return; syncing = true; setSyncTxt(t("syncing_t")); const openId = reading && cur ? cur.id : null;
+  try { if (reading) await flush(); await loadBooks();
+    let dels = []; try { dels = JSON.parse(LS.get("fl_del", "[]")); } catch (e) {} for (const id of dels) await api("DELETE", "/books/" + id); LS.set("fl_del", "[]");
+    const remote = {}; (await api("GET", "/books")).books.forEach(r => remote[r.id] = r);
+    for (const b of books) { const rb = remote[b.id]; delete remote[b.id];
+      if (rb && rb.del) { if (b.id !== openId) await DB.del(b.id); continue; }
+      const lv = b.pdf ? (b.pdfVer || b.created) : 0;
+      if (!rb || b.updated > rb.updated) { const r = await api("PUT", "/books/" + b.id, { updated: b.updated, meta: metaOf(b) }); if (r.newer) { if (b.id !== openId) await pullBook(b.id, { ...rb, updated: r.updated }, b); continue; }
+        if (b.pdf && (!rb || rb.pdfVer < lv)) await pushPdf(b); else if (rb && rb.pdfVer > lv && b.id !== openId) await pullBook(b.id, rb, b); }
+      else if (rb.updated > b.updated) { if (b.id !== openId) await pullBook(b.id, rb, b); }
+      else if (rb.pdfVer > lv) { if (b.id !== openId) await pullBook(b.id, rb, b); } else if (b.pdf && rb.pdfVer < lv) await pushPdf(b); }
+    for (const id in remote) if (!remote[id].del) await pullBook(id, remote[id]);
+    await loadBooks(); LS.set("fl_last", String(Date.now())); setSyncTxt(null); if (manual) toast(t("sync_done")); if (!reading) showView();
+  } catch (e) { setSyncTxt(null); if (manual) toast(e.status === 401 ? t("e_login") : t("sync_fail")); }
+  syncing = false; }
+function lastTxt() { const l = +LS.get("fl_last", "0"); return l ? t("sync_last", { t: new Date(l).toLocaleString(lang) }) : t("sync_never"); }
+function setSyncTxt(x) { const e = $("syncTxt"); if (e) e.textContent = x || lastTxt(); }
+function accCard() { let h = '<div class="card0 grp"><h4>' + esc(t("acc_t")) + "</h4>";
+  if (tok) h += '<div class="about" style="color:var(--ink);font-weight:700">' + esc(t("acc_in_as", { n: accUser })) + '</div><div class="about" id="syncTxt">' + esc(lastTxt()) + '</div><button class="rowx" id="accSync"><span>' + esc(t("sync_now")) + '</span></button><button class="rowx" id="accOut"><span>' + esc(t("signout")) + '</span></button><button class="rowx dng" id="accDel"><span>' + esc(t("del_acc")) + "</span></button>";
+  else h += '<div class="about">' + esc(t("acc_off_d")) + '</div><input type="text" class="search" id="accId" autocomplete="username" autocapitalize="off" placeholder="' + esc(t("acc_ident")) + '" style="padding-left:14px"><input type="password" class="search" id="accPw" autocomplete="current-password" placeholder="' + esc(t("acc_pw")) + '" style="padding-left:14px;margin-top:8px"><div class="row"><button id="accIn" class="ok">' + esc(t("acc_signin")) + '</button><button id="accUp">' + esc(t("acc_signup")) + "</button></div>";
+  return h + '<div class="about" style="font-size:12.5px">' + esc(t("acc_note")) + "</div></div>"; }
+function accErr(e) { toast(e.code === "bad_login" ? t("e_login") : e.code === "ident_dup" ? t("e_dup") : (e.code === "bad_ident" || e.code === "bad_pw") ? t("e_short") : e.code === "too_many" ? t("e_many") : t("sync_fail")); }
+function bindAcc() { const g = id => $(id);
+  if (g("accIn")) { const go = async kind => { if (accBusy) return; accBusy = true; try { const ident = g("accId").value.trim(), pw = g("accPw").value; const r = await api("POST", kind, { ident, pw });
+      tok = r.token; accUser = r.user.ident; LS.set("fl_tok", tok); LS.set("fl_user", accUser); await syncAll(true); drawSet(); } catch (e) { accErr(e); } accBusy = false; };
+    g("accIn").onclick = () => go("/login"); g("accUp").onclick = () => go("/signup"); }
+  if (g("accSync")) g("accSync").onclick = () => syncAll(true);
+  if (g("accOut")) g("accOut").onclick = async () => { try { await api("POST", "/logout"); } catch (e) {} tok = ""; accUser = ""; LS.set("fl_tok", ""); LS.set("fl_user", ""); LS.set("fl_last", "0"); LS.set("fl_del", "[]"); drawSet(); };
+  if (g("accDel")) g("accDel").onclick = async () => { if (!confirm(t("del_acc_q"))) return; try { await api("DELETE", "/account"); tok = ""; accUser = ""; LS.set("fl_tok", ""); LS.set("fl_user", ""); LS.set("fl_last", "0"); LS.set("fl_del", "[]"); toast(t("acc_deleted")); drawSet(); } catch (e) { accErr(e); } }; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) queueSync(); });
+
 /* ---------- static text + boot ---------- */
 function initStatic() { $("tabPdf").textContent = t("tab_doc"); $("tabNote").textContent = t("tab_note"); $("dT").textContent = t("d_title"); $("dL1").textContent = t("d_name"); $("dL2").textContent = t("d_pdf");
   $("dFileTxt").textContent = pendTxt(); if ($("dSrc").firstChild) $("dSrc").innerHTML = srcHtml(); $("dCancel").textContent = t("cancel"); $("dOk").textContent = t("create"); $("export").title = t("share"); $("back").title = t("back"); if (cur) { drawNote(); drawPdfUI(); } }
 applyPrefs(); initStatic(); buildNav();
-loadBooks().then(showView).catch(() => { toast("Storage unavailable"); showView(); });
-window.FL = { get cur() { return cur; }, openBook, go, get page() { return page; }, setLang };
+loadBooks().then(() => { showView(); queueSync(); }).catch(() => { toast("Storage unavailable"); showView(); });
+window.FL = { syncAll, get tok() { return tok; }, get cur() { return cur; }, openBook, go, get page() { return page; }, setLang };
 </script>
 </body></html>

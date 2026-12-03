@@ -6,7 +6,8 @@
 **Keywords (≤100):** pdf,notes,notebook,reader,document,study,annotate,khmer,offline,file,case,fold,duo
 **Category:** Productivity (secondary: Business)
 **Support URL:** https://soramma.app/ · **Privacy policy URL:** https://play.soramma.app/privacy/
-**Price:** Free · **Sign-in:** No · **Age rating:** 4+ · **App Privacy:** Data Not Collected
+**Price:** Free · **Sign-in:** optional account (sync) · **Age rating:** 4+
+**App Privacy:** Data Collected — Email/Phone (account name) and User Content (synced PDFs + notes), linked to user, App Functionality only, no tracking.
 
 **Description (English):**
 S&A Notebook is a notebook for your documents. Add a PDF as a book, read it, and write notes for every page in the same screen.
@@ -18,9 +19,10 @@ S&A Notebook is a notebook for your documents. Add a PDF as a book, read it, and
 • Add a PDF from Files, choose photos from your library, or take photos with the camera (each photo becomes a page).
 • Zoom, swipe to turn pages, share your notes as text.
 • Light, dark or automatic; three note sizes.
+• Optional account: sign in to see your books and notes on all your devices (PDFs and notes are synced; delete your account and cloud data any time in Settings).
 • Back up everything to a file and restore it.
 • Khmer, English, Chinese, French, Russian and Korean.
-• Works offline. No ads, no account, no tracking. Your files never leave your device.
+• Works offline. No ads, no tracking. Without an account your files never leave your device.
 
-**Review notes:** "S&A Notebook is a native-wrapped document and notes app. It reads PDF files the user picks and stores PDFs and notes only on the device. No login, no network requests, no ads, no purchases. To test: tap New book, choose any PDF, then write a note on the Notes tab."
+**Review notes:** "S&A Notebook is a document and notes app. The user adds a PDF (from Files, Photos or Camera), reads it and writes notes per page. All features work WITHOUT an account. An optional account (Settings → Account) syncs books across the user's devices; account deletion is in the same screen (Delete account and cloud data). No ads, no purchases. Demo account: ident `DEMO_EMAIL` / password `DEMO_PASSWORD` (create it in the app first and put it here). To test: New book → choose a PDF → Notes tab."
 **Export compliance:** ITSAppUsesNonExemptEncryption = false (no network, no own encryption).
