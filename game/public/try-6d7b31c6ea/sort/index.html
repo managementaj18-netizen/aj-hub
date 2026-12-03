@@ -125,7 +125,7 @@ function addTube(){if(S.extra||S.won||S.lost)return;$("addt").classList.remove("
 /* ===== drawing: a Kampot riverside market stall ===== */
 var cv=$("c"),cx=cv.getContext("2d"),W=0,H=0,DPR=1,LAY=[],BG=null;
 function fit(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);buildBG()}
-window.addEventListener("resize",fit);
+window.addEventListener("resize",fit);window.addEventListener("orientationchange",function(){setTimeout(fit,200)});if(window.ResizeObserver)new ResizeObserver(function(){fit()}).observe(cv);
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 /* the background is painted once per level (morning, sunset, night) and re-used every frame */
 function buildBG(){if(!W||!H)return;var ph=(S.lv-1)%3,b=document.createElement("canvas");b.width=Math.round(W*DPR);b.height=Math.round(H*DPR);var g=b.getContext("2d");g.scale(DPR,DPR);
@@ -177,8 +177,8 @@ function draw(){cx.clearRect(0,0,W,H);if(BG)cx.drawImage(BG,0,0,W,H);layout();
   cx.fillStyle="#ffffff30";cx.beginPath();cx.ellipse(L.x+L.w*.22,L.y+L.h*.48,3,L.h*.16,0,0,7);cx.fill();
   if(done){cx.font="16px serif";cx.textAlign="center";cx.textBaseline="alphabetic";cx.fillText("✨",L.x+L.w-6,L.y+14)}
   if(S.sel===i){cx.fillStyle="#ffd166";cx.font="18px serif";cx.textAlign="center";cx.textBaseline="alphabetic";cx.fillText("▼",L.x+L.w/2,L.y-12)}}}
-var lastT=0;function frame(ts){var dt=Math.min(.1,((ts||lastT)-lastT)/1000);lastT=ts||lastT;tick(dt);draw();requestAnimationFrame(frame)}
-cv.addEventListener("pointerdown",function(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;layout();for(var i=0;i<LAY.length;i++){var L=LAY[i];if(x>=L.x-6&&x<=L.x+L.w+6&&y>=L.y-24&&y<=L.y+L.h+10){tap(i);return}}S.sel=-1});
+var lastT=0;function frame(ts){var dt=Math.min(.1,((ts||lastT)-lastT)/1000);lastT=ts||lastT;if(cv.clientWidth!==W||cv.clientHeight!==H)fit();tick(dt);draw();requestAnimationFrame(frame)}
+cv.addEventListener("pointerdown",function(e){if(cv.clientWidth!==W||cv.clientHeight!==H)fit();var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*(W/(r.width||W)),y=(e.clientY-r.top)*(H/(r.height||H));layout();for(var i=0;i<LAY.length;i++){var L=LAY[i];if(x>=L.x-6&&x<=L.x+L.w+6&&y>=L.y-24&&y<=L.y+L.h+10){tap(i);return}}S.sel=-1});
 $("retry").onclick=function(){newLevel(S.lv)};$("undo").onclick=undo;$("restart").onclick=function(){newLevel(S.lv)};$("addt").onclick=addTube;$("next").onclick=function(){newLevel(S.lv+1)};
 $("bh").onclick=function(){$("ovMenu").classList.remove("hide")};$("resume").onclick=function(){$("ovMenu").classList.add("hide")};
 $("bs").onclick=function(){SND=!SND;sv("js_snd",SND);texts()};$("lang").onclick=function(){LANG=LANG==="km"?"en":"km";sv("js_lang",LANG);texts()};
