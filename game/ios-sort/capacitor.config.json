@@ -1,0 +1,11 @@
+{
+  "appId": "com.soramma.juicestall",
+  "appName": "Kampot Juice Stall",
+  "webDir": "www",
+  "backgroundColor": "#3b2210",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
