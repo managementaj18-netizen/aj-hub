@@ -1,0 +1,11 @@
+{
+  "appId": "com.soramma.notebook",
+  "appName": "S&A Notebook",
+  "webDir": "www",
+  "backgroundColor": "#24403a",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
