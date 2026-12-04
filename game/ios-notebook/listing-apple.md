@@ -15,6 +15,8 @@ S&A Notebook is a notebook for your documents. Add a PDF as a book, read it, and
 • Home, Library, Notes and Settings, like a real app.
 • Wide screens (iPad, unfolded phone): PDF on the left, notes on the right. Narrow screens: switch between Document and Notes.
 • Notes for each page, plus general notes for the whole book. Auto-saved.
+• Quick note: write a note without any PDF, like a notepad. The title is taken from your first line; tap it to rename.
+• Attach a scan or document to any note: camera with guide frames (document, ID card, free), Original / Clean / B&W filters.
 • Find any note across all your books and jump to its page.
 • Add a PDF from Files, choose photos from your library, or take photos with the camera (each photo becomes a page).
 • Zoom, swipe to turn pages, share your notes as text.
@@ -24,5 +26,5 @@ S&A Notebook is a notebook for your documents. Add a PDF as a book, read it, and
 • Khmer, English, Chinese, French, Russian and Korean.
 • Works offline. No ads, no tracking. Without an account your files never leave your device.
 
-**Review notes:** "S&A Notebook is a document and notes app. The user adds a PDF (from Files, Photos or Camera), reads it and writes notes per page. All features work WITHOUT an account. An optional account (Settings → Account) syncs books across the user's devices; account deletion is in the same screen (Delete account and cloud data). No ads, no purchases. Demo account: ident `DEMO_EMAIL` / password `DEMO_PASSWORD` (create it in the app first and put it here). To test: New book → choose a PDF → Notes tab."
+**Review notes:** "S&A Notebook is a document and notes app. The user adds a PDF (from Files, Photos or Camera), reads it and writes notes per page. All features work WITHOUT an account. An optional account (Settings → Account) syncs books across the user's devices; account deletion is in the same screen (Delete account and cloud data). No ads, no purchases. Demo account: ident `DEMO_EMAIL` / password `DEMO_PASSWORD` (create it in the app first and put it here). To test: tap Quick note on Home and type; or New book → choose a PDF → Notes tab. The camera is used only to add photos/scans as pages of a book; photos are not shared with anyone."
 **Export compliance:** ITSAppUsesNonExemptEncryption = false (no network, no own encryption).
