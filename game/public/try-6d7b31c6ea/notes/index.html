@@ -112,6 +112,17 @@ dialog::backdrop{background:#0009}dialog h2{margin:0 0 12px;font-size:20px}
 dialog label.l{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font-size:17px}
 .filebtn{display:block;border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;background:var(--bg);font-size:15px}
+#cam{position:fixed;inset:0;z-index:70;background:#000;color:#fff}#cam[hidden]{display:none}
+#camBox{position:absolute;inset:0;overflow:hidden}#camBox video{width:100%;height:100%;object-fit:cover;display:block}
+#camFr{position:absolute;border:3px solid var(--gold);border-radius:12px;box-shadow:0 0 0 100vmax #0009;pointer-events:none}
+#camBox.free #camFr{border:0;box-shadow:none}
+#camHint{position:absolute;left:0;right:0;text-align:center;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none}
+#camTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));background:linear-gradient(#000a,transparent)}
+.camModes{flex:1;display:flex;gap:6px;justify-content:center}.camModes button{border:1px solid #fff6;background:#0006;color:#fff;border-radius:99px;padding:8px 14px;font-size:14px}.camModes button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}
+#camBot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:14px calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));background:linear-gradient(transparent,#000b)}
+#camShot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff3;padding:0}#camShot:active{background:#fff}
+#camTh{width:64px;height:64px;border-radius:10px;background:#fff2 center/cover;border:2px solid #fff6;position:relative}#camTh b{position:absolute;right:-6px;top:-8px;background:var(--gold);color:var(--gold-ink);border-radius:99px;min-width:22px;height:22px;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+#camDone{min-width:64px;padding:12px 16px}#camDone[disabled]{opacity:.4}
 .srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.srcs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.2}.srcs button:active{background:var(--rule)}
 .srcs.big{max-width:360px;margin:14px auto 0}.srcs.big button{background:var(--card)}
 #dFileTxt{display:block;margin-top:8px;font-size:13px;color:var(--mute);min-height:18px}
@@ -140,7 +151,7 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
         <div id="tabs"><button id="tabPdf" class="on"></button><button id="tabNote"></button></div>
         <div id="panes">
           <div class="pane" id="pdfPane">
-            <div class="pbar"><button class="pb" id="prev">‹</button><input id="pg" type="number" min="1" inputmode="numeric"><span id="pgOf"></span><button class="pb" id="next">›</button><span class="sp"></span><button class="pb" id="zout">−</button><button class="pb" id="zin">+</button></div>
+            <div class="pbar"><button class="pb" id="prev">‹</button><input id="pg" type="number" min="1" inputmode="numeric"><span id="pgOf"></span><button class="pb" id="next">›</button><button class="pb" id="addPg"></button><span class="sp"></span><button class="pb" id="zout">−</button><button class="pb" id="zin">+</button></div>
             <div id="view"></div>
           </div>
           <div class="pane off" id="notePane">
@@ -163,6 +174,10 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
   <div class="srcs" id="dSrc"></div><span id="dFileTxt"></span>
   <div class="row"><button id="dCancel"></button><button class="ok" id="dOk"></button></div>
 </dialog>
+<dialog id="adlg"><h2 id="aT"></h2><div class="srcs" id="aSrc"></div><div class="row"><button id="aCancel"></button></div></dialog>
+<div id="cam" hidden><div id="camBox"><video id="camV" playsinline muted autoplay></video><div id="camFr"></div><div id="camHint"></div></div>
+<div id="camTop"><button class="ib" id="camX">✕</button><div class="camModes" id="camModes"></div><button class="ib" id="camRot">⟳</button></div>
+<div id="camBot"><span id="camTh"></span><button id="camShot" aria-label="Capture"></button><button class="btn" id="camDone"></button></div></div>
 <dialog id="ldlg" class="lang-sheet"><h2 id="lT"></h2><div id="lList"></div><div class="row"><button id="lClose"></button></div></dialog>
 <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
@@ -194,6 +209,7 @@ const ic = (n, s = 22) => { const P = {
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 5-7 7 7 7"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v7.5h14V12"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  addp: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M12 11v6M9 14h6"/>',
   cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   logo: '<path d="M5 4.5h6.2c.5 0 .8.4.8.9v14.1c-1-.9-2.2-1.3-3.4-1.3H5z"/><path d="M19 4.5h-6.2c-.5 0-.8.4-.8.9v14.1c1-.9 2.2-1.3 3.4-1.3H19z"/>' };
   return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + P[n] + "</svg>"; };
@@ -307,16 +323,17 @@ $("fImp").onchange = async e => { const f = e.target.files[0]; e.target.value = 
 /* ---------- new book ---------- */
 let pending = { pdf: null, imgs: [] }, srcMode = "new";
 const srcHtml = () => [["pdf", "note", "opt_pdf"], ["photo", "books", "opt_photo"], ["cam", "cam", "opt_cam"]].map(x => '<button type="button" data-src="' + x[0] + '">' + ic(x[1], 26) + "<span>" + esc(t(x[2])) + "</span></button>").join("");
-function bindSrc(el, mode) { el.onclick = e => { const b = e.target.closest("[data-src]"); if (!b) return; srcMode = mode; ({ pdf: "fPdf", photo: "fPhoto", cam: "fCam" })[b.dataset.src] && $({ pdf: "fPdf", photo: "fPhoto", cam: "fCam" }[b.dataset.src]).click(); }; }
+function bindSrc(el, mode) { el.onclick = e => { const b = e.target.closest("[data-src]"); if (!b) return; srcMode = mode; if (b.dataset.src === "cam") openCamera(); else $({ pdf: "fPdf", photo: "fPhoto" }[b.dataset.src]).click(); }; }
 function pendTxt() { return pending.pdf ? t("picked") + pending.pdf.name : pending.imgs.length ? t("picked") + pending.imgs.length + " " + t("n_photos") : ""; }
 function newBookDialog() { pending = { pdf: null, imgs: [] }; $("dName").value = ""; $("dSrc").innerHTML = srcHtml(); bindSrc($("dSrc"), "new"); $("dFileTxt").textContent = ""; $("dlg").showModal(); }
 async function onPicked(kind, files) {
   if (!files.length) return;
   if (srcMode === "new") { if (kind === "pdf") pending = { pdf: files[0], imgs: [] }; else pending = { pdf: null, imgs: pending.imgs.concat(files) };
     $("dFileTxt").textContent = pendTxt(); if (pending.pdf && !$("dName").value.trim()) $("dName").value = pending.pdf.name.replace(/\.pdf$/i, ""); return; }
-  if (!cur) return; busy(true);
-  try { const f = kind === "pdf" ? files[0] : await imagesToPdf(files); cur.numPages = await countPages(f); cur.pdf = f; cur.pdfVer = Date.now(); cur.last = 1; page = 1; cur.updated = Date.now(); await DB.put(cur); pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { toast(t("bad_pdf")); }
-  busy(false); drawPdfUI(); render(); drawNote(); }
+  if (!cur) return; if ($("adlg").open) $("adlg").close(); busy(true);
+  try { let f, first = 1; if (cur.pdf && cur.numPages) { const r = await appendTo(kind, files); f = r.blob; first = r.first; } else f = kind === "pdf" ? files[0] : await imagesToPdf(files);
+    cur.numPages = await countPages(f); cur.pdf = f; cur.pdfVer = Date.now(); cur.last = first; page = first; cur.updated = Date.now(); await DB.put(cur); if (pdf) { try { pdf.destroy(); } catch (e2) {} } toast(t("pages_added")); pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { toast(er && er.message === "too_many" ? t("e_pages") : t("bad_pdf")); }
+  busy(false); drawPdfUI(); render(); drawNote(); queueSync(); }
 [["fPdf", "pdf"], ["fPhoto", "photo"], ["fCam", "cam"]].forEach(([id, k]) => $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; onPicked(k, f); });
 $("dCancel").onclick = () => $("dlg").close();
 $("dOk").onclick = async () => { const pd = pending; $("dlg").close();
@@ -324,13 +341,15 @@ $("dOk").onclick = async () => { const pd = pending; $("dlg").close();
   if (pd.pdf || pd.imgs.length) { busy(true); try { const f = pd.pdf || await imagesToPdf(pd.imgs); book.pdf = f; book.pdfVer = Date.now(); book.numPages = await countPages(f); } catch (e) { busy(false); toast(t("bad_pdf")); return; } busy(false); }
   await DB.put(book); await loadBooks(); openBook(book.id); };
 /* photos -> one PDF (each photo = one page) */
-async function imagesToPdf(files) {
-  const enc = new TextEncoder(), parts = [], offs = []; let len = 0; const push = u => { parts.push(u); len += u.length; }; const str = x => push(enc.encode(x));
+async function photoItems(files) {
   const imgs = [];
   for (const f of files) { let bmp; try { bmp = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch (e) { bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); }); }
     const w0 = bmp.width, h0 = bmp.height, k = Math.min(1, 2200 / Math.max(w0, h0)), w = Math.round(w0 * k), h = Math.round(h0 * k), c = document.createElement("canvas"); c.width = w; c.height = h;
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h); if (bmp.close) bmp.close();
     const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85)); imgs.push({ w, h, data: new Uint8Array(await blob.arrayBuffer()) }); }
+  return imgs; }
+function buildPdf(imgs) {
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0; const push = u => { parts.push(u); len += u.length; }; const str = x => push(enc.encode(x));
   const n = imgs.length; str("%PDF-1.4\n");
   const obj = (id, body) => { offs[id] = len; str(id + " 0 obj\n" + body + "\nendobj\n"); };
   obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
@@ -341,7 +360,49 @@ async function imagesToPdf(files) {
     offs[ig] = len; str(ig + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.data.length + " >>\nstream\n"); push(im.data); str("\nendstream\nendobj\n"); });
   const total = 3 + n * 3, xr = len; let x = "xref\n0 " + total + "\n0000000000 65535 f \n"; for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, "0") + " 00000 n \n";
   str(x + "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF"); return new Blob(parts, { type: "application/pdf" }); }
+async function rasterizePdf(blob, maxPages = 80) { const d = await pdfjs.getDocument({ data: await blob.arrayBuffer() }).promise; if (d.numPages > maxPages) { d.destroy(); throw new Error("too_many"); } const out = [];
+  for (let i = 1; i <= d.numPages; i++) { const p = await d.getPage(i), v0 = p.getViewport({ scale: 1 }), vp = p.getViewport({ scale: 2000 / Math.max(v0.width, v0.height) }), c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); await p.render({ canvasContext: x, viewport: vp }).promise;
+    const bl = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88)); out.push({ w: c.width, h: c.height, data: new Uint8Array(await bl.arrayBuffer()) }); }
+  d.destroy(); return out; }
+const imagesToPdf = async files => buildPdf(await photoItems(files));
+async function appendTo(kind, files) { const old = await rasterizePdf(cur.pdf), add = kind === "pdf" ? await rasterizePdf(files[0]) : await photoItems(files); if (old.length + add.length > 150) throw new Error("too_many"); return { blob: buildPdf(old.concat(add)), first: old.length + 1 }; }
+
 async function countPages(blob) { const d = await pdfjs.getDocument({ data: await blob.arrayBuffer() }).promise; const n = d.numPages; d.destroy(); return n; }
+
+
+/* ---------- camera with guide frames (document / ID card / free) ---------- */
+let camStream = null, camMode = "doc", camRot = false, camShots = [];
+function camFrame() { const c = $("camBox"), cw = c.clientWidth, ch = c.clientHeight; let w, h;
+  if (camMode === "free") { w = cw; h = ch; } else { let r = camMode === "doc" ? 1 / 1.414 : 1.586; if (camRot) r = 1 / r; const bw = cw * 0.92, bh = ch * 0.7; if (bw / bh > r) { h = bh; w = h * r; } else { w = bw; h = w / r; } }
+  return { x: (cw - w) / 2, y: camMode === "free" ? 0 : (ch - h) / 2 - ch * 0.02, w, h }; }
+function camUI() { const f = camFrame(), e = $("camFr"); $("camBox").classList.toggle("free", camMode === "free");
+  e.style.left = f.x + "px"; e.style.top = f.y + "px"; e.style.width = f.w + "px"; e.style.height = f.h + "px";
+  $("camModes").innerHTML = [["doc", "cam_doc"], ["id", "cam_id"], ["free", "cam_free"]].map(m => '<button data-m="' + m[0] + '" class="' + (camMode === m[0] ? "on" : "") + '">' + esc(t(m[1])) + "</button>").join("");
+  $("camRot").style.visibility = camMode === "free" ? "hidden" : "visible"; const h = $("camHint"); h.textContent = t("cam_hint_" + camMode); h.style.top = (camMode === "free" ? 90 : Math.max(70, f.y - 30)) + "px";
+  $("camDone").textContent = t("cam_done"); $("camDone").disabled = !camShots.length;
+  const th = $("camTh"); th.innerHTML = camShots.length ? "<b>" + camShots.length + "</b>" : ""; th.style.backgroundImage = camShots.length ? "url(" + camShots[camShots.length - 1].url + ")" : ""; }
+async function openCamera() {
+  camShots = []; camMode = "doc"; camRot = false; try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false }); } catch (e) { camStream = null; }
+  if (!camStream) { toast(t("cam_err")); $("fCam").click(); return; }
+  if ($("dlg").open) $("dlg").close(); if ($("adlg").open) $("adlg").close();
+  const v = $("camV"); v.srcObject = camStream; $("cam").hidden = false; try { await v.play(); } catch (e) {} camUI(); }
+function closeCamera(done) { if (camStream) camStream.getTracks().forEach(x => x.stop()); camStream = null; $("camV").srcObject = null; $("cam").hidden = true;
+  const files = camShots.map(x => x.file); camShots.forEach(x => URL.revokeObjectURL(x.url)); camShots = [];
+  if (done && files.length) { if (srcMode === "new") { if (!$("dlg").open) $("dlg").showModal(); } onPicked("cam", files); } else if (srcMode === "new") { $("dlg").showModal(); } }
+$("camX").onclick = () => closeCamera(false); $("camDone").onclick = () => closeCamera(true);
+$("camRot").onclick = () => { camRot = !camRot; camUI(); };
+$("camModes").onclick = e => { const m = e.target.dataset.m; if (m) { camMode = m; camRot = false; camUI(); } };
+addEventListener("resize", () => { if (!$("cam").hidden) camUI(); });
+$("camShot").onclick = async () => { const v = $("camV"), box = $("camBox"), f = camFrame(), vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+  const cw = box.clientWidth, ch = box.clientHeight, sc = Math.max(cw / vw, ch / vh), ox = (cw - vw * sc) / 2, oy = (ch - vh * sc) / 2;
+  let sx = Math.max(0, (f.x - ox) / sc), sy = Math.max(0, (f.y - oy) / sc), sw = Math.min(vw - sx, f.w / sc), sh = Math.min(vh - sy, f.h / sc);
+  const k = Math.min(1, 2400 / Math.max(sw, sh)), c = document.createElement("canvas"); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext("2d").drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.9)); const file = new File([blob], "scan" + (camShots.length + 1) + ".jpg", { type: "image/jpeg" }); camShots.push({ file, url: URL.createObjectURL(blob) }); camUI();
+  box.style.opacity = 0.3; setTimeout(() => box.style.opacity = 1, 120); };
+/* add pages to the open book */
+$("addPg").onclick = () => { $("aT").textContent = t("add_t"); $("aCancel").textContent = t("cancel"); $("aSrc").innerHTML = srcHtml(); bindSrc($("aSrc"), "add"); $("adlg").showModal(); };
+$("aCancel").onclick = () => $("adlg").close();
 
 /* ---------- reader ---------- */
 let cur = null, pdf = null, page = 1, zoom = 0, rtok = 0, mode = "page";
@@ -407,23 +468,28 @@ async function pushPdf(b) { if (b.pdf.size > 20 * 1024 * 1024) { toast(t("e_big"
   await api("PUT", "/books/" + b.id + "/pdf/commit", { ver, size: b.pdf.size, chunks: n }); }
 async function pullPdf(b, rb) { const parts = []; for (let i = 0; i < rb.chunks; i++) { const r = await api("GET", "/books/" + b.id + "/pdf/" + rb.pdfVer + "/" + i); parts.push(Uint8Array.from(atob(r.data), c => c.charCodeAt(0))); }
   b.pdf = new Blob(parts, { type: "application/pdf" }); b.pdfVer = rb.pdfVer; }
-async function pullBook(id, rb, base) { const r = await api("GET", "/books/" + id), m = r.meta || {}; const b = base || { id, pdf: null, pdfVer: 0 };
+let syncChanged = false;
+async function pullBook(id, rb, base) { syncChanged = true; const r = await api("GET", "/books/" + id), m = r.meta || {}; const b = base || { id, pdf: null, pdfVer: 0 };
   Object.assign(b, { title: m.title || "Untitled", cover: m.cover || 0, numPages: m.numPages || 0, last: m.last || 1, created: m.created || r.updated, pages: m.pages || {}, pts: m.pts || {}, all: m.all || "", allTs: m.allTs || 0, updated: r.updated });
   if (rb.pdfVer > (b.pdf ? (b.pdfVer || b.created) : 0)) await pullPdf(b, rb); await DB.put(b); }
 async function syncAll(manual) {
-  if (!tok || syncing) return; syncing = true; setSyncTxt(t("syncing_t")); const openId = reading && cur ? cur.id : null;
-  try { if (reading) await flush(); await loadBooks();
+  if (!tok || syncing) return; syncing = true; setSyncTxt(t("syncing_t")); const openId = reading && cur ? cur.id : null; syncChanged = false;
+  try { if (reading) await flush(); await loadBooks(); const pullOpen = !dirty && document.activeElement !== $("note");
     let dels = []; try { dels = JSON.parse(LS.get("fl_del", "[]")); } catch (e) {} for (const id of dels) await api("DELETE", "/books/" + id); LS.set("fl_del", "[]");
     const remote = {}; (await api("GET", "/books")).books.forEach(r => remote[r.id] = r);
     for (const b of books) { const rb = remote[b.id]; delete remote[b.id];
-      if (rb && rb.del) { if (b.id !== openId) await DB.del(b.id); continue; }
+      if (rb && rb.del) { if (b.id !== openId) { await DB.del(b.id); syncChanged = true; } continue; }
       const lv = b.pdf ? (b.pdfVer || b.created) : 0;
-      if (!rb || b.updated > rb.updated) { const r = await api("PUT", "/books/" + b.id, { updated: b.updated, meta: metaOf(b) }); if (r.newer) { if (b.id !== openId) await pullBook(b.id, { ...rb, updated: r.updated }, b); continue; }
-        if (b.pdf && (!rb || rb.pdfVer < lv)) await pushPdf(b); else if (rb && rb.pdfVer > lv && b.id !== openId) await pullBook(b.id, rb, b); }
-      else if (rb.updated > b.updated) { if (b.id !== openId) await pullBook(b.id, rb, b); }
-      else if (rb.pdfVer > lv) { if (b.id !== openId) await pullBook(b.id, rb, b); } else if (b.pdf && rb.pdfVer < lv) await pushPdf(b); }
+      if (!rb || b.updated > rb.updated) { const r = await api("PUT", "/books/" + b.id, { updated: b.updated, meta: metaOf(b) }); if (r.newer) { if (b.id !== openId || pullOpen) await pullBook(b.id, { ...rb, updated: r.updated }, b); continue; }
+        if (b.pdf && (!rb || rb.pdfVer < lv)) await pushPdf(b); else if (rb && rb.pdfVer > lv && (b.id !== openId || pullOpen)) await pullBook(b.id, rb, b); }
+      else if (rb.updated > b.updated) { if (b.id !== openId || pullOpen) await pullBook(b.id, rb, b); }
+      else if (rb.pdfVer > lv) { if (b.id !== openId || pullOpen) await pullBook(b.id, rb, b); } else if (b.pdf && rb.pdfVer < lv) await pushPdf(b); }
     for (const id in remote) if (!remote[id].del) await pullBook(id, remote[id]);
-    await loadBooks(); LS.set("fl_last", String(Date.now())); setSyncTxt(null); if (manual) toast(t("sync_done")); if (!reading) showView();
+    await loadBooks(); LS.set("fl_last", String(Date.now())); setSyncTxt(null); if (manual) toast(t("sync_done"));
+    if (openId && reading && cur && cur.id === openId && !dirty && document.activeElement !== $("note")) { const nb = await DB.get(openId);
+      if (nb && (nb.updated !== cur.updated || nb.pdfVer !== cur.pdfVer)) { const verChanged = nb.pdfVer !== cur.pdfVer; cur = nb; if (verChanged && cur.pdf) { if (pdf) { try { pdf.destroy(); } catch (e2) {} } pdf = await pdfjs.getDocument({ data: await cur.pdf.arrayBuffer() }).promise; page = Math.min(page, cur.numPages || 1); }
+        drawPdfUI(); if (verChanged) render(); drawNote(); } }
+    if (!reading && (syncChanged || manual)) showView();
   } catch (e) { setSyncTxt(null); if (manual) toast(e.status === 401 ? t("e_login") : t("sync_fail")); }
   syncing = false; }
 function lastTxt() { const l = +LS.get("fl_last", "0"); return l ? t("sync_last", { t: new Date(l).toLocaleString(lang) }) : t("sync_never"); }
@@ -441,10 +507,11 @@ function bindAcc() { const g = id => $(id);
   if (g("accOut")) g("accOut").onclick = async () => { try { await api("POST", "/logout"); } catch (e) {} tok = ""; accUser = ""; LS.set("fl_tok", ""); LS.set("fl_user", ""); LS.set("fl_last", "0"); LS.set("fl_del", "[]"); drawSet(); };
   if (g("accDel")) g("accDel").onclick = async () => { if (!confirm(t("del_acc_q"))) return; try { await api("DELETE", "/account"); tok = ""; accUser = ""; LS.set("fl_tok", ""); LS.set("fl_user", ""); LS.set("fl_last", "0"); LS.set("fl_del", "[]"); toast(t("acc_deleted")); drawSet(); } catch (e) { accErr(e); } }; }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) queueSync(); });
+setInterval(() => { if (tok && !document.hidden && !syncing) syncAll(false); }, 45000);
 
 /* ---------- static text + boot ---------- */
 function initStatic() { $("tabPdf").textContent = t("tab_doc"); $("tabNote").textContent = t("tab_note"); $("dT").textContent = t("d_title"); $("dL1").textContent = t("d_name"); $("dL2").textContent = t("d_pdf");
-  $("dFileTxt").textContent = pendTxt(); if ($("dSrc").firstChild) $("dSrc").innerHTML = srcHtml(); $("dCancel").textContent = t("cancel"); $("dOk").textContent = t("create"); $("export").title = t("share"); $("back").title = t("back"); if (cur) { drawNote(); drawPdfUI(); } }
+  $("dFileTxt").textContent = pendTxt(); if ($("dSrc").firstChild) $("dSrc").innerHTML = srcHtml(); $("dCancel").textContent = t("cancel"); $("dOk").textContent = t("create"); $("export").title = t("share"); $("addPg").innerHTML = ic("addp", 20); $("addPg").title = t("add_pages"); $("back").title = t("back"); if (cur) { drawNote(); drawPdfUI(); } }
 applyPrefs(); initStatic(); buildNav();
 loadBooks().then(() => { showView(); queueSync(); }).catch(() => { toast("Storage unavailable"); showView(); });
 window.FL = { syncAll, get tok() { return tok; }, get cur() { return cur; }, openBook, go, get page() { return page; }, setLang };
