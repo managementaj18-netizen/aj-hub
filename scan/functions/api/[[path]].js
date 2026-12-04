@@ -63,7 +63,7 @@ export async function onRequest(ctx){
   try{
     await init(db);
     const route=parts[0]||"";
-    if(route==="ping"&&m==="GET"){const c=await db.prepare("SELECT COUNT(*) c FROM users").first();return J({ok:true,setup:!c.c,...(await publicInfo(db))})}
+    if(route==="ping"&&m==="GET"){const c=await db.prepare("SELECT COUNT(*) c FROM users").first();const pi=await publicInfo(db);if(iosSub(req,env))pi.needCode=false;return J({ok:true,setup:!c.c,...pi})}
     let body={};if(m==="POST"||m==="PUT"){try{body=await req.json()}catch(e){body={}}}
 
     if(route==="setup"&&m==="POST"){
@@ -75,7 +75,7 @@ export async function onRequest(ctx){
     if(route==="signup"&&m==="POST"){
       const c=await db.prepare("SELECT COUNT(*) c FROM users").first();if(!c.c)return J({error:"not_setup"},403);
       const info=await publicInfo(db);if(!info.signupOpen)return J({error:"signup_closed"},403);
-      const code=await getSetting(db,"signupCode","");if(code&&String(body.invite||"").trim()!==code)return J({error:"bad_invite"},403);
+      const code=await getSetting(db,"signupCode","");if(code&&!iosSub(req,env)&&String(body.invite||"").trim()!==code)return J({error:"bad_invite"},403);
       const name=clip(body.name,100).trim(),pass=String(body.code||""),phone=normPhone(body.phone);
       if(!name||pass.length<6)return J({error:"bad_input"},400);if(RESERVED.test(name))return J({error:"bad_name"},400);if(phone.length<8||phone.length>15)return J({error:"bad_phone"},400);
       const recent=await db.prepare("SELECT COUNT(*) c FROM users WHERE created>?").bind(now()-3600000).first();if(recent.c>=30)return J({error:"too_many"},429);
