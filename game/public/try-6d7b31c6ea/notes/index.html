@@ -123,6 +123,10 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
 #camShot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff3;padding:0}#camShot:active{background:#fff}
 #camTh{width:64px;height:64px;border-radius:10px;background:#fff2 center/cover;border:2px solid #fff6;position:relative}#camTh b{position:absolute;right:-6px;top:-8px;background:var(--gold);color:var(--gold-ink);border-radius:99px;min-width:22px;height:22px;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 5px}
 #camDone{min-width:64px;padding:12px 16px}#camDone[disabled]{opacity:.4}
+#rd.nopdf-mode #tabs,#rd.nopdf-mode #pdfPane,#rd.nopdf-mode #sPage{display:none!important}#rd.nopdf-mode #notePane{display:flex!important}
+#sAttach{display:none;margin-left:auto}#rd.nopdf-mode #sAttach{display:inline-flex;align-items:center;gap:6px;background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}
+#title{cursor:default}#shell.reading #title{cursor:pointer}
+#camFltRow{position:absolute;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center}
 .srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.srcs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.2}.srcs button:active{background:var(--rule)}
 .srcs.big{max-width:360px;margin:14px auto 0}.srcs.big button{background:var(--card)}
 #dFileTxt{display:block;margin-top:8px;font-size:13px;color:var(--mute);min-height:18px}
@@ -155,7 +159,7 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
             <div id="view"></div>
           </div>
           <div class="pane off" id="notePane">
-            <div class="seg"><button id="sPage" class="on"></button><button id="sAll"></button></div>
+            <div class="seg"><button id="sPage" class="on"></button><button id="sAll"></button><button id="sAttach"></button></div>
             <div id="chips"></div>
             <textarea id="note" spellcheck="false"></textarea>
             <div id="saved"></div>
@@ -177,7 +181,8 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
 <dialog id="adlg"><h2 id="aT"></h2><div class="srcs" id="aSrc"></div><div class="row"><button id="aCancel"></button></div></dialog>
 <div id="cam" hidden><div id="camBox"><video id="camV" playsinline muted autoplay></video><div id="camFr"></div><div id="camHint"></div></div>
 <div id="camTop"><button class="ib" id="camX">✕</button><div class="camModes" id="camModes"></div><button class="ib" id="camRot">⟳</button></div>
-<div id="camBot"><span id="camTh"></span><button id="camShot" aria-label="Capture"></button><button class="btn" id="camDone"></button></div></div>
+<div id="camFltRow" class="camModes"></div><div id="camBot"><span id="camTh"></span><button id="camShot" aria-label="Capture"></button><button class="btn" id="camDone"></button></div></div>
+<dialog id="rdlg"><h2 id="rT"></h2><input type="text" id="rName" maxlength="80"><div class="row"><button id="rCancel"></button><button class="ok" id="rOk"></button></div></dialog>
 <dialog id="ldlg" class="lang-sheet"><h2 id="lT"></h2><div id="lList"></div><div class="row"><button id="lClose"></button></div></dialog>
 <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
@@ -252,7 +257,7 @@ function showView() {
 function drawHome() {
   const el = $("v-home"), last = books.find(b => b.pdf) || books[0], nPages = books.reduce((s, b) => s + (b.numPages || 0), 0);
   const nNotes = books.reduce((s, b) => s + noteCount(b), 0), rec = allNotes().slice(0, 4);
-  let h = '<div class="wrap"><div class="hero"><h2>' + esc(t("hero_t")) + "</h2><p>" + esc(t("hero_d")) + '</p><button class="btn" id="hNew">' + ic("plus", 20) + esc(t("new_book")) + "</button></div>";
+  let h = '<div class="wrap"><div class="hero"><h2>' + esc(t("hero_t")) + "</h2><p>" + esc(t("hero_d")) + '</p><button class="btn" id="hNew">' + ic("plus", 20) + esc(t("new_book")) + '</button> <button class="btn alt" id="hQuick" style="margin-left:6px">' + ic("note", 20) + esc(t("quick_note")) + "</button></div>";
   if (last) { const c = COVERS[last.cover % COVERS.length], pr = last.numPages ? Math.round(((last.last || 1) / last.numPages) * 100) : 0;
     h += '<button class="card0 cont" id="hCont"><span class="mini" style="--c1:' + c[0] + ";--c2:" + c[1] + '"></span><span class="meta"><small>' + esc(t("cont")) + "</small><b>" + esc(last.title) + "</b>" +
       (last.numPages ? '<div class="bar"><i style="width:' + pr + '%"></i></div><div class="pg">' + esc(t("page_of", { n: last.last || 1, m: last.numPages })) + "</div>" : '<div class="pg">' + esc(t("no_pdf")) + "</div>") + "</span></button>"; }
@@ -261,7 +266,7 @@ function drawHome() {
   else { h += '<div class="sec"><h3>' + esc(t("recent")) + "</h3></div>";
     h += rec.length ? rec.map((n, i) => noteCard(n, i)).join("") : '<div class="empty">' + esc(t("no_recent")) + "</div>"; }
   el.innerHTML = h + "</div>";
-  $("hNew").onclick = newBookDialog; if ($("hCont")) $("hCont").onclick = () => openBook(last.id);
+  $("hNew").onclick = newBookDialog; $("hQuick").onclick = quickNote; if ($("hCont")) $("hCont").onclick = () => openBook(last.id);
   el.querySelectorAll("[data-ni]").forEach(b => b.onclick = () => { const n = rec[+b.dataset.ni]; openBook(n.b.id, n.page || 1, n.page ? "page" : "all"); });
 }
 function noteCard(n, i) { return '<button class="card0 note" data-ni="' + i + '"><div class="h"><b>' + esc(n.b.title) + '</b><span class="tag">' + esc(n.page ? t("page") + " " + n.page : t("gen_note")) + "</span><span>" + new Date(n.ts).toLocaleDateString(lang) + "</span></div><p>" + esc(n.text) + "</p></button>"; }
@@ -274,7 +279,7 @@ function drawLib() {
   const fill = () => { const q = $("lq").value.trim().toLowerCase(); lq = $("lq").value;
     const list = books.filter(b => !q || b.title.toLowerCase().includes(q)); const g = $("grid"); g.innerHTML = "";
     list.forEach(b => { const c = COVERS[b.cover % COVERS.length]; const el2 = document.createElement("button"); el2.className = "book"; el2.style.setProperty("--c1", c[0]); el2.style.setProperty("--c2", c[1]);
-      el2.innerHTML = "<b>" + esc(b.title) + "</b><small>" + esc((b.pdf ? b.numPages + " " + t("pages") : t("no_pdf")) + " · " + noteCount(b) + " " + t("notes")) + '</small><button class="del" aria-label="Delete">✕</button>';
+      el2.innerHTML = "<b>" + esc(b.title) + "</b><small>" + esc((b.pdf ? b.numPages + " " + t("pages") : t("note_only")) + " · " + noteCount(b) + " " + t("notes")) + '</small><button class="del" aria-label="Delete">✕</button>';
       el2.onclick = () => openBook(b.id); el2.querySelector(".del").onclick = async e => { e.stopPropagation(); if (confirm(t("del_q"))) { await DB.del(b.id); markDeleted(b.id); await loadBooks(); fill(); } }; g.appendChild(el2); });
     $("lempty").innerHTML = list.length ? "" : '<div class="empty"><div class="eico">' + ic("books", 30) + "</div><h4>" + esc(t("none_t")) + "</h4>" + esc(t("none_d")) + "</div>"; };
   $("lq").oninput = fill; $("lfab").onclick = newBookDialog; fill();
@@ -333,7 +338,7 @@ async function onPicked(kind, files) {
   if (!cur) return; if ($("adlg").open) $("adlg").close(); busy(true);
   try { let f, first = 1; if (cur.pdf && cur.numPages) { const r = await appendTo(kind, files); f = r.blob; first = r.first; } else f = kind === "pdf" ? files[0] : await imagesToPdf(files);
     cur.numPages = await countPages(f); cur.pdf = f; cur.pdfVer = Date.now(); cur.last = first; page = first; cur.updated = Date.now(); await DB.put(cur); if (pdf) { try { pdf.destroy(); } catch (e2) {} } toast(t("pages_added")); pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { toast(er && er.message === "too_many" ? t("e_pages") : t("bad_pdf")); }
-  busy(false); drawPdfUI(); render(); drawNote(); queueSync(); }
+  busy(false); if (cur.pdf) { mode = "page"; if (!isWide()) showTab("pdf"); } drawPdfUI(); render(); drawNote(); queueSync(); }
 [["fPdf", "pdf"], ["fPhoto", "photo"], ["fCam", "cam"]].forEach(([id, k]) => $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; onPicked(k, f); });
 $("dCancel").onclick = () => $("dlg").close();
 $("dOk").onclick = async () => { const pd = pending; $("dlg").close();
@@ -381,6 +386,7 @@ function camUI() { const f = camFrame(), e = $("camFr"); $("camBox").classList.t
   $("camModes").innerHTML = [["doc", "cam_doc"], ["id", "cam_id"], ["free", "cam_free"]].map(m => '<button data-m="' + m[0] + '" class="' + (camMode === m[0] ? "on" : "") + '">' + esc(t(m[1])) + "</button>").join("");
   $("camRot").style.visibility = camMode === "free" ? "hidden" : "visible"; const h = $("camHint"); h.textContent = t("cam_hint_" + camMode); h.style.top = (camMode === "free" ? 90 : Math.max(70, f.y - 30)) + "px";
   $("camDone").textContent = t("cam_done"); $("camDone").disabled = !camShots.length;
+  $("camFltRow").innerHTML = [["orig", "flt_orig"], ["enh", "flt_enh"], ["bw", "flt_bw"]].map(m => '<button data-f="' + m[0] + '" class="' + (camFlt === m[0] ? "on" : "") + '">' + esc(t(m[1])) + "</button>").join("");
   const th = $("camTh"); th.innerHTML = camShots.length ? "<b>" + camShots.length + "</b>" : ""; th.style.backgroundImage = camShots.length ? "url(" + camShots[camShots.length - 1].url + ")" : ""; }
 async function openCamera() {
   camShots = []; camMode = "doc"; camRot = false; try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false }); } catch (e) { camStream = null; }
@@ -392,22 +398,41 @@ function closeCamera(done) { if (camStream) camStream.getTracks().forEach(x => x
   if (done && files.length) { if (srcMode === "new") { if (!$("dlg").open) $("dlg").showModal(); } onPicked("cam", files); } else if (srcMode === "new") { $("dlg").showModal(); } }
 $("camX").onclick = () => closeCamera(false); $("camDone").onclick = () => closeCamera(true);
 $("camRot").onclick = () => { camRot = !camRot; camUI(); };
+$("camFltRow").onclick = e => { const f = e.target.dataset.f; if (f) { camFlt = f; LS.set("fl_flt", f); camUI(); } };
 $("camModes").onclick = e => { const m = e.target.dataset.m; if (m) { camMode = m; camRot = false; camUI(); } };
 addEventListener("resize", () => { if (!$("cam").hidden) camUI(); });
 $("camShot").onclick = async () => { const v = $("camV"), box = $("camBox"), f = camFrame(), vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
   const cw = box.clientWidth, ch = box.clientHeight, sc = Math.max(cw / vw, ch / vh), ox = (cw - vw * sc) / 2, oy = (ch - vh * sc) / 2;
   let sx = Math.max(0, (f.x - ox) / sc), sy = Math.max(0, (f.y - oy) / sc), sw = Math.min(vw - sx, f.w / sc), sh = Math.min(vh - sy, f.h / sc);
-  const k = Math.min(1, 2400 / Math.max(sw, sh)), c = document.createElement("canvas"); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext("2d").drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  const k = Math.min(1, 2400 / Math.max(sw, sh)), c = document.createElement("canvas"); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext("2d").drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height); applyFilter(c, camFlt);
   const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.9)); const file = new File([blob], "scan" + (camShots.length + 1) + ".jpg", { type: "image/jpeg" }); camShots.push({ file, url: URL.createObjectURL(blob) }); camUI();
   box.style.opacity = 0.3; setTimeout(() => box.style.opacity = 1, 120); };
 /* add pages to the open book */
 $("addPg").onclick = () => { $("aT").textContent = t("add_t"); $("aCancel").textContent = t("cancel"); $("aSrc").innerHTML = srcHtml(); bindSrc($("aSrc"), "add"); $("adlg").showModal(); };
 $("aCancel").onclick = () => $("adlg").close();
 
+
+/* quick note (a book without a document) + attach + rename */
+async function quickNote() { const b = { id: uid(), title: t("untitled_note"), auto: true, created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, pdfVer: 0, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
+  await DB.put(b); await loadBooks(); await openBook(b.id, 1, "all"); setTimeout(() => { try { $("note").focus(); } catch (e) {} }, 100); }
+$("sAttach").onclick = () => $("addPg").click();
+$("title").onclick = () => { if (!reading || !cur) return; $("rT").textContent = t("rename"); $("rName").value = cur.title; $("rCancel").textContent = t("cancel"); $("rOk").textContent = t("save"); $("rdlg").showModal(); };
+$("rCancel").onclick = () => $("rdlg").close();
+$("rOk").onclick = async () => { const n = $("rName").value.trim(); $("rdlg").close(); if (!n || !cur) return; cur.title = n; cur.auto = false; cur.updated = Date.now(); $("title").textContent = n; await DB.put(cur); queueSync(); };
+/* scan filters for camera shots */
+let camFlt = LS.get("fl_flt", "orig");
+function applyFilter(c, m) { if (m === "orig") return; const x = c.getContext("2d"), im = x.getImageData(0, 0, c.width, c.height), d = im.data, n = d.length / 4, hist = new Uint32Array(256);
+  for (let i = 0; i < d.length; i += 4) hist[(d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0]++;
+  let acc = 0, lo = 0, hi = 255; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.01) { lo = v; break; } } acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.08) { hi = v; break; } }
+  if (hi - lo < 40) { lo = 0; hi = 255; } const sc = 255 / (hi - lo), cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
+  for (let i = 0; i < d.length; i += 4) { let r = (d[i] - lo) * sc, g = (d[i + 1] - lo) * sc, b = (d[i + 2] - lo) * sc;
+    if (m === "bw") { const l = 255 / (1 + Math.exp(-(cl(r * 0.299 + g * 0.587 + b * 0.114) - 150) / 22)); r = g = b = l; } d[i] = cl(r); d[i + 1] = cl(g); d[i + 2] = cl(b); }
+  x.putImageData(im, 0, 0); }
+
 /* ---------- reader ---------- */
 let cur = null, pdf = null, page = 1, zoom = 0, rtok = 0, mode = "page";
 async function openBook(id, pg, md) {
-  cur = await DB.get(id); if (!cur) return; reading = true; page = Math.min(Math.max(1, pg || cur.last || 1), cur.numPages || 1); zoom = 0; mode = md || "page"; showView();
+  cur = await DB.get(id); if (!cur) return; reading = true; page = Math.min(Math.max(1, pg || cur.last || 1), cur.numPages || 1); zoom = 0; mode = md || (cur.pdf ? "page" : "all"); $("rd").classList.toggle("nopdf-mode", !cur.pdf); showView();
   if (isWide()) { $("pdfPane").classList.remove("off"); $("notePane").classList.remove("off"); } else showTab(md ? "note" : "pdf");
   if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; }
   if (cur.pdf) { busy(true); try { pdf = await pdfjs.getDocument({ data: await cur.pdf.arrayBuffer() }).promise; } catch (e) { toast(t("bad_pdf")); } busy(false); }
@@ -415,7 +440,7 @@ async function openBook(id, pg, md) {
 }
 async function closeBook(skipShow) { await flush(); reading = false; cur = null; if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } await loadBooks(); if (!skipShow) showView(); }
 $("back").onclick = () => closeBook();
-function drawPdfUI() { const has = !!pdf, n = cur.numPages || 0; ["prev", "next", "zin", "zout", "pg"].forEach(i => $(i).disabled = !has);
+function drawPdfUI() { const has = !!pdf, n = cur.numPages || 0; $("rd").classList.toggle("nopdf-mode", !has); ["prev", "next", "zin", "zout", "pg"].forEach(i => $(i).disabled = !has);
   $("pg").max = n; $("pgOf").textContent = has ? "/ " + n : ""; $("pg").value = has ? page : ""; $("prev").disabled = !has || page <= 1; $("next").disabled = !has || page >= n;
   if (!has) { $("view").innerHTML = '<div class="nopdf"><div class="eico">' + ic("note", 30) + "</div><p>" + esc(t("no_pdf_here")) + '</p><div class="srcs big" id="addSrc">' + srcHtml() + "</div></div>"; bindSrc($("addSrc"), "add"); } }
 async function render() { if (!pdf) return; const my = ++rtok; const p = await pdf.getPage(page); if (my !== rtok) return;
@@ -433,15 +458,16 @@ $("zout").onclick = () => { zoom = Math.max(.5, (zoom || 1) / 1.25); if (Math.ab
   v.addEventListener("touchend", e => { if (x0 == null || zoom) return; const q = e.changedTouches[0], dx = q.clientX - x0, dy = q.clientY - y0; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) go(page + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true }); })();
 /* notes editor */
 let dirty = false, st;
-function drawNote() { $("sPage").textContent = t("this_page") + (cur.pdf ? " (" + page + ")" : ""); $("sAll").textContent = t("general");
+function drawNote() { $("sPage").textContent = t("this_page") + (cur.pdf ? " (" + page + ")" : ""); $("sAll").textContent = t("general"); $("sAttach").innerHTML = ic("addp", 18) + " " + esc(t("attach"));
   $("sPage").classList.toggle("on", mode === "page"); $("sAll").classList.toggle("on", mode === "all");
-  const ta = $("note"); ta.placeholder = mode === "all" ? t("ph_all") : t("ph"); ta.value = mode === "all" ? (cur.all || "") : ((cur.pages || {})[page] || ""); $("saved").textContent = ""; drawChips(); }
+  const ta = $("note"); ta.placeholder = !cur.pdf ? t("ph_quick") : mode === "all" ? t("ph_all") : t("ph"); ta.value = mode === "all" ? (cur.all || "") : ((cur.pages || {})[page] || ""); $("saved").textContent = ""; drawChips(); }
 function drawChips() { const c = $("chips"); c.innerHTML = ""; c.dataset.empty = t("chips_empty");
   Object.keys(cur.pages || {}).filter(k => (cur.pages[k] || "").trim()).map(Number).sort((a, b) => a - b).forEach(n => { const b = document.createElement("button"); b.className = "chip" + (mode === "page" && n === page ? " on" : ""); b.textContent = t("page") + " " + n;
     b.onclick = async () => { mode = "page"; await go(n); drawNote(); }; c.appendChild(b); }); }
 $("note").oninput = () => { dirty = true; $("saved").textContent = t("saving"); clearTimeout(st); st = setTimeout(flush, 600); };
 async function flush() { if (!dirty || !cur) return; dirty = false; clearTimeout(st); const v = $("note").value, now = Date.now(); cur.pts = cur.pts || {};
   if (mode === "all") { cur.all = v; cur.allTs = now; } else { cur.pages = cur.pages || {}; if (v.trim()) { cur.pages[page] = v; cur.pts[page] = now; } else { delete cur.pages[page]; delete cur.pts[page]; } }
+  if (cur.auto && mode === "all" && v.trim()) { const f1 = v.trim().split("\n")[0].slice(0, 40); if (f1 !== cur.title) { cur.title = f1; $("title").textContent = f1; } }
   cur.updated = now; await DB.put(cur); $("saved").textContent = t("saved"); drawChips(); queueSync(); }
 $("sPage").onclick = async () => { await flush(); mode = "page"; drawNote(); }; $("sAll").onclick = async () => { await flush(); mode = "all"; drawNote(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); }); addEventListener("pagehide", flush);

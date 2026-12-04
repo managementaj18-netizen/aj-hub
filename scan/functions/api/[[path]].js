@@ -17,6 +17,9 @@ const RESERVED=/^\s*(admin|administrator|owner|soramma|soramma scan|support)\s*$
 let ready=false;
 /* the free iPhone app (version 1): requests from the app (header x-app: ios) are never locked. Set the Cloudflare variable IOS_FREE=0 later to switch the subscription on. */
 const appFree=(req,env)=>req.headers.get("x-app")==="ios"&&env.IOS_FREE!=="0";
+/* iPhone app with subscription ON (IOS_FREE=0): no 7-day trial; free tier = IOS_CAP saved scans (default 20), then USD 2.99/month (RevenueCat entitlement "pro"). Website users are not affected. */
+const iosSub=(req,env)=>req.headers.get("x-app")==="ios"&&env.IOS_FREE==="0";
+const FREE_CAP=env=>Math.max(1,parseInt(env.IOS_CAP,10)||20);
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{"content-type":"application/json","cache-control":"no-store","access-control-allow-origin":"*"}});
 const hex=b=>Array.from(new Uint8Array(b)).map(x=>("0"+x.toString(16)).slice(-2)).join("");
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return hex(a)};
@@ -32,6 +35,7 @@ async function init(db){if(ready)return;await db.batch(SCHEMA.map(s=>db.prepare(
   if(!cols.includes("phone"))await db.prepare("ALTER TABLE users ADD COLUMN phone TEXT").run();
   if(!cols.includes("expires"))await db.prepare("ALTER TABLE users ADD COLUMN expires INTEGER").run();
   const sr=await db.prepare("PRAGMA table_info(sessions)").all();if(!(sr.results||[]).some(c=>c.name==="ua"))await db.prepare("ALTER TABLE sessions ADD COLUMN ua TEXT").run();
+  if(!cols.includes("paid"))await db.prepare("ALTER TABLE users ADD COLUMN paid INTEGER DEFAULT 0").run();
   for(const c of["biz","biz_info","biz_logo"])if(!cols.includes(c))await db.prepare("ALTER TABLE users ADD COLUMN "+c+" TEXT").run();
   ready=true}
 async function getSetting(db,k,d){const r=await db.prepare("SELECT v FROM settings WHERE k=?").bind(k).first();if(!r)return d;try{return JSON.parse(r.v)}catch(e){return d}}
@@ -94,6 +98,8 @@ export async function onRequest(ctx){
     const me=await authUser(db,req);if(!me)return J({error:"auth"},401);
     const owner=me.role==="owner";
     if(appFree(req,env))me.expires=null;
+    let proActive=false,capOn=false;
+    if(iosSub(req,env)&&!owner){proActive=!!me.paid&&me.expires!=null&&me.expires>now();if(!proActive)me.expires=null;capOn=!proActive}
 
     if(route==="logout"&&m==="POST"){const t=(req.headers.get("authorization")||"").slice(7);await db.prepare("DELETE FROM sessions WHERE token=?").bind(t).run();return J({ok:true})}
 
@@ -114,11 +120,11 @@ export async function onRequest(ctx){
       if(!rr.ok)return J({error:"rc_"+rr.status},502);
       const jj=await rr.json().catch(()=>({})),en=jj&&jj.subscriber&&jj.subscriber.entitlements&&jj.subscriber.entitlements.pro;
       const exp=en?(en.expires_date?Date.parse(en.expires_date):4102444800000):0;
-      if(exp>now()){await db.prepare("UPDATE users SET expires=?,active=1 WHERE id=?").bind(Math.max(exp,me.expires||0),me.id).run();return J({ok:true,active:true,expires:exp})}
+      if(exp>now()){await db.prepare("UPDATE users SET expires=?,active=1,paid=1 WHERE id=?").bind(Math.max(exp,me.expires||0),me.id).run();return J({ok:true,active:true,expires:exp})}
       return J({ok:true,active:false})}
 
     if(route==="sync"&&m==="GET"){
-      const out={now:now(),user:pubUser(me),retention:num(await getSetting(db,"scanRetention",0)),...(await publicInfo(db))};
+      const out={now:now(),user:pubUser(me),capped:capOn&&((await db.prepare("SELECT COUNT(*) c FROM scans WHERE user_id=? AND del=0").bind(me.id).first()).c>=FREE_CAP(env)),cap:capOn?FREE_CAP(env):0,retention:num(await getSetting(db,"scanRetention",0)),...(await publicInfo(db))};
       if(owner){out.signupCode=await getSetting(db,"signupCode","");out.maxDevices=num(await getSetting(db,"maxDevices",3));out.supportAuto=await getSetting(db,"supportAuto",AUTO_DEFAULT)}
       const un=owner?await db.prepare("SELECT COUNT(*) c FROM support WHERE from_owner=0 AND read=0").first():await db.prepare("SELECT COUNT(*) c FROM support WHERE user_id=? AND from_owner=1 AND auto=0 AND read=0").bind(me.id).first();out.sup=un.c;
       return J(out)}
@@ -198,6 +204,7 @@ export async function onRequest(ctx){
         const id=clip(body.id,40);if(!id)return J({error:"bad_input"},400);
         const ex=await db.prepare("SELECT * FROM scans WHERE id=?").bind(id).first();
         if(ex&&ex.user_id!==me.id)return J({error:"forbidden"},403);
+        if(capOn&&!(ex&&!ex.del)){const cc=await db.prepare("SELECT COUNT(*) c FROM scans WHERE user_id=? AND del=0").bind(me.id).first();if(cc.c>=FREE_CAP(env))return J({error:"scan_cap",cap:FREE_CAP(env)},402)}
         const f={};if(body.fields&&typeof body.fields==="object")Object.keys(body.fields).slice(0,40).forEach(k=>{f[clip(k,30)]=clip(body.fields[k],200)});
         const type=["passport","idcard","document"].includes(body.type)?body.type:"document";
         let pages=null;
