@@ -124,7 +124,7 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
 #camTh{width:64px;height:64px;border-radius:10px;background:#fff2 center/cover;border:2px solid #fff6;position:relative}#camTh b{position:absolute;right:-6px;top:-8px;background:var(--gold);color:var(--gold-ink);border-radius:99px;min-width:22px;height:22px;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 5px}
 #camDone{min-width:64px;padding:12px 16px}#camDone[disabled]{opacity:.4}
 #rd.nopdf-mode #tabs,#rd.nopdf-mode #pdfPane,#rd.nopdf-mode #sPage{display:none!important}#rd.nopdf-mode #notePane{display:flex!important}
-#sAttach{display:none;margin-left:auto}#rd.nopdf-mode #sAttach{display:inline-flex;align-items:center;gap:6px;background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}
+.pfeat{margin:8px 0 14px 18px;padding:0;line-height:1.7}#pdlg .row button{width:100%}#sAttach{display:none;margin-left:auto}#rd.nopdf-mode #sAttach{display:inline-flex;align-items:center;gap:6px;background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}
 #title{cursor:default}#shell.reading #title{cursor:pointer}
 #camFltRow{position:absolute;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center}
 .srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.srcs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.2}.srcs button:active{background:var(--rule)}
@@ -184,6 +184,7 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
 <div id="camFltRow" class="camModes"></div><div id="camBot"><span id="camTh"></span><button id="camShot" aria-label="Capture"></button><button class="btn" id="camDone"></button></div></div>
 <dialog id="rdlg"><h2 id="rT"></h2><input type="text" id="rName" maxlength="80"><div class="row"><button id="rCancel"></button><button class="ok" id="rOk"></button></div></dialog>
 <dialog id="ldlg" class="lang-sheet"><h2 id="lT"></h2><div id="lList"></div><div class="row"><button id="lClose"></button></div></dialog>
+<dialog id="pdlg"><h2 id="pT"></h2><div class="about" id="pWhy"></div><ul class="pfeat" id="pFeat"></ul><div class="row" style="flex-direction:column;gap:8px"><button class="ok" id="pBuy"></button><button id="pRest"></button><button id="pClose"></button></div></dialog>
 <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
@@ -301,12 +302,12 @@ function drawSet() {
   el.innerHTML = '<div class="wrap"><div class="card0 grp"><h4>' + esc(t("set_lang")) + "</h4>" + FL_LANGS.map(l => '<button class="rowx ' + (lang === l[0] ? "on" : "") + '" data-l="' + l[0] + '"><span>' + esc(l[1]) + '</span><span class="chk"></span></button>').join("") + "</div>" +
     '<div class="card0 grp"><h4>' + esc(t("set_theme")) + "</h4>" + seg("sTheme", [["auto", t("th_auto")], ["light", t("th_light")], ["dark", t("th_dark")]], theme) +
     "<h4>" + esc(t("set_size")) + "</h4>" + seg("sSize", [["s", t("sz_s")], ["m", t("sz_m")], ["l", t("sz_l")]], nsize) + "</div>" +
-    accCard() + '<div class="card0 grp"><h4>' + esc(t("set_data")) + '</h4><button class="rowx" id="bkE"><span>' + esc(t("bk_export")) + '</span></button><button class="rowx" id="bkI"><span>' + esc(t("bk_import")) + '</span></button><button class="rowx dng" id="bkD"><span>' + esc(t("clear_all")) + "</span></button></div>" +
+    proCard() + accCard() + '<div class="card0 grp"><h4>' + esc(t("set_data")) + '</h4><button class="rowx" id="bkE"><span>' + esc(t("bk_export")) + '</span></button><button class="rowx" id="bkI"><span>' + esc(t("bk_import")) + '</span></button><button class="rowx dng" id="bkD"><span>' + esc(t("clear_all")) + "</span></button></div>" +
     '<div class="card0 grp"><h4>' + esc(t("about_t")) + '</h4><div class="about">S&A Notebook · v0.2<br>' + esc(t("about_d")) + "</div></div></div>";
   el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => setLang(b.dataset.l));
   $("sTheme").onclick = e => { const k = e.target.dataset.k; if (k) { theme = k; LS.set("fl_theme", k); applyPrefs(); drawSet(); } };
   $("sSize").onclick = e => { const k = e.target.dataset.k; if (k) { nsize = k; LS.set("fl_size", k); applyPrefs(); drawSet(); } };
-  bindAcc(); $("bkE").onclick = exportAll; $("bkI").onclick = () => $("fImp").click();
+  bindAcc(); if ($("proGo")) { $("proGo").onclick = () => openPro(); $("proRest").onclick = () => $("pRest").onclick(); } $("bkE").onclick = () => { if (!needPro("pro_why_bk")) exportAll(); }; $("bkI").onclick = () => { if (!needPro("pro_why_bk")) $("fImp").click(); };
   $("bkD").onclick = async () => { if (confirm(t("clear_q"))) { await DB.clear(); await loadBooks(); toast(t("cleared")); drawSet(); } };
 }
 function setLang(l) { lang = l; LS.set("fl_lang", l); applyPrefs(); initStatic(); showView(); if ($("ldlg").open) $("ldlg").close(); }
@@ -341,7 +342,7 @@ async function onPicked(kind, files) {
   busy(false); if (cur.pdf) { mode = "page"; if (!isWide()) showTab("pdf"); } drawPdfUI(); render(); drawNote(); queueSync(); }
 [["fPdf", "pdf"], ["fPhoto", "photo"], ["fCam", "cam"]].forEach(([id, k]) => $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; onPicked(k, f); });
 $("dCancel").onclick = () => $("dlg").close();
-$("dOk").onclick = async () => { const pd = pending; $("dlg").close();
+$("dOk").onclick = async () => { const pd = pending; $("dlg").close(); if (books.length >= FREE_BOOKS && needPro("pro_limit")) return;
   const book = { id: uid(), title: $("dName").value.trim() || t("untitled"), created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, pdfVer: 0, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
   if (pd.pdf || pd.imgs.length) { busy(true); try { const f = pd.pdf || await imagesToPdf(pd.imgs); book.pdf = f; book.pdfVer = Date.now(); book.numPages = await countPages(f); } catch (e) { busy(false); toast(t("bad_pdf")); return; } busy(false); }
   await DB.put(book); await loadBooks(); openBook(book.id); };
@@ -412,10 +413,26 @@ $("addPg").onclick = () => { $("aT").textContent = t("add_t"); $("aCancel").text
 $("aCancel").onclick = () => $("adlg").close();
 
 
+/* ---------- Pro (one-time unlock, iPhone app only; the website stays free) ---------- */
+const IAP = window.SA_IAP, FREE_BOOKS = 3;
+let isPro = !IAP || LS.get("fl_pro", "") === "1", proPkg = null;
+const setPro = v => { isPro = !!v; if (IAP) LS.set("fl_pro", v ? "1" : ""); if (view === "set") drawSet(); };
+async function refreshPro() { if (!IAP) return; try { await IAP.init(); const ci = await IAP.info(); setPro(ci && ci.entitlements && ci.entitlements.active && ci.entitlements.active.pro); } catch (e) {} }
+async function openPro(why) { $("pT").textContent = t("pro_t"); $("pWhy").textContent = why ? t(why) : t("pro_d");
+  $("pFeat").innerHTML = ["pro_f1", "pro_f2", "pro_f3", "pro_f4"].map(k => "<li>" + esc(t(k)) + "</li>").join("");
+  $("pBuy").textContent = t("pro_loading"); $("pBuy").disabled = true; $("pRest").textContent = t("pro_restore"); $("pClose").textContent = t("cancel"); if (!$("pdlg").open) $("pdlg").showModal();
+  try { await IAP.init(); const pk = await IAP.packages(); proPkg = pk[0] || null; } catch (e) { proPkg = null; }
+  if (proPkg) { $("pBuy").textContent = t("pro_buy", { p: (proPkg.product && proPkg.product.priceString) || "" }); $("pBuy").disabled = false; } else $("pBuy").textContent = t("pro_na"); }
+const needPro = why => { if (isPro) return false; openPro(why); return true; };
+$("pClose").onclick = () => $("pdlg").close();
+$("pBuy").onclick = async () => { if (!proPkg) return; $("pBuy").disabled = true; try { const r = await IAP.buy(proPkg); const ci = r && r.customerInfo; if (ci && ci.entitlements && ci.entitlements.active && ci.entitlements.active.pro) { setPro(true); $("pdlg").close(); toast(t("pro_thanks")); } } catch (e) { if (!(e && e.userCancelled)) toast(t("pro_fail")); } $("pBuy").disabled = false; };
+$("pRest").onclick = async () => { try { const ci = await IAP.restore(); const ok = ci && ci.customerInfo && ci.customerInfo.entitlements.active.pro; setPro(ok); if (ok) { $("pdlg").close(); toast(t("pro_thanks")); } else toast(t("pro_none")); } catch (e) { toast(t("pro_fail")); } };
+function proCard() { if (!IAP) return ""; return '<div class="card0 grp"><h4>' + esc(t("pro_card")) + "</h4>" + (isPro ? '<div class="about" style="color:var(--ink);font-weight:700">' + esc(t("pro_on")) + "</div>" : '<div class="about">' + esc(t("pro_d")) + '</div><button class="rowx" id="proGo"><span>' + esc(t("pro_open")) + '</span></button><button class="rowx" id="proRest"><span>' + esc(t("pro_restore")) + "</span></button>") + "</div>"; }
+
 /* quick note (a book without a document) + attach + rename */
-async function quickNote() { const b = { id: uid(), title: t("untitled_note"), auto: true, created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, pdfVer: 0, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
+async function quickNote() { if (books.length >= FREE_BOOKS && needPro("pro_limit")) return; const b = { id: uid(), title: t("untitled_note"), auto: true, created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, pdfVer: 0, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
   await DB.put(b); await loadBooks(); await openBook(b.id, 1, "all"); setTimeout(() => { try { $("note").focus(); } catch (e) {} }, 100); }
-$("sAttach").onclick = () => $("addPg").click();
+$("sAttach").onclick = () => { if (needPro("pro_why_att")) return; $("addPg").click(); };
 $("title").onclick = () => { if (!reading || !cur) return; $("rT").textContent = t("rename"); $("rName").value = cur.title; $("rCancel").textContent = t("cancel"); $("rOk").textContent = t("save"); $("rdlg").showModal(); };
 $("rCancel").onclick = () => $("rdlg").close();
 $("rOk").onclick = async () => { const n = $("rName").value.trim(); $("rdlg").close(); if (!n || !cur) return; cur.title = n; cur.auto = false; cur.updated = Date.now(); $("title").textContent = n; await DB.put(cur); queueSync(); };
@@ -499,7 +516,7 @@ async function pullBook(id, rb, base) { syncChanged = true; const r = await api(
   Object.assign(b, { title: m.title || "Untitled", cover: m.cover || 0, numPages: m.numPages || 0, last: m.last || 1, created: m.created || r.updated, pages: m.pages || {}, pts: m.pts || {}, all: m.all || "", allTs: m.allTs || 0, updated: r.updated });
   if (rb.pdfVer > (b.pdf ? (b.pdfVer || b.created) : 0)) await pullPdf(b, rb); await DB.put(b); }
 async function syncAll(manual) {
-  if (!tok || syncing) return; syncing = true; setSyncTxt(t("syncing_t")); const openId = reading && cur ? cur.id : null; syncChanged = false;
+  if (!tok || syncing || !isPro) return; syncing = true; setSyncTxt(t("syncing_t")); const openId = reading && cur ? cur.id : null; syncChanged = false;
   try { if (reading) await flush(); await loadBooks(); const pullOpen = !dirty && document.activeElement !== $("note");
     let dels = []; try { dels = JSON.parse(LS.get("fl_del", "[]")); } catch (e) {} for (const id of dels) await api("DELETE", "/books/" + id); LS.set("fl_del", "[]");
     const remote = {}; (await api("GET", "/books")).books.forEach(r => remote[r.id] = r);
@@ -526,7 +543,7 @@ function accCard() { let h = '<div class="card0 grp"><h4>' + esc(t("acc_t")) + "
   return h + '<div class="about" style="font-size:12.5px">' + esc(t("acc_note")) + "</div></div>"; }
 function accErr(e) { toast(e.code === "bad_login" ? t("e_login") : e.code === "ident_dup" ? t("e_dup") : (e.code === "bad_ident" || e.code === "bad_pw") ? t("e_short") : e.code === "too_many" ? t("e_many") : t("sync_fail")); }
 function bindAcc() { const g = id => $(id);
-  if (g("accIn")) { const go = async kind => { if (accBusy) return; accBusy = true; try { const ident = g("accId").value.trim(), pw = g("accPw").value; const r = await api("POST", kind, { ident, pw });
+  if (g("accIn")) { const go = async kind => { if (accBusy || needPro("pro_why_sync")) return; accBusy = true; try { const ident = g("accId").value.trim(), pw = g("accPw").value; const r = await api("POST", kind, { ident, pw });
       tok = r.token; accUser = r.user.ident; LS.set("fl_tok", tok); LS.set("fl_user", accUser); await syncAll(true); drawSet(); } catch (e) { accErr(e); } accBusy = false; };
     g("accIn").onclick = () => go("/login"); g("accUp").onclick = () => go("/signup"); }
   if (g("accSync")) g("accSync").onclick = () => syncAll(true);
@@ -538,7 +555,7 @@ setInterval(() => { if (tok && !document.hidden && !syncing) syncAll(false); }, 
 /* ---------- static text + boot ---------- */
 function initStatic() { $("tabPdf").textContent = t("tab_doc"); $("tabNote").textContent = t("tab_note"); $("dT").textContent = t("d_title"); $("dL1").textContent = t("d_name"); $("dL2").textContent = t("d_pdf");
   $("dFileTxt").textContent = pendTxt(); if ($("dSrc").firstChild) $("dSrc").innerHTML = srcHtml(); $("dCancel").textContent = t("cancel"); $("dOk").textContent = t("create"); $("export").title = t("share"); $("addPg").innerHTML = ic("addp", 20); $("addPg").title = t("add_pages"); $("back").title = t("back"); if (cur) { drawNote(); drawPdfUI(); } }
-applyPrefs(); initStatic(); buildNav();
+applyPrefs(); initStatic(); buildNav(); refreshPro();
 loadBooks().then(() => { showView(); queueSync(); }).catch(() => { toast("Storage unavailable"); showView(); });
 window.FL = { syncAll, get tok() { return tok; }, get cur() { return cur; }, openBook, go, get page() { return page; }, setLang };
 </script>
