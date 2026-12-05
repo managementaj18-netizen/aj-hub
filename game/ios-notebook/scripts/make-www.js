@@ -10,13 +10,7 @@ let html=fs.readFileSync(path.join(src,'index.html'),'utf8');
 html=html.replace('<meta name="robots" content="noindex,nofollow">\n','');
 html=html.replace('./lib/pdf.min.mjs','./lib/pdf.min.js').replace('./lib/pdf.worker.min.mjs','./lib/pdf.worker.min.js');
 if(html.includes('.mjs'))throw new Error('.mjs reference left');
-// In-App Purchase bridge: bundle src/iap.js (RevenueCat) into www/iap.js; the Pro unlock only exists inside the iPhone app
-require('esbuild').buildSync({entryPoints:[path.join(__dirname,'..','src','iap.js')],bundle:true,format:'iife',minify:true,outfile:path.join(out,'iap.js')});
-const rc=JSON.parse(fs.readFileSync(path.join(__dirname,'..','iap-config.json'),'utf8')).revenueCatPublicKey;
-if(/PASTE/.test(rc))console.warn('WARNING: iap-config.json still has the placeholder key; the Pro screen will say "not available".');
-const cfg='<script>window.SA_RC_KEY='+JSON.stringify(rc)+';</script>\n<script src="iap.js"></script>\n';
-const si=html.indexOf('<script');if(si<0)throw new Error('no script tag');
-html=html.slice(0,si)+cfg+html.slice(si);
+// PAID app (one-time price in App Store Connect): no In-App Purchase, so window.SA_IAP is never defined and every feature is unlocked.
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(src,'i18n.js'),path.join(out,'i18n.js'));
 let m=fs.readFileSync(path.join(src,'lib','pdf.min.mjs'),'utf8').replace(/pdf\.worker\.mjs/g,'pdf.worker.min.js');
