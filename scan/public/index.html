@@ -218,11 +218,14 @@ function render(){if(D&&AUTH==="app")return;nav();if($("hsub"))$("hsub").textCon
  if(ME&&ME.expired){$("nav").innerHTML="";a.innerHTML=vLock();lockBind();return}
  if(tab==="lib")a.innerHTML=vLib();else if(tab==="rep")a.innerHTML=vReport();else a.innerHTML=vHome();bind();if(ME&&ME.capped&&window.SA_IAP&&$("iapbox"))iapBind()}
 function bind(){if(tab==="rep"&&$("rp_print"))bindReport();
- document.querySelectorAll("[data-ty]").forEach(function(b){b.onclick=function(){if(b.dataset.ty==="import")pickFile("document");else openCamera(b.dataset.ty)}});
+ document.querySelectorAll("[data-ty]").forEach(function(b){b.onclick=function(){if(b.dataset.ty==="import")pickFile("document");else chooseSrc(b.dataset.ty)}});
  document.querySelectorAll(".item").forEach(function(b){b.onclick=function(){openScan(b.dataset.id)}});
  if($("retry"))$("retry").onclick=function(){flushPending().then(render)};
  if($("lq")){$("lq").oninput=function(e){libQ=e.target.value;var p=e.target.selectionStart;render();var n=$("lq");n.focus();n.setSelectionRange(p,p)};document.querySelectorAll(".chips button").forEach(function(b){b.onclick=function(){libF=b.dataset.f;render()}})}}
 
+function chooseSrc(type){$("dbody").innerHTML='<h3 style="margin:0 0 12px">'+esc(t("src_title"))+'</h3><div style="display:flex;flex-direction:column;gap:10px"><button class="b" id="sc_cam">'+esc(t("src_cam"))+'</button><button class="b alt" id="sc_lib">'+esc(t("src_lib"))+'</button><button class="b alt" id="sc_x">'+esc(t("cancel"))+"</button></div>";
+ if(!$("dlg").open)$("dlg").showModal();$("dlg").oncancel=null;$("dbody").onclick=null;
+ $("sc_cam").onclick=function(){$("dlg").close();openCamera(type)};$("sc_lib").onclick=function(){$("dlg").close();pickFile(type)};$("sc_x").onclick=function(){$("dlg").close()}}
 /* ---------- camera ---------- */
 var cam={stream:null,type:"passport",raf:0,timer:0,lastQ:null,stable:0,found:false,auto:true,torch:false,vw:0,vh:0};
 function guideRect(W,H,type){var r=TYPES[type].ratio,w,h;if(r){w=Math.min(W*.88,H*.82*r);h=w/r}else{h=Math.min(H*.84,W*.9*1.414);w=h/1.414}return{x:(W-w)/2,y:(H-h)/2,w:w,h:h}}
@@ -299,7 +302,7 @@ function showResult(){var pg=D.pages[D.cur||0],type=D.type;$("nav").innerHTML=""
  $("r_th").onclick=function(e){var im=e.target.closest("img");if(im){syncForm();D.cur=+im.dataset.i;showResult()}};
  document.querySelectorAll(".chips button").forEach(function(b){b.onclick=function(){pg.mode=b.dataset.m;syncForm();showResult()}});
  $("r_x").onclick=function(){if(confirm(t("cancel")+"?")){D=null;tab="home";render()}};
- $("r_add").onclick=function(){syncForm();openCamera(D.type)};
+ $("r_add").onclick=function(){syncForm();chooseSrc(D.type)};
  if($("r_del"))$("r_del").onclick=function(){D.pages.splice(D.cur||0,1);D.cur=0;showResult()};
  if($("r_read"))$("r_read").onclick=function(){syncForm();runMrz()};
  $("r_text").onclick=function(){syncForm();runText()};
