@@ -21,7 +21,7 @@
 'use strict';
 const TZ='Asia/Phnom_Penh';
 const LS_ME='ajmsg_grp', LS_SEEN='ajmsg_seen';
-const MAX_MSG=40, MAX_DAYS=60, MAX_TXT=600;
+const MAX_MSG=40, MAX_DAYS=60, MAX_TXT=4000;
 const jget=(k,d)=>{try{const v=JSON.parse(ls.get(k)||'null');return v==null?d:v}catch(e){return d}};
 const jset=(k,v)=>ls.set(k,JSON.stringify(v));
 const _fmt=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
