@@ -108,7 +108,7 @@ body{overflow:hidden}button{font:inherit;color:inherit;cursor:pointer}svg{displa
 #saved{flex:none;font-size:12px;color:var(--mute);text-align:right;padding:4px 14px calc(6px + env(safe-area-inset-bottom));background:var(--paper)}
 /* dialog + toast */
 dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,420px);box-shadow:0 14px 44px #0007;color:var(--ink);background:var(--card)}
-dialog::backdrop{background:#0009}dialog h2{margin:0 0 12px;font-size:20px}
+dialog::backdrop{background:#0009}dialog.lang-sheet button:focus,dialog.lang-sheet button:focus-visible{outline:none}dialog.lang-sheet:focus,dialog.lang-sheet:focus-visible{outline:none}dialog h2{margin:0 0 12px;font-size:20px}
 dialog label.l{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font-size:17px}
 .filebtn{display:block;border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;background:var(--bg);font-size:15px}
@@ -310,10 +310,10 @@ function drawSet() {
   bindAcc(); if ($("proGo")) { $("proGo").onclick = () => openPro(); $("proRest").onclick = () => $("pRest").onclick(); } $("bkE").onclick = () => { if (!needPro("pro_why_bk")) exportAll(); }; $("bkI").onclick = () => { if (!needPro("pro_why_bk")) $("fImp").click(); };
   $("bkD").onclick = async () => { if (confirm(t("clear_q"))) { await DB.clear(); await loadBooks(); toast(t("cleared")); drawSet(); } };
 }
-function setLang(l) { lang = l; LS.set("fl_lang", l); applyPrefs(); initStatic(); showView(); if ($("ldlg").open) $("ldlg").close(); }
+function setLang(l) { if ($("ldlg").open) $("ldlg").close(); lang = l; LS.set("fl_lang", l); try { applyPrefs(); initStatic(); showView(); } catch (e) { console.error(e); } }
 $("langb").onclick = () => { $("lT").textContent = t("set_lang"); $("lClose").textContent = t("cancel");
   $("lList").innerHTML = FL_LANGS.map(l => '<button class="rowx ' + (lang === l[0] ? "on" : "") + '" data-l="' + l[0] + '"><span>' + esc(l[1]) + '</span><span class="chk"></span></button>').join("");
-  $("lList").querySelectorAll("[data-l]").forEach(b => b.onclick = () => setLang(b.dataset.l)); $("ldlg").showModal(); };
+  $("lList").querySelectorAll("[data-l]").forEach(b => b.onclick = () => setLang(b.dataset.l)); $("ldlg").showModal(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
 $("lClose").onclick = () => $("ldlg").close();
 
 /* backup */
