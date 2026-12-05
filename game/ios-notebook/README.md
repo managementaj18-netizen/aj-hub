@@ -19,3 +19,10 @@ npm run open
 In Xcode: App → Signing & Capabilities → Team = your name (Automatically manage signing ON). Product → Archive (Any iOS Device) → Distribute App → App Store Connect → Upload.
 Icon: `store-icon-1024.png` (already in the Xcode project).
 Submit only after S&A Doc Scan is approved (guideline 4.3: keep the two apps clearly different).
+
+## Pro (one-time purchase, US$4.99) — extra steps
+- Free: up to 3 books. Pro unlocks unlimited books, sync/account, attaching scans, backup/restore. Only inside the iPhone app (the website stays free).
+- App Store Connect → S&A Notebook → In-App Purchases → create **Non-Consumable**, Product ID `notebook_pro`, price US$4.99, localization + review screenshot (the Pro screen). Needs **Paid Apps Agreement = Active**.
+- RevenueCat: add an iOS app for `com.soramma.notebook`, product `notebook_pro`, entitlement **`pro`**, offering `default` with that product. Put the app's *public SDK key* (starts with `appl_`) into `iap-config.json` (`revenueCatPublicKey`). It is public: safe to commit.
+- Build: `npm install` → `npm run sync` → `npm run open` → Archive.
+- Submit the IAP together with the first app version.
