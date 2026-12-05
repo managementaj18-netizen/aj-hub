@@ -89,8 +89,8 @@ body{overflow:hidden}button{font:inherit;color:inherit;cursor:pointer}svg{displa
 #panes{flex:1;min-height:0;display:flex}.pane{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 #pdfPane{background:#ddd5c0}:root[data-theme=dark] #pdfPane{background:#10161400;background:#0e1311}@media (prefers-color-scheme:dark){:root[data-theme=auto] #pdfPane{background:#0e1311}}
 #notePane{background:var(--paper)}
-@media (min-width:700px){#tabs{display:none!important}#pdfPane{border-right:2px solid var(--line)}.pane.off{display:flex!important}}
-@media (max-width:699px){#tabs{display:flex}.pane.off{display:none}}
+@media (min-width:640px){#tabs{display:none!important}#pdfPane{border-right:2px solid var(--line)}.pane.off{display:flex!important}}
+@media (max-width:639px){#tabs{display:flex}.pane.off{display:none}}
 .pbar,.seg{flex:none;display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}
 .pbar .sp{flex:1}.seg{flex-wrap:wrap}
 .pb{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:38px;height:38px;font-size:17px;padding:0 10px}.pb:disabled{opacity:.35}
@@ -219,7 +219,7 @@ const ic = (n, s = 22) => { const P = {
   cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   logo: '<path d="M5 4.5h6.2c.5 0 .8.4.8.9v14.1c-1-.9-2.2-1.3-3.4-1.3H5z"/><path d="M19 4.5h-6.2c-.5 0-.8.4-.8.9v14.1c1-.9 2.2-1.3 3.4-1.3H19z"/>' };
   return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + P[n] + "</svg>"; };
-const isWide = () => matchMedia("(min-width:700px)").matches;
+const isWide = () => matchMedia("(min-width:640px)").matches;
 
 /* ---------- storage ---------- */
 const DB = (() => { let db; const open = () => db ? Promise.resolve(db) : new Promise((res, rej) => { const r = indexedDB.open("folio-notes", 1);
