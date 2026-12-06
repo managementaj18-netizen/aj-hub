@@ -13,8 +13,8 @@ function t(k,v){var s=(T[LANG]||{})[k];if(s==null)s=T.en[k];if(s==null)s=k;if(v)
 function toast(m){var e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);setTimeout(function(){e.remove()},2800)}
 function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 /* ---------- api ---------- */
-function api(method,path,body){var h={"content-type":"application/json"};if(TOK)h.authorization="Bearer "+TOK;
- return fetch("/api/"+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(tx){var j;try{j=JSON.parse(tx)}catch(e){throw{code:"nojson",status:r.status}}if(!r.ok)throw{code:j.error||"err",status:r.status,j:j};return j})})}
+function api(method,path,body){var h={"content-type":"application/json"};if(window.SORAMMA_API)h["x-app"]="ios";if(TOK)h.authorization="Bearer "+TOK;
+ return fetch((window.SORAMMA_API||"")+"/api/"+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(tx){var j;try{j=JSON.parse(tx)}catch(e){throw{code:"nojson",status:r.status}}if(!r.ok)throw{code:j.error||"err",status:r.status,j:j};return j})})}
 function sessionEnd(){TOK="";save(K_TOK,"");toast(t("sess_expired"));setTimeout(function(){location.reload()},900)}
 function closeDrawer(){$("ov").classList.add("hide");$("drawer").classList.remove("open")}
 function langDialog(first){$("dbody").innerHTML='<h2>'+ic("globe")+" "+(first?"Language · ភាសា · 语言 · Langue · Язык · 언어":esc(t("choose_language")))+'</h2><div class="langs">'+LANGS.map(function(l){return'<button data-l="'+l[0]+'" class="'+(l[0]===LANG&&!first?"on":"")+'">'+esc(l[1])+"</button>"}).join("")+"</div>"+(first?"":'<div class="row"><span class="sp"></span><button class="b alt sm" id="lc">'+esc(t("close"))+"</button></div>");

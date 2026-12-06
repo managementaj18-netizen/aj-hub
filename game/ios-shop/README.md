@@ -1,0 +1,20 @@
+# Soramma Shop on iPhone (App Store) — steps for the owner (on your Mac)
+
+Same steps as S&A Notebook (`../ios-notebook/README.md`), with these differences:
+- Folder: `game/ios-shop` · Bundle ID: `com.soramma.shop` · App name: **Soramma Shop** · SKU: `sorammashop1`
+- The app files come from `shop/public/` (`npm run web`, part of `npm run sync`). Inside the app the data service is `https://shop.soramma.app` (`window.SORAMMA_API`). `window.SA_IOS=true` hides trial / payment wording.
+- Needs the **Cloudflare deploy of `soramma-shop`** first (CORS + `DELETE /api/account` are in `shop/functions/api/[[path]].js`).
+- Price: FREE app. Nothing is sold inside the app (accounts are created by the shop owner / by sign-up; no In-App Purchase).
+- Apple 5.1.1(v): account deletion is in the app (menu → "Delete my account"; not shown to the ADMIN owner).
+- Review notes need a **demo account** (create a normal user, NOT the admin; set its trial to unlimited in Settings).
+- App Privacy: Data Collected → Contact Info (Name, Phone Number) + User Content (products, sales, customers) linked to the user, purpose App Functionality, no tracking.
+
+```
+cd game/ios-shop
+npm install
+npm run sync
+npm run open
+```
+Xcode: App → Signing & Capabilities → Team = your name. Product → Archive → Distribute → App Store Connect.
+Icon: `store-icon-1024.png` (already in the Xcode project).
+Submit only after S&A Doc Scan and S&A Notebook are approved (guideline 4.3).
