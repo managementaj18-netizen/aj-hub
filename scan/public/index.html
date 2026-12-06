@@ -422,7 +422,7 @@ function printScan(urls,type,f,ctx){sheetPages(urls,type,f,ctx).then(function(cv
 function imgSize(u){return new Promise(function(res){var im=new Image();im.onload=function(){res([im.naturalWidth,im.naturalHeight])};im.src=u})}
 function fileBase(type,f){var n=[f&&f.surname,f&&f.given].filter(Boolean).join("_")||type;return(n+"_"+new Date().toISOString().slice(0,10)).replace(/[^\w\-]+/g,"_")}
 function exportPdf(urls,type,f,share,ctx){sheetPages(urls,type,f,ctx).then(function(cv){var pages=cv.map(function(c){return{jpeg:dataUrlBytes(c.toDataURL("image/jpeg",.9)),w:c.width,h:c.height,full:true}}),pdf=SC.makePdf(pages,fileBase(type,f)),name=fileBase(type,f)+".pdf",blob=new Blob([pdf],{type:"application/pdf"});
-  if(share&&navigator.canShare){var file=new File([blob],name,{type:"application/pdf"});if(navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){});return}}
+  if((share||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||navigator.maxTouchPoints>1)&&navigator.canShare){var file=new File([blob],name,{type:"application/pdf"});if(navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){});return}}
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)})}
 /* ---------- detail ---------- */
 function openScan(id){var s=LIB.filter(function(x){return x.id===id})[0];if(!s)return;
