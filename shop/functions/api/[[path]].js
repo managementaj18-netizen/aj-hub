@@ -29,6 +29,7 @@ async function init(db){if(ready)return;await db.batch(SCHEMA.map(s=>db.prepare(
   const r=await db.prepare("PRAGMA table_info(users)").all(),cols=(r.results||[]).map(c=>c.name);
   if(!cols.includes("phone"))await db.prepare("ALTER TABLE users ADD COLUMN phone TEXT").run();
   if(!cols.includes("expires"))await db.prepare("ALTER TABLE users ADD COLUMN expires INTEGER").run();
+  if(!cols.includes("src"))await db.prepare("ALTER TABLE users ADD COLUMN src TEXT").run();
   const sr=await db.prepare("PRAGMA table_info(sessions)").all();if(!(sr.results||[]).some(c=>c.name==="ua"))await db.prepare("ALTER TABLE sessions ADD COLUMN ua TEXT").run();
   for(const c of["biz","biz_info","biz_logo"])if(!cols.includes(c))await db.prepare("ALTER TABLE users ADD COLUMN "+c+" TEXT").run();
   ready=true}
@@ -42,8 +43,8 @@ function devLabel(req){const u=req.headers.get("user-agent")||"",c=req.headers.g
   const br=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/Chrome\//.test(u)?"Chrome":/Safari\//.test(u)?"Safari":/Firefox\//.test(u)?"Firefox":"";
   return clip(os+(br?" · "+br:"")+(c&&c!=="XX"?" · "+c:""),80)}
 async function newSession(db,uid,req){const t=rid(32);await db.prepare("INSERT INTO sessions(token,user_id,created,ua) VALUES(?,?,?,?)").bind(t,uid,now(),req?devLabel(req):"").run();
-  const ur=await db.prepare("SELECT role FROM users WHERE id=?").bind(uid).first();
-  if(ur&&ur.role!=="owner"){const mx=num(await getSetting(db,"maxDevices",3));if(mx>0)await db.prepare("DELETE FROM sessions WHERE user_id=? AND token NOT IN (SELECT token FROM sessions WHERE user_id=? ORDER BY created DESC LIMIT ?)").bind(uid,uid,mx).run()}
+  const ur=await db.prepare("SELECT role,src FROM users WHERE id=?").bind(uid).first();
+  if(ur&&ur.role!=="owner"){const mx=ur.src==="ios"?2:num(await getSetting(db,"maxDevices",3));if(mx>0)await db.prepare("DELETE FROM sessions WHERE user_id=? AND token NOT IN (SELECT token FROM sessions WHERE user_id=? ORDER BY created DESC LIMIT ?)").bind(uid,uid,mx).run()}
   return t}
 async function authUser(db,req){const h=req.headers.get("authorization")||"";const t=h.startsWith("Bearer ")?h.slice(7):"";if(!t)return null;
   const r=await db.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND u.active=1").bind(t).first();return r||null}
@@ -67,14 +68,14 @@ export async function onRequest(ctx){
 
     if(route==="signup"&&m==="POST"){
       const c=await db.prepare("SELECT COUNT(*) c FROM users").first();if(!c.c)return J({error:"not_setup"},403);
-      const info=await publicInfo(db);if(!info.signupOpen)return J({error:"signup_closed"},403);
-      const code=await getSetting(db,"signupCode","");if(code&&String(body.invite||"").trim()!==code)return J({error:"bad_invite"},403);
+      const info=await publicInfo(db),ios=req.headers.get("x-app")==="ios";if(!ios&&!info.signupOpen)return J({error:"signup_closed"},403);
+      const code=await getSetting(db,"signupCode","");if(!ios&&code&&String(body.invite||"").trim()!==code)return J({error:"bad_invite"},403);
       const name=clip(body.name,100).trim(),pass=String(body.code||""),phone=normPhone(body.phone);
       if(!name||pass.length<6)return J({error:"bad_input"},400);if(RESERVED.test(name))return J({error:"bad_name"},400);if(phone.length<8||phone.length>15)return J({error:"bad_phone"},400);
       const recent=await db.prepare("SELECT COUNT(*) c FROM users WHERE created>?").bind(now()-3600000).first();if(recent.c>=30)return J({error:"too_many"},429);
       const dup=await db.prepare("SELECT 1 x FROM users WHERE phone=?").bind(phone).first();if(dup)return J({error:"phone_dup"},409);
       const mx=await db.prepare("SELECT COALESCE(MAX(num),0) n FROM users").first(),id=rid(8),salt=rid(12);
-      await db.prepare("INSERT INTO users(id,num,name,role,salt,hash,created,phone,expires) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,mx.n+1,name,"user",salt,await hashCode(pass,salt),now(),phone,now()+info.trialDays*DAY).run();
+      await db.prepare("INSERT INTO users(id,num,name,role,salt,hash,created,phone,expires,src) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,mx.n+1,name,"user",salt,await hashCode(pass,salt),now(),phone,ios?null:now()+info.trialDays*DAY,ios?"ios":null).run();
       return J({token:await newSession(db,id,req)})}
 
     if(route==="login"&&m==="POST"){
