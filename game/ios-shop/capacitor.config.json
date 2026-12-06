@@ -1,0 +1,11 @@
+{
+  "appId": "com.soramma.shop",
+  "appName": "Soramma Shop",
+  "webDir": "www",
+  "backgroundColor": "#0f2a4a",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

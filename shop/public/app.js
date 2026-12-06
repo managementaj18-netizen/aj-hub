@@ -79,18 +79,18 @@ function openDrawer(){var d=$("drawer");
  (ME&&ME.role==="owner"?'<button class="mi" data-t="__inbox">'+ic("text",20)+esc(t("inbox"))+(SUP?'<span class="dot">'+SUP+"</span>":"")+"</button>":"")+
  (ME?'<button class="mi" data-t="__prof">'+ic("user",20)+esc(t("profile"))+"</button>":"")+
  (ME&&ME.role==="owner"?'<button class="mi" data-t="__set">'+ic("users",20)+esc(t("settings"))+"</button>":"")+
- (ME?'<hr><div style="padding:6px 18px"><b>'+esc(t("signed_as",{n:ME.name}))+'</b>'+(ME.role==="owner"?' <span class="pill ok">ADMIN</span>':"")+'</div><button class="mi" data-t="__logout">'+ic("lock",20)+esc(t("logout"))+"</button>":"")+
+ (ME?'<hr><div style="padding:6px 18px"><b>'+esc(t("signed_as",{n:ME.name}))+'</b>'+(ME.role==="owner"?' <span class="pill ok">ADMIN</span>':"")+'</div><button class="mi" data-t="__logout">'+ic("lock",20)+esc(t("logout"))+"</button>"+(ME.role!=="owner"?'<button class="mi" data-t="__delacct" style="color:#c0392b">'+ic("lock",20)+esc(t("del_acct"))+"</button>":""):"")+
  '<div class="muted" style="font-size:12px;padding:12px 18px">'+esc(t("privacy_note"))+"</div>";
  d.onclick=function(e){var b=e.target.closest("button");if(!b)return;if(b.id==="dx"){closeDrawer();return}var k=b.dataset.t;if(!k)return;closeDrawer();
   if(k==="__lang")langDialog(false);else if(k==="__set")settingsDialog();else if(k==="__prof")profileDialog();else if(k==="__pf")prefsDialog();else if(k==="__demo")demoDialog();else if(k==="__sup")supportDialog();else if(k==="__inbox")inboxDialog();
   else if(k==="__cust")customersDialog();else if(k==="__exp")expensesDialog();
-  else if(k==="__logout"){if(confirm(t("logout")+"?"))api("POST","logout").catch(function(){}).then(function(){TOK="";save(K_TOK,"");location.reload()})}};
+  else if(k==="__delacct"){if(confirm(t("del_acct_q")))api("DELETE","account").then(function(){TOK="";save(K_TOK,"");location.reload()}).catch(function(){alert(t("del_acct_err"))})}else if(k==="__logout"){if(confirm(t("logout")+"?"))api("POST","logout").catch(function(){}).then(function(){TOK="";save(K_TOK,"");location.reload()})}};
  $("ov").classList.remove("hide");d.classList.add("open")}
 $("ov").onclick=function(){closeDrawer()};
 $("hm").onclick=function(){if(AUTH==="app")openDrawer()};$("hl").onclick=function(){langDialog(false)};
 
 /* ---------- lock / trial ---------- */
-function trialBar(){if(!ME||ME.role==="owner"||ME.expires==null||ME.expired)return"";var d=Math.max(0,Math.ceil((ME.expires-Date.now())/86400000));return'<div class="note" style="margin-bottom:12px">'+esc(t("trial_left",{n:d,d:dstr(ME.expires)}))+(PINFO.contact?" · "+linkify(PINFO.contact):"")+"</div>"}
+function trialBar(){if(window.SA_IOS||!ME||ME.role==="owner"||ME.expires==null||ME.expired)return"";var d=Math.max(0,Math.ceil((ME.expires-Date.now())/86400000));return'<div class="note" style="margin-bottom:12px">'+esc(t("trial_left",{n:d,d:dstr(ME.expires)}))+(PINFO.contact?" · "+linkify(PINFO.contact):"")+"</div>"}
 function vLock(){return'<div class="card" style="text-align:center"><h2>'+esc(t("trial_over_t"))+"</h2><p>"+esc(t("trial_over_m"))+"</p>"+(PINFO.contact?"<p><b>"+linkify(PINFO.contact)+'</b></p>':"")+'<button class="b" id="lk_sup">'+esc(t("support"))+'</button> <button class="b alt" id="lk_re">'+esc(t("check_again"))+"</button></div>"}
 function lockBind(){var sb=$("lk_sup");if(sb)sb.onclick=function(){supportDialog()};var b=$("lk_re");if(b)b.onclick=function(){api("GET","sync").then(function(r){ME=r.user;PINFO=r;save("shop_me",ME);render();if(!ME.expired)pull();else toast(t("trial_over_t"))}).catch(function(){toast(t("net_err"))})}}
 
