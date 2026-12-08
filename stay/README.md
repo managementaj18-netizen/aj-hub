@@ -17,7 +17,7 @@ Every row carries a property id (`pid`) so it can be sold to other hotels later;
 - Invoices, automated messages, payments, reports.
 
 ## Cloudflare setup
-1. D1 database `soramma-stay-db`.
+1. D1: the free plan allows only 10 databases. Tables are prefixed `stay_`, so Stay can share an existing database (bind it as `DB`) or use its own `soramma-stay-db`.
 2. Pages project `soramma-stay`: root directory `stay`, build output `public`, no build command.
 3. Settings -> Bindings -> D1 -> variable `DB`, then redeploy.
 4. Custom domain, e.g. `stay.soramma.app`. Open it: first screen creates the owner account.
