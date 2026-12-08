@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book direct</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2130;--mut:#6b7280;--line:#e5e7ef;--pri:#3b5bdb;--ok:#2f9e44;--bad:#d6336c}
+@media(prefers-color-scheme:dark){:root{--bg:#12151d;--card:#1b2030;--ink:#eef0f6;--mut:#98a0b3;--line:#2a3045}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Noto Sans Khmer",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:760px;margin:auto;padding:16px}h1{margin:6px 0 2px;font-size:26px}.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:130px}label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.btn{border:0;background:var(--pri);color:#fff;font:inherit;font-weight:600;padding:11px 20px;border-radius:10px;cursor:pointer}.btn:disabled{opacity:.5}
+.rt{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.rt:first-child{border-top:0}
+.pr{font-size:22px;font-weight:700;text-align:right}.sold{color:var(--bad);font-weight:600}.ok{color:var(--ok)}.err{color:var(--bad);min-height:20px}
+.lang{float:right;font-size:14px}
+</style></head><body><main id="m"><p class="mut">Loading…</p></main>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const q=new URLSearchParams(location.search),H=q.get("h")||"";let LG=localStorage.getItem("bookLg")||"en";
+const L={en:{ci:"Check-in",co:"Check-out",g:"Guests",s:"Search",free:"left",sold:"Sold out",nights:"nights",night:"night",book:"Book",nm:"Full name",ph:"Phone / WhatsApp",em:"Email (optional)",nt:"Notes (optional)",send:"Send booking request",thanks:"Request sent!",ref:"Your reference",pay:"No payment now. We will confirm by phone/message shortly. Pay at the hotel.",bd:"Please choose valid dates",gone:"Sorry, this room was just taken. Please search again.",bad:"Please fill in name and phone",max:"Max guests",tot:"Total",back:"New search",none:"No rooms for these dates"},
+km:{ci:"ថ្ងៃចូល",co:"ថ្ងៃចេញ",g:"ភ្ញៀវ",s:"ស្វែងរក",free:"នៅសល់",sold:"អស់បន្ទប់",nights:"យប់",night:"យប់",book:"កក់",nm:"ឈ្មោះពេញ",ph:"ទូរស័ព្ទ / WhatsApp",em:"អ៊ីមែល (មិនបង្ខំ)",nt:"កំណត់ចំណាំ (មិនបង្ខំ)",send:"ផ្ញើសំណើកក់",thanks:"បានផ្ញើសំណើហើយ!",ref:"លេខយោងរបស់អ្នក",pay:"មិនបង់ប្រាក់ឥឡូវទេ។ យើងនឹងបញ្ជាក់ដោយទូរស័ព្ទ/សារឆាប់ៗ។ បង់ប្រាក់នៅសណ្ឋាគារ។",bd:"សូមជ្រើសថ្ងៃឲ្យត្រឹមត្រូវ",gone:"សូមអភ័យទោស បន្ទប់នេះទើបតែអស់។ សូមស្វែងរកម្តងទៀត។",bad:"សូមបំពេញឈ្មោះ និងទូរស័ព្ទ",max:"ភ្ញៀវអតិបរមា",tot:"សរុប",back:"ស្វែងរកថ្មី",none:"គ្មានបន្ទប់សម្រាប់ថ្ងៃទាំងនេះ"}};
+const t=k=>L[LG][k];let P=null,SEL=null;
+const td=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10),addD=(s,n)=>new Date(Date.parse(s+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+const cur=()=>P.prop.currency==="USD"?"$":P.prop.currency+" ";
+async function init(){
+  const r=await fetch("/api/public/"+encodeURIComponent(H));if(!r.ok){$("#m").innerHTML="<p>Property not found.</p>";return}P=await r.json();document.title=P.prop.name;view()}
+function view(res){
+  const i=P.prop.info||{};
+  $("#m").innerHTML=`<a href="#" class="lang" id="lg">${LG==="en"?"ខ្មែរ":"English"}</a><h1>${E(P.prop.name)}</h1><div class="mut">${E(i.address||"")} ${i.phone?"· "+E(i.phone):""}</div>${i.about?`<p>${E(i.about)}</p>`:""}
+  <div class="card"><div class="row"><div><label>${t("ci")}</label><input type="date" id="ci" min="${td()}" value="${q.get("ci")||addD(td(),1)}"></div><div><label>${t("co")}</label><input type="date" id="co" min="${addD(td(),1)}" value="${q.get("co")||addD(td(),2)}"></div>
+  <div><label>${t("g")}</label><select id="g">${[1,2,3,4,5,6].map(n=>`<option ${n===2?"selected":""}>${n}</option>`).join("")}</select></div><div><button class="btn" id="go" style="width:100%">${t("s")}</button></div></div></div><div id="res"></div>`;
+  $("#lg").onclick=e=>{e.preventDefault();LG=LG==="en"?"km":"en";localStorage.setItem("bookLg",LG);view()};
+  $("#ci").onchange=()=>{if($("#co").value<=$("#ci").value)$("#co").value=addD($("#ci").value,1)};
+  $("#go").onclick=search;if(q.get("ci")&&q.get("co"))search()}
+async function search(){
+  const ci=$("#ci").value,co=$("#co").value,g=$("#g").value;if(!ci||!co||co<=ci)return $("#res").innerHTML=`<p class="err">${t("bd")}</p>`;
+  const r=await fetch(`/api/public/${encodeURIComponent(H)}/avail?ci=${ci}&co=${co}&guests=${g}`),j=await r.json();if(!r.ok)return $("#res").innerHTML=`<p class="err">${t("bd")}</p>`;
+  SEL={ci,co,g};const list=j.types;
+  $("#res").innerHTML=`<div class="card">${list.some(x=>x.ok)?"":`<p class="mut">${t("none")}</p>`}${list.map(x=>`<div class="rt"><div><b>${E(x.name)}</b><br><span class="mut">${E(x.desc)} · ${t("max")} ${x.max}</span><br>${x.free>0?`<span class="ok">${x.free} ${t("free")}</span>`:`<span class="sold">${t("sold")}</span>`}</div>
+   <div><div class="pr">${cur()}${x.total}</div><div class="mut" style="text-align:right;font-size:13px">${x.nights} ${x.nights===1?t("night"):t("nights")}</div>${x.ok?`<button class="btn" data-b="${x.id}" style="margin-top:6px;width:100%">${t("book")}</button>`:""}</div></div>`).join("")}</div>`;
+  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>form(list.find(x=>x.id===b.dataset.b)))}
+function form(x){
+  $("#res").innerHTML=`<div class="card"><b>${E(x.name)}</b> · ${SEL.ci} → ${SEL.co} · ${t("tot")} <b>${cur()}${x.total}</b>
+  <div style="margin-top:12px"><label>${t("nm")}</label><input id="n"></div><div style="margin-top:10px"><label>${t("ph")}</label><input id="p" type="tel"></div><div style="margin-top:10px"><label>${t("em")}</label><input id="e" type="email"></div><div style="margin-top:10px"><label>${t("nt")}</label><textarea id="nt" rows="2"></textarea></div>
+  <p class="err" id="er"></p><button class="btn" id="sd" style="width:100%">${t("send")}</button></div>`;
+  $("#sd").onclick=async()=>{$("#sd").disabled=true;
+    const r=await fetch(`/api/public/${encodeURIComponent(H)}/book`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({type:x.id,ci:SEL.ci,co:SEL.co,guests:+SEL.g,name:$("#n").value,phone:$("#p").value,email:$("#e").value,notes:$("#nt").value})}),j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok)return $("#res").innerHTML=`<div class="card"><h2 class="ok">${t("thanks")}</h2><p>${t("ref")}: <b>${E(j.ref)}</b><br>${x.name} · ${SEL.ci} → ${SEL.co} · ${cur()}${j.total}</p><p class="mut">${t("pay")}</p><button class="btn" onclick="view()">${t("back")}</button></div>`;
+    $("#sd").disabled=false;$("#er").textContent=j.error==="sold_out"?t("gone"):j.error==="bad_input"?t("bad"):j.error==="bad_dates"?t("bd"):(j.error||"Error")}}
+init();
+</script></body></html>

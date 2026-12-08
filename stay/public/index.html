@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soramma Stay</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2130;--mut:#6b7280;--line:#e5e7ef;--pri:#3b5bdb;--ok:#2f9e44;--warn:#e8890c;--bad:#d6336c}
+@media(prefers-color-scheme:dark){:root{--bg:#12151d;--card:#1b2030;--ink:#eef0f6;--mut:#98a0b3;--line:#2a3045}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,"Noto Sans Khmer",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+header b{font-size:17px}nav{display:flex;gap:4px;flex:1}nav button,.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;font:inherit;cursor:pointer}
+nav button.on,.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.bad{color:var(--bad)}.btn.sm{padding:4px 10px;font-size:13px}
+main{padding:14px;max-width:1200px;margin:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:17px}h3{margin:14px 0 6px;font-size:15px}.mut{color:var(--mut)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{font-size:26px;display:block}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}
+.cal{scroll-padding-top:56px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:72vh}
+.ch{display:flex;position:sticky;top:0;z-index:5;background:var(--card)}.rw{display:flex;position:relative;border-top:1px solid var(--line);height:38px}
+.nm{flex:0 0 118px;position:sticky;left:0;background:var(--card);z-index:4;padding:9px 8px;font-size:13px;border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc{flex:0 0 54px;text-align:center;font-size:12px;border-right:1px solid var(--line);padding:4px 0;cursor:pointer}.dc.we{background:rgba(59,91,219,.06)}.dc.td{box-shadow:inset 0 -3px var(--pri)}
+.rt{flex:0 0 auto;position:sticky;left:0;background:var(--bg);z-index:4;padding:5px 8px;white-space:nowrap;font-size:12px;font-weight:600;color:var(--mut)}
+.bar{position:absolute;top:4px;height:30px;border-radius:8px;padding:5px 7px;font-size:12px;color:#fff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:2;background:var(--pri)}
+.bar.s-booking{background:#1d4ed8}.bar.s-agoda{background:#7c3aed}.bar.s-airbnb{background:#e11d48}.bar.s-expedia{background:#d97706}.bar.s-trip{background:#0891b2}.bar.s-walkin,.bar.s-other{background:#475569}.bar.s-direct{background:#2f9e44}
+.bar.pending{opacity:.65;outline:2px dashed #fff}.bar.checked_in{box-shadow:inset 0 0 0 2px #ffd43b}.bar.block{background:repeating-linear-gradient(45deg,#8a8f9c,#8a8f9c 6px,#a2a7b3 6px,#a2a7b3 12px)}
+.cell{flex:0 0 54px;border-right:1px solid var(--line);cursor:pointer}.cell.we{background:rgba(59,91,219,.05)}
+dialog{border:0;border-radius:14px;padding:18px;width:min(460px,94vw);background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.45)}
+.err{color:var(--bad);font-size:13px;min-height:18px}.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+#login{max-width:340px;margin:12vh auto;padding:0 14px}
+@media(max-width:600px){main{padding:8px}.nm{flex-basis:84px}}
+</style></head><body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I18={en:{today:"Today",cal:"Calendar",set:"Settings",arr:"Arrivals",dep:"Departures",inh:"In house",pend:"Web requests",occ:"Occupied",none:"Nothing",confirm:"Confirm",reject:"Reject",ci:"Check-in",co:"Check-out",out:"Check out",in:"Check in",new:"New booking",edit:"Booking",guest:"Guest",phone:"Phone",room:"Room",nights:"nights",night:"night",src:"Source",status:"Status",total:"Total",paid:"Paid",notes:"Notes",save:"Save",cancel:"Close",cancelb:"Cancel booking",del:"Delete",block:"Block room",login:"Sign in",user:"Phone or username",code:"Password",bad:"Wrong phone or password",conflict:"This room is already booked on those dates",bd:"Check the dates",balance:"Balance",logout:"Sign out",prop:"Property",types:"Room types & prices",rooms:"Rooms",staff:"Staff",rates:"Special prices",from:"From",to:"To (night before)",price:"Price / night",clear:"Clear price",add:"Add",link:"Booking link",ical:"Calendar links (iCal) per room",setup:"First setup",pname:"Property name",yname:"Your name",preset:"Start with A&J Kampot rooms",create:"Create",name:"Name",max:"Max guests"},
+km:{today:"ថ្ងៃនេះ",cal:"ប្រតិទិន",set:"ការកំណត់",arr:"មកដល់",dep:"ចេញ",inh:"កំពុងស្នាក់",pend:"សំណើពីវែបសាយ",occ:"បន្ទប់មានភ្ញៀវ",none:"គ្មាន",confirm:"បញ្ជាក់",reject:"បដិសេធ",ci:"ចូល",co:"ចេញ",out:"Check out",in:"Check in",new:"កក់ថ្មី",edit:"ការកក់",guest:"ភ្ញៀវ",phone:"ទូរស័ព្ទ",room:"បន្ទប់",nights:"យប់",night:"យប់",src:"ប្រភព",status:"ស្ថានភាព",total:"សរុប",paid:"បានបង់",notes:"កំណត់ចំណាំ",save:"រក្សាទុក",cancel:"បិទ",cancelb:"បោះបង់ការកក់",del:"លុប",block:"បិទបន្ទប់",login:"ចូល",user:"លេខទូរស័ព្ទ ឬឈ្មោះ",code:"លេខសម្ងាត់",bad:"លេខទូរស័ព្ទ ឬលេខសម្ងាត់ខុស",conflict:"បន្ទប់នេះមានគេកក់រួចហើយក្នុងថ្ងៃទាំងនោះ",bd:"ពិនិត្យថ្ងៃ",balance:"នៅខ្វះ",logout:"ចាកចេញ",prop:"ព័ត៌មានកន្លែង",types:"ប្រភេទបន្ទប់ និងតម្លៃ",rooms:"បន្ទប់",staff:"បុគ្គលិក",rates:"តម្លៃពិសេស",from:"ចាប់ពី",to:"ដល់ (យប់ចុងក្រោយ)",price:"តម្លៃ/យប់",clear:"លុបតម្លៃ",add:"បន្ថែម",link:"តំណកក់ផ្ទាល់",ical:"តំណប្រតិទិន (iCal) តាមបន្ទប់",setup:"ការកំណត់ដំបូង",pname:"ឈ្មោះកន្លែង",yname:"ឈ្មោះអ្នក",preset:"ចាប់ផ្តើមជាមួយបន្ទប់ A&J Kampot",create:"បង្កើត",name:"ឈ្មោះ",max:"ភ្ញៀវអតិបរមា"}};
+let LG=localStorage.getItem("stayLg")||"en";const t=k=>(I18[LG]||I18.en)[k]||I18.en[k]||k;
+let TOK=localStorage.getItem("stayTok")||"",ME=null,ST=null,TAB="today",FROM=null,DAYS=14,TD=null;
+async function api(m,p,b){const r=await fetch("/api/"+p,{method:m,headers:{"content-type":"application/json",...(TOK?{authorization:"Bearer "+TOK}:{})},body:b?JSON.stringify(b):undefined});
+  if(r.status===401&&TOK&&p!=="login"){TOK="";localStorage.removeItem("stayTok");boot();throw new Error("auth")}
+  const j=await r.json().catch(()=>({}));j._s=r.status;return j}
+const addD=(s,n)=>new Date(Date.parse(s+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+const nts=(a,b)=>Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5);
+const dm=s=>{const d=new Date(s+"T00:00:00Z");return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"})};
+const money=v=>(ME?ME.prop.currency==="USD"?"$":ME.prop.currency+" ":"$")+(+v||0).toLocaleString(undefined,{maximumFractionDigits:2});
+const roomName=id=>{const r=ST.rooms.find(x=>x.id===id);return r?r.name:"?"};
+const typeName=id=>{const x=ST.types.find(y=>y.id===id);return x?x.name:""};
+
+async function boot(){
+  if(!TOK){const p=await fetch("/api/ping").then(r=>r.json()).catch(()=>({}));return loginView(p.setup)}
+  const me=await api("GET","me");if(me.error)return loginView(false);ME=me;TD=me.today;if(!FROM)FROM=TD;await load();render()}
+function loginView(setup){
+  $("#app").innerHTML=`<div id="login" class="card"><h2>Soramma Stay ${setup?" — "+t("setup"):""}</h2>
+  ${setup?`<label>${t("pname")}</label><input id="lp" value="A&J Kampot Boutique" style="width:100%"><label>${t("yname")}</label><input id="ln" style="width:100%">
+  <label><input type="checkbox" id="pre" checked> ${t("preset")}</label>`:""}
+  <label>${t("user")}</label><input id="lu" style="width:100%" autocomplete="username"><label>${t("code")}</label><input id="lc" type="password" style="width:100%" autocomplete="current-password">
+  <p class="err" id="le"></p><button class="btn pri" id="lb" style="width:100%">${setup?t("create"):t("login")}</button>
+  <p style="text-align:center"><a href="#" id="lg">${LG==="en"?"ខ្មែរ":"English"}</a></p></div>`;
+  $("#lg").onclick=e=>{e.preventDefault();LG=LG==="en"?"km":"en";localStorage.setItem("stayLg",LG);loginView(setup)};
+  const go=async()=>{const r=setup?await api("POST","setup",{prop:$("#lp").value,name:$("#ln").value,login:$("#lu").value,code:$("#lc").value,preset:$("#pre").checked?"aj":""}):await api("POST","login",{login:$("#lu").value,code:$("#lc").value});
+    if(r.token){TOK=r.token;localStorage.setItem("stayTok",TOK);boot()}else $("#le").textContent=r.error==="bad_login"?t("bad"):r.error==="too_many"?"Too many tries, wait 10 min":(r.error||"Error")};
+  $("#lb").onclick=go;$("#lc").onkeydown=e=>{if(e.key==="Enter")go()}}
+async function load(){ST=await api("GET","state?from="+FROM+"&days="+DAYS)}
+function render(){
+  $("#app").innerHTML=`<header><b>${E(ME.prop.name)}</b><nav>${["today","cal","set"].map(k=>`<button class="${TAB===k?"on":""}" data-t="${k}">${t(k==="cal"?"cal":k==="set"?"set":"today")}</button>`).join("")}</nav>
+  <button class="btn sm" id="lg">${LG==="en"?"ខ្មែរ":"EN"}</button><button class="btn sm" id="lo">${t("logout")}</button></header><main id="m"></main>`;
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
+  $("#lg").onclick=()=>{LG=LG==="en"?"km":"en";localStorage.setItem("stayLg",LG);render()};
+  $("#lo").onclick=async()=>{await api("POST","logout");TOK="";localStorage.removeItem("stayTok");boot()};
+  (TAB==="today"?todayView:TAB==="cal"?calView:setView)()}
+
+async function todayView(){
+  const d=await api("GET","today"),li=(b,acts)=>`<div class="item"><div><b>${E(b.guest||"—")}</b> <span class="tag">${E(b.source)}</span><br><span class="mut">${E(roomName(b.room))} · ${dm(b.ci)} → ${dm(b.co)} (${nts(b.ci,b.co)} ${nts(b.ci,b.co)===1?t("night"):t("nights")}) ${b.phone?"· "+E(b.phone):""}${b.total-b.paid>0?` · ${t("balance")} ${money(b.total-b.paid)}`:""}</span></div><div class="row">${acts}</div></div>`;
+  const sec=(title,list,fn)=>`<div class="card"><h2>${title} (${list.length})</h2>${list.length?list.map(fn).join(""):`<span class="mut">${t("none")}</span>`}</div>`;
+  $("#m").innerHTML=`<div class="stats"><div class="stat"><b>${d.occupied}/${d.rooms}</b><span class="mut">${t("occ")}</span></div><div class="stat"><b>${d.arrivals.length}</b><span class="mut">${t("arr")}</span></div><div class="stat"><b>${d.departures.length}</b><span class="mut">${t("dep")}</span></div><div class="stat"><b>${d.pending.length}</b><span class="mut">${t("pend")}</span></div></div>`+
+   sec(t("pend"),d.pending,b=>li(b,`<button class="btn sm pri" data-a="confirm" data-id="${b.id}">${t("confirm")}</button><button class="btn sm bad" data-a="reject" data-id="${b.id}">${t("reject")}</button>`))+
+   sec(t("arr"),d.arrivals,b=>li(b,`<button class="btn sm pri" data-a="in" data-id="${b.id}">${t("in")}</button><button class="btn sm" data-a="open" data-id="${b.id}">…</button>`))+
+   sec(t("dep"),d.departures,b=>li(b,`<button class="btn sm pri" data-a="out" data-id="${b.id}">${t("out")}</button><button class="btn sm" data-a="open" data-id="${b.id}">…</button>`))+
+   sec(t("inh"),d.inhouse,b=>li(b,`<button class="btn sm" data-a="open" data-id="${b.id}">…</button>`));
+  const all=[...d.pending,...d.arrivals,...d.departures,...d.inhouse];
+  $("#m").querySelectorAll("[data-a]").forEach(el=>el.onclick=async()=>{const a=el.dataset.a,id=el.dataset.id,b=all.find(x=>x.id===id);
+    if(a==="open"){await load();return openBooking(b)}
+    const st={confirm:"confirmed",reject:"cancelled",in:"checked_in",out:"checked_out"}[a];if(a==="reject"&&!confirm("?"))return;
+    const r=await api("PUT","bookings/"+id,{status:st});if(r.error)alert(t("conflict"));todayView()})}
+
+function calView(){
+  const days=[...Array(DAYS)].map((_,i)=>addD(FROM,i)),W=54,NM=window.innerWidth<=600?84:118,wk=s=>[0,6].includes(new Date(s+"T00:00:00Z").getUTCDay());
+  let h=`<div class="row" style="margin-bottom:10px"><button class="btn sm" id="pv">‹ 7</button><button class="btn sm" id="tdy">${t("today")}</button><button class="btn sm" id="nx">7 ›</button><input type="date" id="jd" value="${FROM}"><button class="btn pri sm" id="nw">+ ${t("new")}</button></div>
+  <div class="cal"><div class="ch"><div class="nm"></div>${days.map(d=>`<div class="dc ${wk(d)?"we":""} ${d===TD?"td":""}"><b>${new Date(d+"T00:00:00Z").getUTCDate()}</b><br>${new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"})}</div>`).join("")}</div>`;
+  for(const ty of ST.types.filter(x=>x.active)){
+    const rs=ST.rooms.filter(r=>r.type===ty.id&&r.active);if(!rs.length)continue;
+    h+=`<div class="rw" style="height:24px;background:var(--bg)"><div class="rt">${E(ty.name)} · ${money(ty.price)}</div></div>`;
+    for(const r of rs){
+      h+=`<div class="rw" data-room="${r.id}"><div class="nm">${E(r.name)}</div>${days.map(d=>`<div class="cell ${wk(d)?"we":""}" data-room="${r.id}" data-d="${d}"></div>`).join("")}`;
+      for(const b of ST.bookings.filter(x=>x.room===r.id)){
+        const s=Math.max(nts(FROM,b.ci),-1),e=Math.min(nts(FROM,b.co),DAYS+1);if(e<0||s>DAYS)continue;
+        const left=(s<0?0:s*W+W/2),right=(e>DAYS?DAYS*W:e*W+W/2);
+        h+=`<div class="bar s-${E(b.source)} ${b.status}" data-id="${b.id}" style="left:${NM+left}px;width:${Math.max(right-left-2,14)}px" title="${E(b.guest)}">${b.status==="block"?"Blocked":E(b.guest||b.source)}</div>`}
+      h+=`</div>`}}
+  $("#m").innerHTML=h+`</div>`;
+  $("#pv").onclick=async()=>{FROM=addD(FROM,-7);await load();calView()};$("#nx").onclick=async()=>{FROM=addD(FROM,7);await load();calView()};
+  $("#tdy").onclick=async()=>{FROM=TD;await load();calView()};$("#jd").onchange=async e=>{if(e.target.value){FROM=e.target.value;await load();calView()}};
+  $("#nw").onclick=()=>openBooking(null,{});
+  document.querySelectorAll(".cell").forEach(c=>c.onclick=()=>openBooking(null,{room:c.dataset.room,ci:c.dataset.d,co:addD(c.dataset.d,1)}));
+  document.querySelectorAll(".bar").forEach(c=>c.onclick=()=>openBooking(ST.bookings.find(b=>b.id===c.dataset.id)))}
+
+function openBooking(b,pre){
+  const nw=!b;b=b||{room:ST.rooms.find(r=>r.active)?.id,ci:TD,co:addD(TD,1),guest:"",phone:"",email:"",adults:2,source:"direct",status:"confirmed",total:"",paid:0,notes:"",...pre};
+  const opt=(a,v)=>a.map(x=>`<option value="${x[0]}" ${x[0]===v?"selected":""}>${E(x[1])}</option>`).join("");
+  $("#dlg").innerHTML=`<h2>${nw?t("new"):t("edit")}</h2>
+  <label>${t("guest")}</label><input id="bg" value="${E(b.guest)}" style="width:100%"><div class="grid2"><div><label>${t("phone")}</label><input id="bp" value="${E(b.phone)}" style="width:100%"></div><div><label>Adults</label><input id="ba" type="number" min="1" value="${b.adults}" style="width:100%"></div></div>
+  <label>${t("room")}</label><select id="br" style="width:100%">${opt(ST.rooms.filter(r=>r.active||r.id===b.room).map(r=>[r.id,r.name+" — "+typeName(r.type)]),b.room)}</select>
+  <div class="grid2"><div><label>${t("ci")}</label><input type="date" id="bi" value="${b.ci}" style="width:100%"></div><div><label>${t("co")}</label><input type="date" id="bo" value="${b.co}" style="width:100%"></div></div>
+  <div class="grid2"><div><label>${t("src")}</label><select id="bs" style="width:100%">${opt(["direct","booking","agoda","airbnb","expedia","trip","walkin","other"].map(x=>[x,x]),b.source)}</select></div>
+  <div><label>${t("status")}</label><select id="bt" style="width:100%">${opt(["pending","confirmed","checked_in","checked_out","cancelled","block"].map(x=>[x,x]),b.status)}</select></div></div>
+  <div class="grid2"><div><label>${t("total")}</label><input id="btot" type="number" step="0.01" value="${b.total}" placeholder="auto" style="width:100%"></div><div><label>${t("paid")}</label><input id="bpd" type="number" step="0.01" value="${b.paid}" style="width:100%"></div></div>
+  <label>${t("notes")}</label><textarea id="bn" rows="2" style="width:100%">${E(b.notes)}</textarea><p class="err" id="be"></p>
+  <div class="row" style="justify-content:space-between"><div class="row">${nw?"":(ME.user.role==="owner"?`<button class="btn sm bad" id="bdl">${t("del")}</button>`:"")}</div><div class="row"><button class="btn" id="bx">${t("cancel")}</button><button class="btn pri" id="bsv">${t("save")}</button></div></div>`;
+  $("#dlg").showModal();$("#bx").onclick=()=>$("#dlg").close();
+  const dl=$("#bdl");if(dl)dl.onclick=async()=>{if(confirm("?")){await api("DELETE","bookings/"+b.id);$("#dlg").close();await load();render()}};
+  $("#bsv").onclick=async()=>{const body={guest:$("#bg").value,phone:$("#bp").value,adults:+$("#ba").value,room:$("#br").value,ci:$("#bi").value,co:$("#bo").value,source:$("#bs").value,status:$("#bt").value,paid:+$("#bpd").value,notes:$("#bn").value};
+    if($("#btot").value!=="")body.total=+$("#btot").value;
+    const r=nw?await api("POST","bookings",body):await api("PUT","bookings/"+b.id,body);
+    if(r.error)return $("#be").textContent=r.error==="conflict"?t("conflict"):r.error==="bad_dates"?t("bd"):r.error;
+    $("#dlg").close();await load();render()}}
+
+async function setView(){
+  const owner=ME.user.role==="owner";if(!owner){$("#m").innerHTML=`<div class="card mut">Owner only</div>`;return}
+  const us=(await api("GET","users")).users||[],info=ME.prop.info||{},base=location.origin,sec=ME.secret;
+  $("#m").innerHTML=`<div class="card"><h2>${t("prop")}</h2><div class="grid2"><div><label>${t("name")}</label><input id="pn" value="${E(ME.prop.name)}" style="width:100%"></div><div><label>${t("phone")}</label><input id="pph" value="${E(info.phone)}" style="width:100%"></div>
+   <div><label>Email</label><input id="pe" value="${E(info.email)}" style="width:100%"></div><div><label>Address</label><input id="pa" value="${E(info.address)}" style="width:100%"></div>
+   <div><label>Check-in time</label><input id="pci" value="${E(info.checkin||"14:00")}" style="width:100%"></div><div><label>Check-out time</label><input id="pco" value="${E(info.checkout||"12:00")}" style="width:100%"></div></div>
+   <label>About (shown on booking page)</label><textarea id="pab" rows="3" style="width:100%">${E(info.about)}</textarea><label>${t("link")}</label><input id="psl" value="${E(ME.prop.slug)}" style="width:100%"><div class="mut" style="font-size:13px">${base}/book?h=<b>${E(ME.prop.slug)}</b></div>
+   <p class="err" id="pe2"></p><button class="btn pri" id="psv">${t("save")}</button></div>
+  <div class="card"><h2>${t("types")}</h2>${ST.types.map(x=>`<div class="item"><div class="row"><input data-t="${x.id}" data-f="name" value="${E(x.name)}" style="width:210px"><input data-t="${x.id}" data-f="price" type="number" value="${x.price}" style="width:80px"><input data-t="${x.id}" data-f="max" type="number" value="${x.max}" style="width:60px" title="${t("max")}"></div><label class="row" style="margin:0"><input type="checkbox" data-t="${x.id}" data-f="active" ${x.active?"checked":""}> on</label></div>`).join("")}
+   <div class="row" style="margin-top:10px"><input id="nt" placeholder="${t("name")}"><input id="ntp" type="number" placeholder="${t("price")}" style="width:90px"><button class="btn" id="nta">${t("add")}</button></div></div>
+  <div class="card"><h2>${t("rooms")}</h2>${ST.types.map(x=>`<h3>${E(x.name)}</h3><div class="row">${ST.rooms.filter(r=>r.type===x.id).map(r=>`<input data-r="${r.id}" value="${E(r.name)}" style="width:84px">`).join("")}<button class="btn sm" data-addroom="${x.id}">+</button></div>`).join("")}</div>
+  <div class="card"><h2>${t("rates")}</h2><div class="row"><select id="rt">${ST.types.map(x=>`<option value="${x.id}">${E(x.name)}</option>`).join("")}</select><input type="date" id="rf" title="${t("from")}"><input type="date" id="rto" title="${t("to")}"><input id="rp" type="number" placeholder="${t("price")}" style="width:100px"><button class="btn pri" id="rs">${t("save")}</button><button class="btn" id="rc">${t("clear")}</button></div><p class="mut" style="font-size:13px">${t("from")} → ${t("to")}</p></div>
+  <div class="card"><h2>${t("staff")}</h2>${us.map(u=>`<div class="item"><span>${E(u.name)} <span class="tag">${E(u.login)} · ${u.role}</span></span>${u.role==="owner"?"":`<button class="btn sm bad" data-du="${u.id}">${t("del")}</button>`}</div>`).join("")}
+   <div class="row" style="margin-top:10px"><input id="sn" placeholder="${t("name")}"><input id="sl" placeholder="${t("user")}"><input id="sc" placeholder="${t("code")}" type="password"><button class="btn" id="sa">${t("add")}</button></div><p class="err" id="se"></p></div>
+  <div class="card"><h2>${t("ical")}</h2><p class="mut" style="font-size:13px">Paste into Booking.com / Agoda / Airbnb → "Import calendar". Secret links, do not share.</p>${ST.rooms.map(r=>`<div class="item"><span>${E(r.name)}</span><input readonly value="${base}/api/ical/${sec}/${r.id}.ics" style="width:60%" onclick="this.select()"></div>`).join("")}</div>`;
+  const put=async(url,b)=>{const r=await api("PUT",url,b);await load();return r};
+  $("#psv").onclick=async()=>{const r=await api("PUT","prop",{name:$("#pn").value,phone:$("#pph").value,email:$("#pe").value,address:$("#pa").value,checkin:$("#pci").value,checkout:$("#pco").value,about:$("#pab").value,slug:$("#psl").value});
+    if(r.error)return $("#pe2").textContent=r.error;ME=await api("GET","me");render()};
+  document.querySelectorAll("[data-t]").forEach(i=>i.onchange=async()=>{const id=i.dataset.t,body={};document.querySelectorAll(`[data-t="${id}"]`).forEach(x=>body[x.dataset.f]=x.type==="checkbox"?x.checked:x.value);await put("types/"+id,body)});
+  document.querySelectorAll("[data-r]").forEach(i=>i.onchange=()=>put("rooms/"+i.dataset.r,{name:i.value}));
+  document.querySelectorAll("[data-addroom]").forEach(b=>b.onclick=async()=>{const n=prompt(t("name"));if(!n)return;await api("POST","rooms",{name:n,type:b.dataset.addroom});await load();setView()});
+  $("#nta").onclick=async()=>{if(!$("#nt").value)return;await api("POST","types",{name:$("#nt").value,price:+$("#ntp").value||0});await load();setView()};
+  $("#rs").onclick=async()=>{const r=await api("PUT","rates",{type:$("#rt").value,from:$("#rf").value,to:addD($("#rto").value||$("#rf").value,1),price:$("#rp").value});alert(r.error?r.error:"OK")};
+  $("#rc").onclick=async()=>{const r=await api("PUT","rates",{type:$("#rt").value,from:$("#rf").value,to:addD($("#rto").value||$("#rf").value,1),price:null});alert(r.error?r.error:"OK")};
+  $("#sa").onclick=async()=>{const r=await api("POST","users",{name:$("#sn").value,login:$("#sl").value,code:$("#sc").value});if(r.error)return $("#se").textContent=r.error==="login_dup"?"Username already used":"Name, username and 6+ character password needed";setView()};
+  document.querySelectorAll("[data-du]").forEach(b=>b.onclick=async()=>{if(confirm("?")){await api("DELETE","users/"+b.dataset.du);setView()}})}
+boot();
+</script></body></html>
