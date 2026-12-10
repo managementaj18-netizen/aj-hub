@@ -170,7 +170,7 @@ function vLogin(){var su=NEEDSETUP||LOGMODE==="signup";
  '<label>'+esc(t(su?"f_phone":"f_phone_or_name"))+'<input id="a_phone" inputmode="'+(su?"tel":"text")+'" autocomplete="'+(su?"tel":"username")+'" autocapitalize="off"></label>'+
  '<label>'+esc(t("f_pass"))+'<input id="a_code" type="password" autocomplete="'+(su?"new-password":"current-password")+'"></label>'+
  (su&&!NEEDSETUP&&PINFO.needCode?'<label>'+esc(t("invite_code"))+'<input id="a_inv" autocomplete="off"></label>':"")+
- '<div id="a_err" style="color:var(--bad);min-height:22px"></div><button class="b full" id="a_go">'+esc(t(NEEDSETUP?"btn_setup":su?"btn_signup":"btn_login"))+"</button>"+
+ '<div id="a_err" style="color:var(--bad);min-height:22px"></div><button class="b full" id="a_go">'+esc(t(NEEDSETUP?"btn_setup":su?(PINFO.noTrial?"btn_create":"btn_signup"):"btn_login"))+"</button>"+
  (NEEDSETUP||(!PINFO.signupOpen&&!su)?"":'<p style="text-align:center;margin-bottom:0"><a href="#" id="a_sw">'+esc(t(su?"have_account":"no_account"))+"</a></p>")+
  (PINFO.contact?'<p class="muted" style="text-align:center;font-size:13px">'+linkify(PINFO.contact)+"</p>":""))+"</div>"}
 function bindLogin(){if(NOBACK)return;var su=NEEDSETUP||LOGMODE==="signup";
