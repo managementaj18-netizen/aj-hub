@@ -165,7 +165,7 @@ var LOGMODE="login";
 function vLogin(){var su=NEEDSETUP||LOGMODE==="signup";
  return'<div class="card"><div style="text-align:center"><img src="logo-for-light.svg" alt="" style="width:64px;height:64px"></div><h2 style="text-align:center">'+esc(t(NEEDSETUP?"setup_title":su?"signup_title":"login_title"))+"</h2>"+
  (NOBACK?'<p class="note">'+esc(t("no_backend"))+"</p>":
- (su&&!NEEDSETUP?'<p class="note">'+esc(t("trial_note",{n:PINFO.trialDays||3}))+"</p>":"")+
+ (su&&!NEEDSETUP&&!PINFO.noTrial?'<p class="note">'+esc(t("trial_note",{n:PINFO.trialDays||3}))+"</p>":"")+
  (su?'<label>'+esc(t("f_name"))+'<input id="a_name" autocomplete="name" autocapitalize="words"></label>':"")+
  '<label>'+esc(t(su?"f_phone":"f_phone_or_name"))+'<input id="a_phone" inputmode="'+(su?"tel":"text")+'" autocomplete="'+(su?"tel":"username")+'" autocapitalize="off"></label>'+
  '<label>'+esc(t("f_pass"))+'<input id="a_code" type="password" autocomplete="'+(su?"new-password":"current-password")+'"></label>'+
