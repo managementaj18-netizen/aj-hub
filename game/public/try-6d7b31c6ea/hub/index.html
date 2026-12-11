@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AJ Hub">
+<meta name="theme-color" content="#1c2b27">
+<title>AJ Hub</title>
+<style>
+:root{--bg:#f3eedd;--card:#fffdf6;--ink:#1f2a26;--mut:#6b6f66;--line:#e2dcc6;--acc:#d49a3c}
+@media (prefers-color-scheme:dark){:root{--bg:#141b19;--card:#1e2724;--ink:#f1ede0;--mut:#9aa39c;--line:#2d3935;--acc:#e0ac52}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Khmer OS","Noto Sans Khmer",sans-serif;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:24px;margin:6px 0 2px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;color:inherit;text-decoration:none;min-height:84px}
+a.card:active{transform:scale(.98)}
+.card b{display:block;font-size:16px}
+.card span{display:block;color:var(--mut);font-size:12px;margin-top:2px;word-break:break-all}
+.card i{font-style:normal;font-size:22px;display:block;margin-bottom:4px}
+.note{margin-top:26px;color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>AJ Hub</h1>
+<p class="sub">កម្មវិធីទាំងអស់របស់មេ នៅកន្លែងតែមួយ (ផ្ទាល់ខ្លួន)</p>
+<div id="root"></div>
+<p class="note">ទំព័រឯកជន៖ កុំចែករំលែកតំណនេះ។ iPhone៖ Share → Add to Home Screen។</p>
+</div>
+<script>
+var G=[
+ ["Notebook · Documents",[["📓","S&A Notebook","https://play.soramma.app/try-6d7b31c6ea/notes/"],["📄","Doc Scan (web)","https://scan.soramma.app"]]],
+ ["Business",[["🧺","Laundry","https://laundry.soramma.app"],["🧺","Laundry Pro","https://laundrypro.soramma.app"],["💰","Finance","https://finance.soramma.app"],["🛒","Shop (POS)","https://shop.soramma.app"],["🏨","Stay (hotel)","https://stay.soramma.app"],["👨‍👩‍👧","Family","https://family.soramma.app"],["🧾","Tax","https://tax.ajkampotboutique.org"]]],
+ ["Games & Learning",[["🍎","Fruit Catch","https://play.soramma.app/fruit/"],["🔤","ABC","https://play.soramma.app/abc/"],["🇬🇧","English","https://english.soramma.app"],["🎮","Blend","https://play.soramma.app/try-6d7b31c6ea/blend/"],["🎮","Kids","https://play.soramma.app/try-6d7b31c6ea/kids/"],["🎮","Merge","https://play.soramma.app/try-6d7b31c6ea/merge/"],["🎮","Sort","https://play.soramma.app/try-6d7b31c6ea/sort/"],["🎮","Trek","https://play.soramma.app/try-6d7b31c6ea/trek/"],["⚙️","Games admin","https://play.soramma.app/admin.html"]]],
+ ["Public",[["🌐","soramma.app (Hub)","https://soramma.app"]]]
+];
+function e(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+document.getElementById("root").innerHTML=G.map(function(g){return "<h2>"+e(g[0])+'</h2><div class="grid">'+g[1].map(function(a){return '<a class="card" href="'+e(a[2])+'"><i>'+a[0]+"</i><b>"+e(a[1])+"</b><span>"+e(a[2].replace("https://","").replace(/\/$/,""))+"</span></a>"}).join("")+"</div>"}).join("");
+</script>
+</body>
+</html>
