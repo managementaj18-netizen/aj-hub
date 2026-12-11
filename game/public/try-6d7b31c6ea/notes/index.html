@@ -324,21 +324,20 @@ function drawCal() {
   for (let d = 1; d <= days; d++) { const k = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), on = evs.filter(e => e.date === k);
     const types = []; on.forEach(e => { if (types.indexOf(e.type) < 0) types.push(e.type); });
     g += '<button class="dy ' + (k === today ? "today " : "") + (k === calSel ? "sel" : "") + '" data-d="' + k + '"><span>' + d + "</span>" + (on.length ? "<i>" + types.map(x => CAL_E[x] || CAL_E.note).join("") + "</i>" : "") + "</button>"; }
-  const sd = parseYmd(calSel), list = evs.filter(e => e.date === calSel);
+  const sd = parseYmd(calSel), list = evs.filter(e => e.date === calSel).sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : (a.time || "99") > (b.time || "99") ? 1 : a.ts - b.ts);
   el.innerHTML = '<div class="wrap"><div class="calh"><button id="cPrev" aria-label="Previous">\u2039</button><b>' + esc(dfmt(calM, { month: "long", year: "numeric" })) + '</b><button id="cNext" aria-label="Next">\u203A</button></div><div class="calg">' + g + "</div>" +
     '<div class="cal-day"><h3>' + esc(dfmt(sd, { weekday: "long", day: "numeric", month: "long" })) + (calSel === today ? " \u00B7 " + esc(t("cal_today")) : "") + "</h3>" +
-    (list.length ? list.map(e => '<div class="cev"><span class="e">' + (CAL_E[e.type] || CAL_E.note) + "</span><p>" + esc(e.text) + '</p><button data-x="' + esc(e.id) + '" aria-label="Delete">\u2715</button></div>').join("") : '<div class="empty">' + esc(t("cal_none")) + "</div>") +
-    '<div class="cform"><div class="ctypes">' + ["note", "rain", "meet"].map(k => '<button class="chip ' + (calType === k ? "on" : "") + '" data-t="' + k + '">' + CAL_E[k] + " " + esc(t("cal_t_" + k)) + "</button>").join("") + '</div><input type="text" id="cTxt" maxlength="200" placeholder="' + esc(t("cal_ph")) + '"><button class="btn" id="cAdd">' + ic("plus", 18) + esc(t("cal_add")) + "</button></div></div></div>";
+    (list.length ? list.map(e => '<div class="cev"><span class="e">' + (CAL_E[e.type] || CAL_E.note) + "</span><p>" + (e.time ? "<b>" + esc(e.time) + "</b> " : "") + esc(e.text) + '</p><button data-x="' + esc(e.id) + '" aria-label="Delete">\u2715</button></div>').join("") : '<div class="empty">' + esc(t("cal_none")) + "</div>") +
+    '<form class="cform" id="cForm" autocomplete="off"><div class="ctypes">' + ["note", "meet"].map(k => '<button type="button" class="chip ' + (calType === k ? "on" : "") + '" data-t="' + k + '">' + CAL_E[k] + " " + esc(t("cal_t_" + k)) + "</button>").join("") + '<input type="time" id="cTm" aria-label="Time" style="margin-left:auto;width:auto;margin-bottom:0;padding:8px 10px;font-size:16px"></div><input type="text" id="cTxt" maxlength="200" placeholder="' + esc(t("cal_ph")) + '"><button type="submit" class="btn" id="cAdd">' + ic("plus", 18) + esc(t("cal_add")) + "</button></form></div></div>";
   const mv = n => { calM = new Date(y, m + n, 1); drawCal(); };
   $("cPrev").onclick = () => mv(-1); $("cNext").onclick = () => mv(1);
   el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { calSel = b.dataset.d; drawCal(); });
   el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { calType = b.dataset.t; el.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
   el.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { if (confirm(t("cal_del"))) { evs = evs.filter(e => e.id !== b.dataset.x); saveEv(); drawCal(); } });
-  const add = () => { const v = $("cTxt").value.trim(); if (!v) { $("cTxt").focus(); return; } evs.push({ id: uid(), date: calSel, type: calType, text: v, ts: Date.now() }); saveEv(); drawCal(); };
-  $("cAdd").onclick = add; $("cTxt").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  $("cForm").onsubmit = ev => { ev.preventDefault(); try { const v = $("cTxt").value.trim(); if (!v) { $("cTxt").focus(); return; } const tm = $("cTm").value || ""; evs.push({ id: uid(), date: calSel, type: calType === "meet" ? "meet" : "note", time: tm, text: v, ts: Date.now() }); saveEv(); drawCal(); } catch (err) { alert("Save failed: " + err); } };
 }
 function upcomingHtml() { const today = ymd(new Date()), up = evs.filter(e => e.date >= today).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts).slice(0, 3); if (!up.length) return "";
-  return '<div class="sec"><h3>' + esc(t("cal_up")) + "</h3></div>" + up.map(e => '<button class="card0 note" data-cd="' + e.date + '"><div class="h"><b>' + (CAL_E[e.type] || CAL_E.note) + " " + esc(t("cal_t_" + (CAL_E[e.type] ? e.type : "note"))) + "</b><span>" + esc(dfmt(parseYmd(e.date), { day: "numeric", month: "short" })) + "</span></div><p>" + esc(e.text) + "</p></button>").join(""); }
+  return '<div class="sec"><h3>' + esc(t("cal_up")) + "</h3></div>" + up.map(e => '<button class="card0 note" data-cd="' + e.date + '"><div class="h"><b>' + (CAL_E[e.type] || CAL_E.note) + " " + esc(t("cal_t_" + (CAL_E[e.type] ? e.type : "note"))) + "</b><span>" + esc(dfmt(parseYmd(e.date), { day: "numeric", month: "short" })) + (e.time ? " " + esc(e.time) : "") + "</span></div><p>" + esc(e.text) + "</p></button>").join(""); }
 
 /* ---------- settings ---------- */
 function drawSet() {
