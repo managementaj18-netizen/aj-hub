@@ -72,7 +72,7 @@ details{margin:6px 0 10px}summary{cursor:pointer;color:var(--ac);font-weight:600
 <main id="app"></main><nav id="nav"></nav>
 <div id="cam" class="hide"></div><div id="flash"></div>
 <dialog id="dlg"><div class="dbody" id="dbody"></div></dialog>
-<input type="file" id="fileIn" accept="image/*" class="hide">
+<input type="file" id="fileIn" accept="image/*,application/pdf,.pdf" class="hide">
 <script src="i18n.js?v=17"></script><script src="lib.js?v=17"></script>
 <script>
 (function(){"use strict";if(window.SA_IAP)document.documentElement.classList.add("sa-app");
@@ -258,12 +258,20 @@ function capture(auto){var v=$("cv");if(!v||!cam.vw)return;if(navigator.vibrate)
  var f=$("flash");f.style.opacity=".85";setTimeout(function(){f.style.opacity="0"},120);
  var c=document.createElement("canvas");c.width=cam.vw;c.height=cam.vh;c.getContext("2d").drawImage(v,0,0);var ty=cam.type,pg=ty;closeCamera();toEdit(c,ty)}
 function loadImgFile(f,cb){var img=new Image(),url=URL.createObjectURL(f);img.onload=function(){var s=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c)};img.onerror=function(){URL.revokeObjectURL(url);cb(null)};img.src=url}
-function pickFile(type,cap){var fi=$("fileIn");fi.value="";fi.multiple=!cap;if(cap)fi.setAttribute("capture","environment");else fi.removeAttribute("capture");fi.onchange=function(){var fs=Array.prototype.slice.call(fi.files||[],0,20);if(!fs.length)return;
- if(fs.length===1){loadImgFile(fs[0],function(c){if(c)toEdit(c,type)});return}
- if(!D)D={id:rid(),type:type,pages:[],fields:{},text:"",created:Date.now()};var n=0,a=$("app");$("nav").innerHTML="";$("hm").style.visibility="hidden";
- var step=function(){if(n>=fs.length){D.cur=D.pages.length-1;if(D.pages.length)showResult();else{D=null;render()}return}
-  a.innerHTML='<div class="card"><p class="muted" style="text-align:center;padding:30px">'+esc(t("batch_proc"))+" "+(n+1)+"/"+fs.length+"…</p></div>";
-  setTimeout(function(){loadImgFile(fs[n],function(c){n++;if(c){try{var q=autoQuad(c,D.type),px=c.getContext("2d").getImageData(0,0,c.width,c.height).data,sz=SC.outSize(q,1800,TYPES[D.type].ratio),raw=SC.warp(px,c.width,c.height,q,sz[0],sz[1]);D.pages.push({raw:raw,w:sz[0],h:sz[1],mode:"color"})}catch(e){}}setTimeout(step,20)})},30)};step()};fi.click()}
+function loadPdfLib(){return window.pdfjsLib?Promise.resolve(window.pdfjsLib):new Promise(function(res,rej){var sc=document.createElement("script");sc.src="vendor/pdf.min.js";sc.onload=function(){try{pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js"}catch(e){}res(window.pdfjsLib)};sc.onerror=function(){rej(new Error("pdf"))};document.head.appendChild(sc)})}
+function pdfToCanvases(f,max){return loadPdfLib().then(function(L){return f.arrayBuffer().then(function(buf){return L.getDocument({data:buf}).promise})}).then(function(doc){var out=[],n=Math.min(doc.numPages,max),k=1;return(function next(){if(k>n)return out;return doc.getPage(k++).then(function(pg){var v1=pg.getViewport({scale:1}),sc=Math.min(3,2400/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:sc}),c=document.createElement("canvas");c.width=Math.round(vp.width);c.height=Math.round(vp.height);return pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise.then(function(){out.push(c);return next()})})})()})}
+function fileToCanvases(f,max){if(f.type==="application/pdf"||/\.pdf$/i.test(f.name||""))return pdfToCanvases(f,max).catch(function(){toast(t("net_err"));return[]});return new Promise(function(res){loadImgFile(f,function(c){res(c?[c]:[])})})}
+function pickFile(type,cap){var fi=$("fileIn");fi.value="";fi.multiple=!cap;if(cap){fi.setAttribute("capture","environment");fi.accept="image/*"}else{fi.removeAttribute("capture");fi.accept="image/*,application/pdf,.pdf"}fi.onchange=function(){var fs=Array.prototype.slice.call(fi.files||[],0,20);if(!fs.length)return;importFiles(fs,type)};fi.click()}
+function importFiles(fs,type){var a=$("app");
+ var one=fs.length===1&&!(fs[0].type==="application/pdf"||/\.pdf$/i.test(fs[0].name||""));
+ if(one){loadImgFile(fs[0],function(c){if(c)toEdit(c,type)});return}
+ if(!D)D={id:rid(),type:type,pages:[],fields:{},text:"",created:Date.now()};$("nav").innerHTML="";$("hm").style.visibility="hidden";
+ a.innerHTML='<div class="card"><p class="muted" style="text-align:center;padding:30px">'+esc(t("batch_proc"))+"…</p></div>";
+ var cvs=[],fi2=0,gather=function(){if(fi2>=fs.length||cvs.length>=20)return go();fileToCanvases(fs[fi2++],20-cvs.length).then(function(l){cvs=cvs.concat(l);gather()})};
+ var n=0,go=function(){if(n>=cvs.length){D.cur=D.pages.length-1;if(D.pages.length)showResult();else{D=null;render()}return}
+  a.innerHTML='<div class="card"><p class="muted" style="text-align:center;padding:30px">'+esc(t("batch_proc"))+" "+(n+1)+"/"+cvs.length+"…</p></div>";
+  setTimeout(function(){var c=cvs[n++];try{var q=autoQuad(c,D.type),px=c.getContext("2d").getImageData(0,0,c.width,c.height).data,sz=SC.outSize(q,1800,TYPES[D.type].ratio),raw=SC.warp(px,c.width,c.height,q,sz[0],sz[1]);D.pages.push({raw:raw,w:sz[0],h:sz[1],mode:"color"})}catch(e){}setTimeout(go,20)},30)};
+ gather()}
 
 /* ---------- edit (corners) ---------- */
 var D=null; /* draft scan: {id,type,pages:[{raw,w,h,mode}],fields,text,created} */
