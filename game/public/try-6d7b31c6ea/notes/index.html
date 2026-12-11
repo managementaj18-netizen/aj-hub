@@ -134,6 +134,15 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;border-radius:99px;padding:10px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:88vw;text-align:center}#toast.on{opacity:.95}
 #busy{position:fixed;inset:0;background:#000a;color:#fff;display:none;align-items:center;justify-content:center;font-weight:700;z-index:40}#busy.on{display:flex}
 .lang-sheet .rowx{padding:12px 0}
+/* calendar */
+.calh{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}.calh b{font-size:19px;text-transform:capitalize}.calh button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;width:44px;height:44px;font-size:22px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.calg .wd{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.calg .dy{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:50px;padding:4px 2px;font-size:16px;display:flex;flex-direction:column;align-items:center;gap:2px}.calg .dy.off{visibility:hidden}
+.calg .dy.today{border-color:var(--gold);border-width:2px}.calg .dy.sel{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}.calg .dy i{font-style:normal;font-size:11px;line-height:1;white-space:nowrap}
+.cal-day{margin-top:16px}.cal-day h3{margin:0 0 8px;font-size:17px}
+.cev{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.cev span.e{font-size:22px;line-height:1.2}.cev p{flex:1;margin:0;white-space:pre-wrap;word-break:break-word}.cev button{border:0;background:none;color:var(--mute);font-size:18px;padding:2px 6px}
+.cform{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px;margin-top:10px}.ctypes{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.cform input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font-size:17px;margin-bottom:8px}.cform .btn{width:100%;justify-content:center}
 </style></head>
 <body>
 <div id="shell">
@@ -150,6 +159,7 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
       <section class="view" id="v-home"></section>
       <section class="view" id="v-lib" hidden></section>
       <section class="view" id="v-notes" hidden></section>
+      <section class="view" id="v-cal" hidden></section>
       <section class="view" id="v-set" hidden></section>
       <section id="rd" hidden>
         <div id="tabs"><button id="tabPdf" class="on"></button><button id="tabNote"></button></div>
@@ -213,6 +223,7 @@ const ic = (n, s = 22) => { const P = {
   books: '<path d="M4 4.5h5.5v15H4z"/><path d="M9.5 4.5H15v15H9.5z"/><path d="m16.5 6.5 4-1 1.5 14-4 1z"/>',
   note: '<path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 5-7 7 7 7"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v7.5h14V12"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   addp: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M12 11v6M9 14h6"/>',
@@ -238,7 +249,7 @@ function applyPrefs() { document.documentElement.dataset.theme = theme; document
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = "#24403a"; }
 
 /* ---------- navigation ---------- */
-const NAV = [["home", "home", "nav_home"], ["lib", "books", "nav_lib"], ["notes", "note", "nav_notes"], ["set", "gear", "nav_set"]];
+const NAV = [["home", "home", "nav_home"], ["lib", "books", "nav_lib"], ["notes", "note", "nav_notes"], ["cal", "cal", "nav_cal"], ["set", "gear", "nav_set"]];
 let view = "home", reading = false;
 function buildNav() {
   $("rail").innerHTML = '<div class="brand">' + ic("logo", 30) + '<div>S&A Notebook<small>' + esc(t("tag")) + '</small></div></div>' +
@@ -249,10 +260,10 @@ function buildNav() {
 }
 async function go2(v) { if (reading) await closeBook(true); view = v; showView(); }
 function showView() {
-  ["home", "lib", "notes", "set"].forEach(k => $("v-" + k).hidden = (k !== view) || reading); $("rd").hidden = !reading;
+  ["home", "lib", "notes", "cal", "set"].forEach(k => $("v-" + k).hidden = (k !== view) || reading); $("rd").hidden = !reading;
   $("shell").classList.toggle("reading", reading); $("back").hidden = !reading; $("export").hidden = !reading; $("brandm").style.display = reading ? "none" : "";
   $("title").textContent = reading ? (cur ? cur.title : "") : (view === "home" ? "S&A Notebook" : t("nav_" + (view === "lib" ? "lib" : view === "set" ? "set" : view)));
-  buildNav(); if (!reading) { ({ home: drawHome, lib: drawLib, notes: drawNotes, set: drawSet })[view](); $("v-" + view).scrollTop = 0; } }
+  buildNav(); if (!reading) { ({ home: drawHome, lib: drawLib, notes: drawNotes, cal: drawCal, set: drawSet })[view](); $("v-" + view).scrollTop = 0; } }
 
 /* ---------- home ---------- */
 function drawHome() {
@@ -263,10 +274,12 @@ function drawHome() {
     h += '<button class="card0 cont" id="hCont"><span class="mini" style="--c1:' + c[0] + ";--c2:" + c[1] + '"></span><span class="meta"><small>' + esc(t("cont")) + "</small><b>" + esc(last.title) + "</b>" +
       (last.numPages ? '<div class="bar"><i style="width:' + pr + '%"></i></div><div class="pg">' + esc(t("page_of", { n: last.last || 1, m: last.numPages })) + "</div>" : '<div class="pg">' + esc(t("no_pdf")) + "</div>") + "</span></button>"; }
   h += '<div class="stats"><div class="card0 stat"><b>' + books.length + "</b><small>" + esc(t("st_books")) + '</small></div><div class="card0 stat"><b>' + nNotes + "</b><small>" + esc(t("st_notes")) + '</small></div><div class="card0 stat"><b>' + nPages + "</b><small>" + esc(t("st_pages")) + "</small></div></div>";
+  h += upcomingHtml();
   if (!books.length) h += '<div class="steps">' + ["how1", "how2", "how3"].map((k, i) => '<div class="card0 step"><i>' + (i + 1) + "</i><span>" + esc(t(k)) + "</span></div>").join("") + "</div>";
   else { h += '<div class="sec"><h3>' + esc(t("recent")) + "</h3></div>";
     h += rec.length ? rec.map((n, i) => noteCard(n, i)).join("") : '<div class="empty">' + esc(t("no_recent")) + "</div>"; }
   el.innerHTML = h + "</div>";
+  el.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { calSel = b.dataset.cd; calM = parseYmd(calSel); calM.setDate(1); go2("cal"); });
   $("hNew").onclick = newBookDialog; $("hQuick").onclick = quickNote; if ($("hCont")) $("hCont").onclick = () => openBook(last.id);
   el.querySelectorAll("[data-ni]").forEach(b => b.onclick = () => { const n = rec[+b.dataset.ni]; openBook(n.b.id, n.page || 1, n.page ? "page" : "all"); });
 }
@@ -296,6 +309,37 @@ function drawNotes() {
   $("nq").oninput = fill; fill();
 }
 
+/* ---------- calendar ---------- */
+const CAL_E = { note: "\u{1F4CC}", rain: "\u2614", meet: "\u{1F91D}" };
+let evs = []; try { evs = JSON.parse(LS.get("fl_cal", "[]")); if (!Array.isArray(evs)) evs = []; } catch (e) { evs = []; }
+const saveEv = () => LS.set("fl_cal", JSON.stringify(evs));
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const dfmt = (d, o) => { try { return d.toLocaleDateString(lang, o); } catch (e) { return d.toLocaleDateString("en", o); } };
+const parseYmd = s => { const p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
+let calM = new Date(); calM.setDate(1); let calSel = ymd(new Date()), calType = "note";
+function drawCal() {
+  const el = $("v-cal"), y = calM.getFullYear(), m = calM.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), today = ymd(new Date());
+  let g = ""; for (let i = 0; i < 7; i++) g += '<div class="wd">' + esc(dfmt(new Date(2023, 0, 1 + i), { weekday: "short" })) + "</div>";
+  for (let i = 0; i < first; i++) g += '<button class="dy off" tabindex="-1" aria-hidden="true"></button>';
+  for (let d = 1; d <= days; d++) { const k = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), on = evs.filter(e => e.date === k);
+    const types = []; on.forEach(e => { if (types.indexOf(e.type) < 0) types.push(e.type); });
+    g += '<button class="dy ' + (k === today ? "today " : "") + (k === calSel ? "sel" : "") + '" data-d="' + k + '"><span>' + d + "</span>" + (on.length ? "<i>" + types.map(x => CAL_E[x] || CAL_E.note).join("") + "</i>" : "") + "</button>"; }
+  const sd = parseYmd(calSel), list = evs.filter(e => e.date === calSel);
+  el.innerHTML = '<div class="wrap"><div class="calh"><button id="cPrev" aria-label="Previous">\u2039</button><b>' + esc(dfmt(calM, { month: "long", year: "numeric" })) + '</b><button id="cNext" aria-label="Next">\u203A</button></div><div class="calg">' + g + "</div>" +
+    '<div class="cal-day"><h3>' + esc(dfmt(sd, { weekday: "long", day: "numeric", month: "long" })) + (calSel === today ? " \u00B7 " + esc(t("cal_today")) : "") + "</h3>" +
+    (list.length ? list.map(e => '<div class="cev"><span class="e">' + (CAL_E[e.type] || CAL_E.note) + "</span><p>" + esc(e.text) + '</p><button data-x="' + esc(e.id) + '" aria-label="Delete">\u2715</button></div>').join("") : '<div class="empty">' + esc(t("cal_none")) + "</div>") +
+    '<div class="cform"><div class="ctypes">' + ["note", "rain", "meet"].map(k => '<button class="chip ' + (calType === k ? "on" : "") + '" data-t="' + k + '">' + CAL_E[k] + " " + esc(t("cal_t_" + k)) + "</button>").join("") + '</div><input type="text" id="cTxt" maxlength="200" placeholder="' + esc(t("cal_ph")) + '"><button class="btn" id="cAdd">' + ic("plus", 18) + esc(t("cal_add")) + "</button></div></div></div>";
+  const mv = n => { calM = new Date(y, m + n, 1); drawCal(); };
+  $("cPrev").onclick = () => mv(-1); $("cNext").onclick = () => mv(1);
+  el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { calSel = b.dataset.d; drawCal(); });
+  el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { calType = b.dataset.t; el.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
+  el.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { if (confirm(t("cal_del"))) { evs = evs.filter(e => e.id !== b.dataset.x); saveEv(); drawCal(); } });
+  const add = () => { const v = $("cTxt").value.trim(); if (!v) { $("cTxt").focus(); return; } evs.push({ id: uid(), date: calSel, type: calType, text: v, ts: Date.now() }); saveEv(); drawCal(); };
+  $("cAdd").onclick = add; $("cTxt").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+}
+function upcomingHtml() { const today = ymd(new Date()), up = evs.filter(e => e.date >= today).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts).slice(0, 3); if (!up.length) return "";
+  return '<div class="sec"><h3>' + esc(t("cal_up")) + "</h3></div>" + up.map(e => '<button class="card0 note" data-cd="' + e.date + '"><div class="h"><b>' + (CAL_E[e.type] || CAL_E.note) + " " + esc(t("cal_t_" + (CAL_E[e.type] ? e.type : "note"))) + "</b><span>" + esc(dfmt(parseYmd(e.date), { day: "numeric", month: "short" })) + "</span></div><p>" + esc(e.text) + "</p></button>").join(""); }
+
 /* ---------- settings ---------- */
 function drawSet() {
   const el = $("v-set"), seg = (id, opts, val) => '<div class="segc" id="' + id + '">' + opts.map(o => '<button data-k="' + o[0] + '" class="' + (val === o[0] ? "on" : "") + '">' + esc(o[1]) + "</button>").join("") + "</div>";
@@ -308,7 +352,7 @@ function drawSet() {
   $("sTheme").onclick = e => { const k = e.target.dataset.k; if (k) { theme = k; LS.set("fl_theme", k); applyPrefs(); drawSet(); } };
   $("sSize").onclick = e => { const k = e.target.dataset.k; if (k) { nsize = k; LS.set("fl_size", k); applyPrefs(); drawSet(); } };
   bindAcc(); if ($("proGo")) { $("proGo").onclick = () => openPro(); $("proRest").onclick = () => $("pRest").onclick(); } $("bkE").onclick = () => { if (!needPro("pro_why_bk")) exportAll(); }; $("bkI").onclick = () => { if (!needPro("pro_why_bk")) $("fImp").click(); };
-  $("bkD").onclick = async () => { if (confirm(t("clear_q"))) { await DB.clear(); await loadBooks(); toast(t("cleared")); drawSet(); } };
+  $("bkD").onclick = async () => { if (confirm(t("clear_q"))) { await DB.clear(); evs = []; saveEv(); await loadBooks(); toast(t("cleared")); drawSet(); } };
 }
 function setLang(l) { if ($("ldlg").open) $("ldlg").close(); lang = l; LS.set("fl_lang", l); try { applyPrefs(); initStatic(); showView(); } catch (e) { console.error(e); } }
 $("langb").onclick = () => { $("lT").textContent = t("set_lang"); $("lClose").textContent = t("cancel");
@@ -318,12 +362,13 @@ $("lClose").onclick = () => $("ldlg").close();
 
 /* backup */
 const b64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(",")[1] || ""); f.readAsDataURL(blob); });
-async function exportAll() { busy(true); try { const out = { app: "soramma-folio", v: 1, books: [] };
+async function exportAll() { busy(true); try { const out = { app: "soramma-folio", v: 1, books: [], cal: evs };
   for (const b of books) { const c = { ...b, pdf: null }; c.pdfB64 = b.pdf ? await b64(b.pdf) : null; out.books.push(c); }
   const blob = new Blob([JSON.stringify(out)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "folio-backup.json"; a.click(); toast(t("bk_done")); } catch (e) { toast(t("bk_bad")); } busy(false); }
 $("fImp").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; busy(true);
   try { const j = JSON.parse(await f.text()); if (j.app !== "soramma-folio" || !Array.isArray(j.books)) throw 0;
     for (const c of j.books) { const b = { ...c }; b.pdf = c.pdfB64 ? new Blob([Uint8Array.from(atob(c.pdfB64), x => x.charCodeAt(0))], { type: "application/pdf" }) : null; delete b.pdfB64; await DB.put(b); }
+    if (Array.isArray(j.cal)) { const have = new Set(evs.map(e => e.id)); j.cal.forEach(e => { if (e && e.id && e.date && e.text && !have.has(e.id)) evs.push(e); }); saveEv(); }
     await loadBooks(); toast(t("bk_done")); if (view === "set") drawSet(); } catch (er) { toast(t("bk_bad")); } busy(false); };
 
 /* ---------- new book ---------- */
@@ -346,6 +391,12 @@ $("dOk").onclick = async () => { const pd = pending; $("dlg").close(); if (books
   const book = { id: uid(), title: $("dName").value.trim() || t("untitled"), created: Date.now(), updated: Date.now(), cover: Math.floor(Math.random() * 6), pdf: null, pdfVer: 0, numPages: 0, pages: {}, pts: {}, all: "", allTs: 0, last: 1 };
   if (pd.pdf || pd.imgs.length) { busy(true); try { const f = pd.pdf || await imagesToPdf(pd.imgs); book.pdf = f; book.pdfVer = Date.now(); book.numPages = await countPages(f); } catch (e) { busy(false); toast(t("bad_pdf")); return; } busy(false); }
   await DB.put(book); await loadBooks(); openBook(book.id); };
+/* files shared INTO the app from other apps (the iPhone shell calls this) */
+window.saReceive = async function (name, mime, b64) {
+  try { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const isPdf = /pdf/i.test(mime || "") || /\.pdf$/i.test(name || ""), f = new File([u8], name || (isPdf ? "file.pdf" : "photo.jpg"), { type: isPdf ? "application/pdf" : (mime || "image/jpeg") });
+    if (reading) await closeBook(true); view = "home"; showView(); if ($("dlg").open) $("dlg").close(); newBookDialog(); srcMode = "new"; await onPicked(isPdf ? "pdf" : "photo", [f]); return "ok"; }
+  catch (e) { toast(t("bad_pdf")); return "err"; } };
 /* photos -> one PDF (each photo = one page) */
 async function photoItems(files) {
   const imgs = [];
