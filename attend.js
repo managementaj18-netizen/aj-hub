@@ -1,4 +1,4 @@
-/* attend.js v7 */
+/* attend.js v8 */
 /* =====================================================================
    🕒 STAFF ATTENDANCE (Check In / Check Out) — A&J Kampot Hub
    - Staff page:  #f/attend  (tablet / phone, PIN once like other forms)
@@ -18,12 +18,14 @@ function shIcon(sh){ const m=toMin(sh&&sh.start); if(m==null) return '🕒'; con
 window.ajShiftIcon=shIcon;
 let CFG=null;
 function cfgNorm(c){ c=c&&typeof c==='object'?c:{}; const sh=Array.isArray(c.shifts)&&c.shifts.length?c.shifts:DEF_SHIFTS;
-  return {shifts:sh.map(x=>({id:String(x.id),name:String(x.name||''),start:String(x.start||''),end:String(x.end||'')})),staff:(Array.isArray(c.staff)?c.staff:[]).filter(x=>x&&x.name).map(x=>({name:String(x.name),shift:String(x.shift||'')})),work:c.work&&typeof c.work==='object'?c.work:{}}; } /* work = daily-work checklist + boss feedback (work.js) travels in the same saved config */
+  return {shifts:sh.map(x=>({id:String(x.id),name:String(x.name||''),start:String(x.start||''),end:String(x.end||'')})),staff:(Array.isArray(c.staff)?c.staff:[]).filter(x=>x&&x.name).map(x=>({name:String(x.name),shift:String(x.shift||''),...(x.start?{start:String(x.start)}:{}),...(x.end?{end:String(x.end)}:{})})),work:c.work&&typeof c.work==='object'?c.work:{}}; } /* work = daily-work checklist + boss feedback (work.js) travels in the same saved config */
 function cfgGet(){ if(!CFG) CFG=cfgNorm(jget(LS_CFG,null)); return CFG; }
 function cfgSet(c){ CFG=cfgNorm(c); jset(LS_CFG,CFG); }
 const shiftById=id=>cfgGet().shifts.find(x=>x.id===id)||null;
-const staffShift=n=>{ const s=cfgGet().staff.find(x=>x.name===n); return s?shiftById(s.shift):null; };
-const shiftLbl=sh=>sh?`${shIcon(sh)} ${sh.name} ${sh.start}–${sh.end}`:'';
+/* a staff member's own start/end (if the boss set one) overrides the shift's hours for that person only */
+const withOwn=(s,sh)=>{ if(!s||!(s.start||s.end)) return sh; const b=sh||{id:'',name:'ម៉ោងផ្ទាល់ខ្លួន',start:'',end:''}; return {...b,start:s.start||b.start,end:s.end||b.end,own:true}; };
+const staffShift=n=>{ const s=cfgGet().staff.find(x=>x.name===n); return s?withOwn(s,shiftById(s.shift)):null; };
+const shiftLbl=sh=>sh?`${shIcon(sh)} ${sh.name} ${sh.start}–${sh.end}${sh.own?' ✎':''}`:'';
 window.ajCfg={get:()=>cfgGet(),set:c=>cfgSet(c),load:k=>cfgLoad(k)};
 async function cfgLoad(key){ try{ const j=await api('attCfg',{key}); if(j&&j.cfg) cfgSet(j.cfg); return true; }catch(e){ return false; } }
 const jget=(k,d)=>{try{const v=JSON.parse(ls.get(k)||'null');return v==null?d:v}catch(e){return d}};
@@ -176,9 +178,11 @@ function drawCfg(){
   const E=EDIT; $('attCfgSum').textContent=`· ${E.staff.length} នាក់ · ${E.shifts.length} វេន`;
   if(!E.staff.length) $('attCfgBox').open=true;
   const opt=cur=>E.shifts.map(sh=>`<option value="${esc(sh.id)}" ${sh.id===cur?'selected':''}>${esc(shIcon(sh)+' '+sh.name+' '+sh.start+'–'+sh.end)}</option>`).join('')+`<option value="" ${!cur?'selected':''}>— គ្មានវេន —</option>`;
-  body.innerHTML=`<p class="muted" style="margin-top:0">① វាយឈ្មោះ → ជ្រើសវេន → ចុច ➕ បន្ថែម (បន្ថែមបុគ្គលិកបានច្រើនមិនកំណត់) ② ចង់បានវេនថ្មី ឬប្ដូរម៉ោង → ចុះទៅ 🕒 វេន &amp; ម៉ោង ខាងក្រោម ③ ចុច <b>💾 រក្សាទុក</b>។ ថេប្លេតទាំងអស់នឹងទាញឈ្មោះ និងវេនដោយខ្លួនឯង។</p>
+  body.innerHTML=`<p class="muted" style="margin-top:0">① វាយឈ្មោះ → ជ្រើសវេន → ចុច ➕ បន្ថែម (បន្ថែមបុគ្គលិកបានច្រើនមិនកំណត់) ② បុគ្គលិកណាធ្វើម៉ោងខុសពីវេន → កែ <b>ម៉ោងចូល / ម៉ោងចេញ</b> ក្នុងជួររបស់គេ (ម៉ោងពណ៌ក្រហម = ម៉ោងផ្ទាល់ខ្លួន · ម៉ោងស្រាល = តាមវេន) ③ ចង់បានវេនថ្មី → ចុះទៅ 🕒 វេន &amp; ម៉ោង ខាងក្រោម ④ ចុច <b>💾 រក្សាទុក</b>។ ថេប្លេតទាំងអស់នឹងទាញឈ្មោះ និងវេនដោយខ្លួនឯង។</p>
     <div class="row" style="flex-wrap:wrap;gap:8px"><input id="attNewN" placeholder="ឈ្មោះបុគ្គលិក (ឧ. ម៉ើត)" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')attCfgAdd()"><select id="attNewS" style="width:auto">${opt(E.shifts[0]&&E.shifts[0].id)}</select><button class="btn" onclick="attCfgAdd()">➕ បន្ថែម</button></div>
-    <div class="tw" style="margin-top:10px"><table><tr><th>#</th><th>ឈ្មោះ</th><th>វេន</th><th></th></tr>${E.staff.length?E.staff.map((x,i)=>`<tr><td>${i+1}</td><td><input value="${esc(x.name)}" onchange="attCfgName(${i},this.value)" style="min-width:120px"></td><td><select onchange="attCfgShift(${i},this.value)" style="width:auto">${opt(x.shift)}</select></td><td><button class="btn alt sm" onclick="attCfgDel(${i})">🗑 លុប</button></td></tr>`).join(''):'<tr><td colspan="4" class="muted">មិនទាន់មានបុគ្គលិក — វាយឈ្មោះខាងលើ</td></tr>'}</table></div>
+    <div class="tw" style="margin-top:10px"><table><tr><th>#</th><th>ឈ្មោះ</th><th>វេន</th><th>ម៉ោងចូល</th><th>ម៉ោងចេញ</th><th></th></tr>${E.staff.length?E.staff.map((x,i)=>`<tr><td>${i+1}</td><td><input value="${esc(x.name)}" onchange="attCfgName(${i},this.value)" style="min-width:120px"></td><td><select onchange="attCfgShift(${i},this.value)" style="width:auto">${opt(x.shift)}</select></td>${(()=>{ const sh=E.shifts.find(y=>y.id===x.shift); const own=!!(x.start||x.end);
+      const cell=k=>`<td><input type="time" value="${esc(x[k]||(sh?sh[k]:''))}" onchange="attCfgOwn(${i},'${k}',this.value)" style="${x[k]?'border-color:var(--bad,#c00);font-weight:700':'opacity:.6'}" title="ទុកដូចវេន ឬដាក់ម៉ោងផ្ទាល់ខ្លួន"></td>`;
+      return cell('start')+cell('end'); })()}<td style="white-space:nowrap">${(x.start||x.end)?`<button class="btn alt sm" onclick="attCfgOwnReset(${i})" title="ប្រើម៉ោងវេនវិញ">↩️ ម៉ោងវេន</button> `:''}<button class="btn alt sm" onclick="attCfgDel(${i})">🗑 លុប</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">មិនទាន់មានបុគ្គលិក — វាយឈ្មោះខាងលើ</td></tr>'}</table></div>
     <h3 style="margin:16px 0 6px">🕒 វេន &amp; ម៉ោង <span class="muted" style="font-weight:400;font-size:13px">· ដាក់ឈ្មោះវេន និងម៉ោងតាមចិត្ត · បន្ថែមវេនបានច្រើនតាមត្រូវការ</span></h3>
     <div class="tw"><table><tr><th></th><th>ឈ្មោះវេន</th><th>ចាប់ផ្ដើម</th><th>បញ្ចប់</th><th>បុគ្គលិក</th><th></th></tr>${E.shifts.map((sh,i)=>`<tr><td style="font-size:20px">${shIcon(sh)}</td><td><input value="${esc(sh.name)}" placeholder="ឧ. វេនយប់ ២" onchange="attCfgSh(${i},'name',this.value)" style="min-width:110px"></td><td><input type="time" value="${esc(sh.start)}" onchange="attCfgSh(${i},'start',this.value)"></td><td><input type="time" value="${esc(sh.end)}" onchange="attCfgSh(${i},'end',this.value)"></td><td class="muted">${E.staff.filter(x=>x.shift===sh.id).length} នាក់</td><td><button class="btn alt sm" onclick="attCfgShDel(${i})">🗑 លុប</button></td></tr>`).join('')}</table></div>
     <div class="row" style="margin-top:8px"><button class="btn alt" onclick="attCfgShAdd()">➕ បន្ថែមវេនថ្មី</button></div>
@@ -189,7 +193,9 @@ window.attCfgAdd=()=>{ const n=($('attNewN').value||'').trim().replace(/\s+/g,' 
   if(EDIT.staff.some(x=>x.name===n)) return alert('មានឈ្មោះនេះរួចហើយ');
   EDIT.staff.push({name:n,shift:$('attNewS').value}); const keep=$('attNewS').value; drawCfg(); $('attNewS').value=keep; dirty(); $('attNewN').focus(); };
 window.attCfgName=(i,v)=>{ v=String(v||'').trim().slice(0,40); if(v) EDIT.staff[i].name=v; drawCfg(); dirty(); };
-window.attCfgShift=(i,v)=>{ EDIT.staff[i].shift=v; dirty(); };
+window.attCfgShift=(i,v)=>{ EDIT.staff[i].shift=v; drawCfg(); dirty(); };
+window.attCfgOwn=(i,k,v)=>{ const x=EDIT.staff[i], sh=EDIT.shifts.find(y=>y.id===x.shift); v=String(v||''); if(!v||(sh&&sh[k]===v)) delete x[k]; else x[k]=v; drawCfg(); dirty(); };
+window.attCfgOwnReset=i=>{ delete EDIT.staff[i].start; delete EDIT.staff[i].end; drawCfg(); dirty(); };
 window.attCfgDel=i=>{ if(!confirm('លុប "'+EDIT.staff[i].name+'" ចេញពីបញ្ជី?\n(កំណត់ត្រាវត្តមានចាស់ៗ នៅដដែល)')) return; EDIT.staff.splice(i,1); drawCfg(); dirty(); };
 window.attCfgSh=(i,k,v)=>{ v=String(v||''); if(k==='name'){ v=v.trim().slice(0,40); if(!v) return drawCfg(); } EDIT.shifts[i][k]=v; drawCfg(); dirty(); };
 window.attCfgShAdd=()=>{ const id='s'+Date.now().toString(36); EDIT.shifts.push({id,name:'វេនថ្មី '+(EDIT.shifts.length+1),start:'08:00',end:'17:00'}); drawCfg(); dirty();
