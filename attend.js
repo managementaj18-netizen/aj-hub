@@ -1,4 +1,4 @@
-/* attend.js v6 */
+/* attend.js v7 */
 /* =====================================================================
    🕒 STAFF ATTENDANCE (Check In / Check Out) — A&J Kampot Hub
    - Staff page:  #f/attend  (tablet / phone, PIN once like other forms)
@@ -13,7 +13,9 @@ const TZ='Asia/Phnom_Penh';
 const LS_NAMES='ajatt_names', LS_LOG='ajatt_log', LS_Q='ajatt_queue', LS_CFG='ajatt_cfg';
 /* staff list + shifts: set by the boss once (🕒 វត្តមាន → 👥 បុគ្គលិក & វេន), saved in the Google backend, every tablet loads it */
 const DEF_SHIFTS=[{id:'m',name:'វេនព្រឹក',start:'07:00',end:'15:00'},{id:'a',name:'វេនល្ងាច',start:'15:00',end:'23:00'},{id:'n',name:'វេនយប់',start:'23:00',end:'07:00'}];
-const SHIFT_ICON={m:'🌅',a:'🌇',n:'🌙'};
+/* icon follows the shift's start time, so any number of shifts the boss adds gets a sensible icon */
+function shIcon(sh){ const m=toMin(sh&&sh.start); if(m==null) return '🕒'; const h=m/60; return h>=4&&h<10?'🌅':h<15?'☀️':h<19?'🌇':'🌙'; }
+window.ajShiftIcon=shIcon;
 let CFG=null;
 function cfgNorm(c){ c=c&&typeof c==='object'?c:{}; const sh=Array.isArray(c.shifts)&&c.shifts.length?c.shifts:DEF_SHIFTS;
   return {shifts:sh.map(x=>({id:String(x.id),name:String(x.name||''),start:String(x.start||''),end:String(x.end||'')})),staff:(Array.isArray(c.staff)?c.staff:[]).filter(x=>x&&x.name).map(x=>({name:String(x.name),shift:String(x.shift||'')})),work:c.work&&typeof c.work==='object'?c.work:{}}; } /* work = daily-work checklist + boss feedback (work.js) travels in the same saved config */
@@ -21,7 +23,7 @@ function cfgGet(){ if(!CFG) CFG=cfgNorm(jget(LS_CFG,null)); return CFG; }
 function cfgSet(c){ CFG=cfgNorm(c); jset(LS_CFG,CFG); }
 const shiftById=id=>cfgGet().shifts.find(x=>x.id===id)||null;
 const staffShift=n=>{ const s=cfgGet().staff.find(x=>x.name===n); return s?shiftById(s.shift):null; };
-const shiftLbl=sh=>sh?`${SHIFT_ICON[sh.id]||'🕒'} ${sh.name} ${sh.start}–${sh.end}`:'';
+const shiftLbl=sh=>sh?`${shIcon(sh)} ${sh.name} ${sh.start}–${sh.end}`:'';
 window.ajCfg={get:()=>cfgGet(),set:c=>cfgSet(c),load:k=>cfgLoad(k)};
 async function cfgLoad(key){ try{ const j=await api('attCfg',{key}); if(j&&j.cfg) cfgSet(j.cfg); return true; }catch(e){ return false; } }
 const jget=(k,d)=>{try{const v=JSON.parse(ls.get(k)||'null');return v==null?d:v}catch(e){return d}};
@@ -173,12 +175,13 @@ function drawCfg(){
   const body=$('attCfgBody'); if(!body) return; if(!EDIT) EDIT=JSON.parse(JSON.stringify(cfgGet()));
   const E=EDIT; $('attCfgSum').textContent=`· ${E.staff.length} នាក់ · ${E.shifts.length} វេន`;
   if(!E.staff.length) $('attCfgBox').open=true;
-  const opt=cur=>E.shifts.map(sh=>`<option value="${esc(sh.id)}" ${sh.id===cur?'selected':''}>${esc((SHIFT_ICON[sh.id]||'')+' '+sh.name+' '+sh.start+'–'+sh.end)}</option>`).join('')+`<option value="" ${!cur?'selected':''}>— គ្មានវេន —</option>`;
-  body.innerHTML=`<p class="muted" style="margin-top:0">① វាយឈ្មោះ → ជ្រើសវេន → ចុច ➕ បន្ថែម ② ធ្វើម្ដងទៀតសម្រាប់បុគ្គលិកម្នាក់ៗ ③ ចុច <b>💾 រក្សាទុក</b>។ ថេប្លេតទាំងអស់នឹងទាញឈ្មោះ និងវេនដោយខ្លួនឯង។</p>
+  const opt=cur=>E.shifts.map(sh=>`<option value="${esc(sh.id)}" ${sh.id===cur?'selected':''}>${esc(shIcon(sh)+' '+sh.name+' '+sh.start+'–'+sh.end)}</option>`).join('')+`<option value="" ${!cur?'selected':''}>— គ្មានវេន —</option>`;
+  body.innerHTML=`<p class="muted" style="margin-top:0">① វាយឈ្មោះ → ជ្រើសវេន → ចុច ➕ បន្ថែម (បន្ថែមបុគ្គលិកបានច្រើនមិនកំណត់) ② ចង់បានវេនថ្មី ឬប្ដូរម៉ោង → ចុះទៅ 🕒 វេន &amp; ម៉ោង ខាងក្រោម ③ ចុច <b>💾 រក្សាទុក</b>។ ថេប្លេតទាំងអស់នឹងទាញឈ្មោះ និងវេនដោយខ្លួនឯង។</p>
     <div class="row" style="flex-wrap:wrap;gap:8px"><input id="attNewN" placeholder="ឈ្មោះបុគ្គលិក (ឧ. ម៉ើត)" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')attCfgAdd()"><select id="attNewS" style="width:auto">${opt(E.shifts[0]&&E.shifts[0].id)}</select><button class="btn" onclick="attCfgAdd()">➕ បន្ថែម</button></div>
     <div class="tw" style="margin-top:10px"><table><tr><th>#</th><th>ឈ្មោះ</th><th>វេន</th><th></th></tr>${E.staff.length?E.staff.map((x,i)=>`<tr><td>${i+1}</td><td><input value="${esc(x.name)}" onchange="attCfgName(${i},this.value)" style="min-width:120px"></td><td><select onchange="attCfgShift(${i},this.value)" style="width:auto">${opt(x.shift)}</select></td><td><button class="btn alt sm" onclick="attCfgDel(${i})">🗑 លុប</button></td></tr>`).join(''):'<tr><td colspan="4" class="muted">មិនទាន់មានបុគ្គលិក — វាយឈ្មោះខាងលើ</td></tr>'}</table></div>
-    <h3 style="margin:16px 0 6px">🕒 ម៉ោងវេន</h3>
-    <div class="tw"><table><tr><th>វេន</th><th>ចាប់ផ្ដើម</th><th>បញ្ចប់</th></tr>${E.shifts.map((sh,i)=>`<tr><td><input value="${esc(sh.name)}" onchange="attCfgSh(${i},'name',this.value)" style="min-width:110px"></td><td><input type="time" value="${esc(sh.start)}" onchange="attCfgSh(${i},'start',this.value)"></td><td><input type="time" value="${esc(sh.end)}" onchange="attCfgSh(${i},'end',this.value)"></td></tr>`).join('')}</table></div>
+    <h3 style="margin:16px 0 6px">🕒 វេន &amp; ម៉ោង <span class="muted" style="font-weight:400;font-size:13px">· ដាក់ឈ្មោះវេន និងម៉ោងតាមចិត្ត · បន្ថែមវេនបានច្រើនតាមត្រូវការ</span></h3>
+    <div class="tw"><table><tr><th></th><th>ឈ្មោះវេន</th><th>ចាប់ផ្ដើម</th><th>បញ្ចប់</th><th>បុគ្គលិក</th><th></th></tr>${E.shifts.map((sh,i)=>`<tr><td style="font-size:20px">${shIcon(sh)}</td><td><input value="${esc(sh.name)}" placeholder="ឧ. វេនយប់ ២" onchange="attCfgSh(${i},'name',this.value)" style="min-width:110px"></td><td><input type="time" value="${esc(sh.start)}" onchange="attCfgSh(${i},'start',this.value)"></td><td><input type="time" value="${esc(sh.end)}" onchange="attCfgSh(${i},'end',this.value)"></td><td class="muted">${E.staff.filter(x=>x.shift===sh.id).length} នាក់</td><td><button class="btn alt sm" onclick="attCfgShDel(${i})">🗑 លុប</button></td></tr>`).join('')}</table></div>
+    <div class="row" style="margin-top:8px"><button class="btn alt" onclick="attCfgShAdd()">➕ បន្ថែមវេនថ្មី</button></div>
     <div class="row" style="margin-top:12px;align-items:center;flex-wrap:wrap"><button class="btn big" id="attCfgSave" onclick="attCfgSave()">💾 រក្សាទុក</button><span id="attCfgMsg" class="muted"></span></div>`;
 }
 const dirty=()=>{ const m=$('attCfgMsg'); if(m){ m.textContent='⚠️ មិនទាន់រក្សាទុក — ចុច 💾 រក្សាទុក'; m.style.color='var(--bad)'; } };
@@ -188,7 +191,12 @@ window.attCfgAdd=()=>{ const n=($('attNewN').value||'').trim().replace(/\s+/g,' 
 window.attCfgName=(i,v)=>{ v=String(v||'').trim().slice(0,40); if(v) EDIT.staff[i].name=v; drawCfg(); dirty(); };
 window.attCfgShift=(i,v)=>{ EDIT.staff[i].shift=v; dirty(); };
 window.attCfgDel=i=>{ if(!confirm('លុប "'+EDIT.staff[i].name+'" ចេញពីបញ្ជី?\n(កំណត់ត្រាវត្តមានចាស់ៗ នៅដដែល)')) return; EDIT.staff.splice(i,1); drawCfg(); dirty(); };
-window.attCfgSh=(i,k,v)=>{ EDIT.shifts[i][k]=String(v||''); drawCfg(); dirty(); };
+window.attCfgSh=(i,k,v)=>{ v=String(v||''); if(k==='name'){ v=v.trim().slice(0,40); if(!v) return drawCfg(); } EDIT.shifts[i][k]=v; drawCfg(); dirty(); };
+window.attCfgShAdd=()=>{ const id='s'+Date.now().toString(36); EDIT.shifts.push({id,name:'វេនថ្មី '+(EDIT.shifts.length+1),start:'08:00',end:'17:00'}); drawCfg(); dirty();
+  const ins=document.querySelectorAll('#attCfgBody input[placeholder="ឧ. វេនយប់ ២"]'); const last=ins[ins.length-1]; if(last){ last.focus(); last.select(); } };
+window.attCfgShDel=i=>{ const sh=EDIT.shifts[i]; if(EDIT.shifts.length<=1) return alert('ត្រូវមានយ៉ាងហោចណាស់ ១ វេន');
+  const used=EDIT.staff.filter(x=>x.shift===sh.id); if(!confirm('លុបវេន "'+sh.name+'"?'+(used.length?'\nបុគ្គលិក '+used.length+' នាក់ក្នុងវេននេះ នឹងទៅជា "គ្មានវេន" (ជ្រើសវេនថ្មីឲ្យគេវិញ)':'')+'\n(កំណត់ត្រាវត្តមានចាស់ៗ នៅដដែល)')) return;
+  used.forEach(x=>x.shift=''); EDIT.shifts.splice(i,1); drawCfg(); dirty(); };
 window.attCfgSave=async()=>{ const b=$('attCfgSave'); b.disabled=true; b.textContent='⏳ កំពុងរក្សាទុក…';
   try{ EDIT.work=cfgGet().work; await api('setAttCfg',{key:bossKey(),cfg:EDIT}); cfgSet(EDIT); EDIT=null; drawCfg(); attBoss(); const m=$('attCfgMsg'); m.textContent='✅ រក្សាទុករួច — ថេប្លេតនឹងឃើញឈ្មោះថ្មីពេលបើកទំព័រ 🕒'; m.style.color='var(--ok)'; }
   catch(e){ alert(/Unknown action/.test(e.message)?'ម៉ាស៊ីនមេ (Apps Script) មិនទាន់ Deploy កំណែថ្មី':'រក្សាទុកមិនបាន៖ '+e.message); }

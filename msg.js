@@ -48,7 +48,7 @@ function W(){ const c=AC().get(); if(!c.work||typeof c.work!=='object') c.work={
 const msgs=()=>W().msg.filter(x=>x&&x.id&&x.at);
 const shifts=()=>AC().get().shifts;
 /* staff open the inbox by SHIFT or DEPARTMENT (names change, roles don't) */
-const groups=()=>[...shifts().map(x=>({k:'s|'+x.id,t:{k:'s',v:x.id},ic:{m:'🌅',a:'🌇',n:'🌙'}[x.id]||'🕒',n:x.name,sub:x.start+'–'+x.end})),
+const groups=()=>[...shifts().map(x=>({k:'s|'+x.id,t:{k:'s',v:x.id},ic:(window.ajShiftIcon?window.ajShiftIcon(x):({m:'🌅',a:'🌇',n:'🌙'}[x.id]||'🕒')),n:x.name,sub:x.start+'–'+x.end})),
   ...DEPTS.map(d=>({k:'d|'+d,t:{k:'d',v:d},ic:'👥',n:lbl(d),sub:d.split(' / ')[1]||''}))];
 const grpByKey=k=>groups().find(g=>g.k===k)||null;
 const toLbl=t=>{ if(!t||t.k==='all') return '📢 សារទូទៅរបស់ក្រុមហ៊ុន';
