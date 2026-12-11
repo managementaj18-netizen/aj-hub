@@ -4,6 +4,7 @@ const fs=require('fs'),path=require('path');
 const pub=path.join(__dirname,'..','..','public'),out=path.join(__dirname,'..','www');
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 ['lib.js','i18n.js','icon-192.png','icon-512.png','apple-touch-icon.png','logo-for-light.svg','logo-for-dark.svg'].forEach(f=>{if(fs.existsSync(path.join(pub,f)))fs.copyFileSync(path.join(pub,f),path.join(out,f))});
+fs.cpSync(path.join(pub,'vendor'),path.join(out,'vendor'),{recursive:true});
 let html=fs.readFileSync(path.join(pub,'index.html'),'utf8');
 // no Google Fonts inside the app (it would send the user's address to Google); iPhone has its own Khmer and English fonts
 html=html.replace(/<link[^>]*fonts\.googleapis\.com[^>]*>\n?/g,'');
