@@ -1,0 +1,1 @@
+{"name":"sav-fishing-api","private":true,"scripts":{"dev":"wrangler pages dev public --d1 DB=savfishing --port 8799"},"devDependencies":{"wrangler":"^4.0.0"}}
