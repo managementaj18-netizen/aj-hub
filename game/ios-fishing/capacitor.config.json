@@ -1,0 +1,7 @@
+{
+  "appId": "com.soramma.savfishing",
+  "appName": "SAV Fishing",
+  "webDir": "www",
+  "backgroundColor": "#0b2a3d",
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false }
+}

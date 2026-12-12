@@ -1,0 +1,20 @@
+{
+  "name": "sav-fishing-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SAV Fishing iPhone app (Capacitor). Offline: measure a fish from a photo, check size rules, keep a catch log.",
+  "scripts": {
+    "web": "node scripts/make-www.js",
+    "sync": "npm run web && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@revenuecat/purchases-capacitor": "^14.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
