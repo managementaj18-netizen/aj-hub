@@ -6,42 +6,97 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SA Hub">
-<meta name="theme-color" content="#1c2b27">
+<meta name="theme-color" content="#1f2a44">
 <title>SA Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3eedd;--card:#fffdf6;--ink:#1f2a26;--mut:#6b6f66;--line:#e2dcc6;--acc:#d49a3c}
-@media (prefers-color-scheme:dark){:root{--bg:#141b19;--card:#1e2724;--ink:#f1ede0;--mut:#9aa39c;--line:#2d3935;--acc:#e0ac52}}
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d2433;--mut:#6a7185;--line:#e3dfd4;--navy:#1f2a44;--gold:#f1d58a;--red:#d8453b}
+@media (prefers-color-scheme:dark){:root{--bg:#121722;--card:#1b2232;--ink:#eef0f6;--mut:#9aa3b8;--line:#2b3348}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Khmer OS","Noto Sans Khmer",sans-serif;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
-.wrap{max-width:760px;margin:0 auto}
-h1{font-size:24px;margin:6px 0 2px}
-.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
-h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;color:inherit;text-decoration:none;min-height:84px}
-a.card:active{transform:scale(.98)}
-.card b{display:block;font-size:16px}
-.card span{display:block;color:var(--mut);font-size:12px;margin-top:2px;word-break:break-all}
-.card i{font-style:normal;font-size:22px;display:block;margin-bottom:4px}
-.note{margin-top:26px;color:var(--mut);font-size:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Kantumruy Pro",-apple-system,system-ui,sans-serif;padding-bottom:50px}
+header{background:var(--navy);color:#fff;border-bottom:3px solid var(--gold);padding:calc(14px + env(safe-area-inset-top)) 18px 16px}
+.top{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.top b{font-size:20px;line-height:1.1}.top small{display:block;opacity:.7;font-weight:400;font-size:12px;letter-spacing:.05em}
+.tot{margin-left:auto;background:#ffffff1f;border-radius:99px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.tot.has{background:var(--red)}
+main{max-width:960px;margin:0 auto;padding:18px 16px}
+.search{width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:6px}
+h2{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:24px 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.app{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;color:inherit;text-decoration:none;transition:transform .12s,box-shadow .12s}
+.app:hover{transform:translateY(-2px);box-shadow:0 8px 20px #1f2a4422}
+.app:active{transform:scale(.98)}
+.ic{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.app b{font-size:16px}.app span.h{color:var(--mut);font-size:12px;word-break:break-all}
+.badge{position:absolute;top:10px;right:10px;background:var(--red);color:#fff;border-radius:99px;min-width:24px;height:24px;padding:0 7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.msgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:center;gap:12px}
+.m .ic{width:40px;height:40px;font-size:20px}
+.m div.t{flex:1;min-width:0}.m b{display:block}.m small{color:var(--mut);font-size:12px}
+.m .n{background:var(--red);color:#fff;border-radius:99px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;padding:0 8px}
+.m .n.z{background:#2ea36a}
+.m a,.m button{border:0;border-radius:10px;padding:8px 12px;background:var(--navy);color:#fff;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+.m button.g{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.fb{background:#0a7cff!important}
+dialog{border:0;border-radius:18px;padding:20px;max-width:340px;width:92%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:6px 0}
+dialog .row{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.note{color:var(--mut);font-size:12px;margin-top:30px}
 </style>
 </head>
 <body>
-<div class="wrap">
-<h1>SA Hub</h1>
-<p class="sub">កម្មវិធីទាំងអស់របស់មេ នៅកន្លែងតែមួយ (ផ្ទាល់ខ្លួន)</p>
+<header><div class="top"><div class="logo">S&amp;A</div><div><b>SA Hub<small>OWNER</small></b></div><div class="tot" id="tot">0</div></div></header>
+<main>
+<input class="search" id="q" placeholder="🔍 ស្វែងរកកម្មវិធី…" autocomplete="off">
+<h2>💬 សារភ្ញៀវ</h2>
+<div class="msgs" id="msgs"></div>
 <div id="root"></div>
-<p class="note">ទំព័រឯកជន៖ កុំចែករំលែកតំណនេះ។ iPhone៖ Share → Add to Home Screen។</p>
-</div>
+<p class="note">ទំព័រឯកជន៖ កុំចែករំលែកតំណនេះ។ iPhone៖ Share → Add to Home Screen។ សារ Messenger មិនអាចរាប់ក្នុងទំព័រនេះបានទេ ចុចប៊ូតុង Messenger ដើម្បីបើក Inbox។</p>
+</main>
+<dialog id="dlg"><form method="dialog" id="df"><b id="dt"></b><input id="dp" placeholder="លេខទូរស័ព្ទ / ឈ្មោះ Admin" autocomplete="username"><input id="dw" type="password" placeholder="ពាក្យសម្ងាត់" autocomplete="current-password"><div class="err" id="de"></div><div class="row"><button type="button" class="g" id="dx" style="border:1px solid var(--line);background:none;color:var(--mut);padding:8px 14px;border-radius:10px;font:inherit">បោះបង់</button><button id="dok" style="border:0;background:var(--navy);color:#fff;padding:8px 16px;border-radius:10px;font:inherit">ភ្ជាប់</button></div></form></dialog>
 <script>
+// api:true = app has the shared owner support inbox (/api/sync -> sup)
 var G=[
- ["Notebook · Documents",[["📓","S&A Notebook","https://play.soramma.app/try-6d7b31c6ea/notes/"],["📄","Doc Scan (web)","https://scan.soramma.app"]]],
- ["Business",[["🧺","Laundry","https://laundry.soramma.app"],["🧺","Laundry Pro","https://laundrypro.soramma.app"],["💰","Finance","https://finance.soramma.app"],["🛒","Shop (POS)","https://shop.soramma.app"],["🏨","Stay (hotel)","https://stay.soramma.app"],["👨‍👩‍👧","Family","https://family.soramma.app"],["🧾","Tax","https://tax.ajkampotboutique.org"]]],
- ["Games & Learning",[["🍎","Fruit Catch","https://play.soramma.app/fruit/"],["🔤","ABC","https://play.soramma.app/abc/"],["🇬🇧","English","https://english.soramma.app"],["🎮","Blend","https://play.soramma.app/try-6d7b31c6ea/blend/"],["🎮","Kids","https://play.soramma.app/try-6d7b31c6ea/kids/"],["🎮","Merge","https://play.soramma.app/try-6d7b31c6ea/merge/"],["🎮","Sort","https://play.soramma.app/try-6d7b31c6ea/sort/"],["🎮","Trek","https://play.soramma.app/try-6d7b31c6ea/trek/"],["⚙️","Games admin","https://play.soramma.app/admin.html"]]],
- ["Public",[["🌐","soramma.app (Hub)","https://soramma.app"]]]
+ ["Notebook · Documents",[["📓","S&A Notebook","https://play.soramma.app/try-6d7b31c6ea/notes/","#e8dcc0"],["📄","Doc Scan","https://scan.soramma.app","#dbe7ff",1]]],
+ ["Business",[["🧺","Laundry","https://laundry.soramma.app","#d9f0f5"],["🧺","Laundry Pro","https://laundrypro.soramma.app","#d9f0f5"],["💰","Finance","https://finance.soramma.app","#e1f3dc",1],["🛒","Shop (POS)","https://shop.soramma.app","#ffe9d1",1],["🏨","Stay (hotel)","https://stay.soramma.app","#f1e1ff"],["👪","Family","https://family.soramma.app","#ffe1ea"],["🧾","Tax","https://tax.ajkampotboutique.org","#eceff3"]]],
+ ["Games & Learning",[["🍎","Fruit Catch","https://play.soramma.app/fruit/","#ffe0dc"],["🔤","ABC","https://play.soramma.app/abc/","#dbe7ff"],["🇬🇧","English","https://english.soramma.app","#e1ecff"],["🎮","Blend","https://play.soramma.app/try-6d7b31c6ea/blend/","#ece1ff"],["🎮","Kids","https://play.soramma.app/try-6d7b31c6ea/kids/","#ece1ff"],["🎮","Merge","https://play.soramma.app/try-6d7b31c6ea/merge/","#ece1ff"],["🎮","Sort","https://play.soramma.app/try-6d7b31c6ea/sort/","#ece1ff"],["🎮","Trek","https://play.soramma.app/try-6d7b31c6ea/trek/","#ece1ff"],["🛠️","Games admin","https://play.soramma.app/admin/","#eceff3"]]],
+ ["Public",[["🌐","soramma.app","https://soramma.app","#eceff3"],["💬","Support page","https://soramma.app/support","#dbeeff"]]]
 ];
+var MS=[["📄","Doc Scan","https://scan.soramma.app"],["💰","Finance","https://finance.soramma.app"],["🛒","Shop","https://shop.soramma.app"]];
 function e(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-document.getElementById("root").innerHTML=G.map(function(g){return "<h2>"+e(g[0])+'</h2><div class="grid">'+g[1].map(function(a){return '<a class="card" href="'+e(a[2])+'"><i>'+a[0]+"</i><b>"+e(a[1])+"</b><span>"+e(a[2].replace("https://","").replace(/\/$/,""))+"</span></a>"}).join("")+"</div>"}).join("");
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(x){return null}}
+var cnt={};
+function tk(u){return "sa_hub_t_"+u}
+function draw(){
+ var q=document.getElementById("q").value.trim().toLowerCase();
+ document.getElementById("root").innerHTML=G.map(function(g){
+  var items=g[1].filter(function(a){return !q||(a[1]+" "+a[2]).toLowerCase().indexOf(q)>-1});if(!items.length)return"";
+  return "<h2>"+e(g[0])+'</h2><div class="grid">'+items.map(function(a){var n=a[4]&&cnt[a[2]]>0?'<div class="badge">'+cnt[a[2]]+"</div>":"";
+   return '<a class="app" href="'+e(a[2])+'"><div class="ic" style="background:'+a[3]+'">'+a[0]+"</div><b>"+e(a[1])+'</b><span class="h">'+e(a[2].replace("https://","").replace(/\/$/,""))+"</span>"+n+"</a>"}).join("")+"</div>"}).join("");
+ var tot=0;
+ document.getElementById("msgs").innerHTML=MS.map(function(m){var c=cnt[m[2]],has=ls(tk(m[2]));tot+=c>0?c:0;
+  var right=!has?'<button data-c="'+e(m[2])+'">ភ្ជាប់</button>':(c==null?'<small>…</small>':'<div class="n'+(c?"":" z")+'">'+c+"</div>");
+  return '<div class="m"><div class="ic" style="background:#eef1f7">'+m[0]+'</div><div class="t"><b>'+m[1]+"</b><small>"+(has?(c>0?"មានសារថ្មី":"គ្មានសារថ្មី"):"មិនទាន់ភ្ជាប់")+'</small></div>'+right+(has?'<a href="'+e(m[2])+'">បើក</a>':"")+"</div>"}).join("")+
+  '<div class="m"><div class="ic" style="background:#dbeeff">💬</div><div class="t"><b>Messenger</b><small>Facebook Page Inbox</small></div><a class="fb" href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener">បើក</a></div>';
+ var t=document.getElementById("tot");t.textContent=tot>0?"💬 "+tot+" សារថ្មី":"✓ គ្មានសារថ្មី";t.className="tot"+(tot>0?" has":"");document.title=(tot>0?"("+tot+") ":"")+"SA Hub";
+}
+function poll(){MS.forEach(function(m){var t=ls(tk(m[2]));if(!t)return;
+ fetch(m[2]+"/api/sync",{headers:{authorization:"Bearer "+t}}).then(function(r){if(r.status===401){ls(tk(m[2]),null);cnt[m[2]]=null;draw();return null}return r.json()}).then(function(j){if(!j)return;
+  if(j.user&&j.user.role&&j.user.role!=="owner"){ls(tk(m[2]),null);cnt[m[2]]=null}else cnt[m[2]]=j.sup|0;draw()}).catch(function(){})})}
+var cur=null,dlg=document.getElementById("dlg");
+document.getElementById("msgs").onclick=function(ev){var b=ev.target.closest("button[data-c]");if(!b)return;cur=b.dataset.c;document.getElementById("dt").textContent="ភ្ជាប់ "+cur.replace("https://","");document.getElementById("de").textContent="";document.getElementById("dw").value="";dlg.showModal()};
+document.getElementById("dx").onclick=function(){dlg.close()};
+document.getElementById("df").onsubmit=function(ev){ev.preventDefault();var u=document.getElementById("dp").value.trim(),p=document.getElementById("dw").value;if(!u||!p)return;
+ fetch(cur+"/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({phone:u,code:p})}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){
+  if(!x.ok||!x.j.token){document.getElementById("de").textContent="ចូលមិនបាន";return}
+  if(x.j.user&&x.j.user.role&&x.j.user.role!=="owner"){document.getElementById("de").textContent="ត្រូវប្រើគណនី Admin (ម្ចាស់)";return}
+  ls(tk(cur),x.j.token);document.getElementById("dw").value="";dlg.close();poll();draw()}).catch(function(){document.getElementById("de").textContent="បណ្ដាញមានបញ្ហា"})};
+document.getElementById("q").oninput=draw;
+document.addEventListener("visibilitychange",function(){if(!document.hidden)poll()});
+draw();poll();setInterval(poll,60000);
 </script>
 </body>
 </html>
