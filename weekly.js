@@ -17,7 +17,7 @@ const PART={req:10,checkin:5,guest:8};
 const CATS=[
   {k:'req',n:'① សំណើបុគ្គលិក',en:'Staff Requests',types:['leave']},
   {k:'checkin',n:'② ហ្វម Check-in',en:'Check-in Forms',types:['checkin']},
-  {k:'guest',n:'③ ហ្វមភ្ញៀវផ្សេងៗ',en:'Booking · Cancellation · Other guest forms',types:['booking','cancel','luggage','arrival','companion','guarantee','decl']}];
+  {k:'guest',n:'③ ហ្វមភ្ញៀវផ្សេងៗ',en:'Booking · Cancellation · Other guest forms',types:['booking','cancel','luggage','service','arrival','companion','guarantee','decl']}];
 const jget=(k,d)=>{try{const v=JSON.parse(ls.get(k)||'null');return v==null?d:v}catch(e){return d}};
 const jset=(k,v)=>{try{ls.set(k,JSON.stringify(v))}catch(e){}};
 const dm=s=>String(s||'').slice(8,10)+'-'+String(s||'').slice(5,7);
