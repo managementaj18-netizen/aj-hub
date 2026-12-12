@@ -1,7 +1,8 @@
-// Bundles the RevenueCat bridge (src/iap.js) into www/iap.js. The app itself is www/index.html.
+// Bundles the RevenueCat bridge (src/iap.js) and the map (src/map.js) into www/. The app itself is www/index.html.
 const path=require('path'),fs=require('fs');
-const out=path.join(__dirname,'..','www');
-require('esbuild').buildSync({entryPoints:[path.join(__dirname,'..','src','iap.js')],bundle:true,format:'iife',minify:true,outfile:path.join(out,'iap.js')});
-const k=JSON.parse(fs.readFileSync(path.join(__dirname,'..','iap-config.json'),'utf8')).revenueCatPublicKey;
+const root=path.join(__dirname,'..'),out=path.join(root,'www'),esb=require('esbuild');
+['iap','map'].forEach(n=>esb.buildSync({entryPoints:[path.join(root,'src',n+'.js')],bundle:true,format:'iife',minify:true,outfile:path.join(out,n+'.js')}));
+fs.copyFileSync(path.join(root,'node_modules','leaflet','dist','leaflet.css'),path.join(out,'leaflet.css'));
+const k=JSON.parse(fs.readFileSync(path.join(root,'iap-config.json'),'utf8')).revenueCatPublicKey;
 if(/PASTE/.test(k))console.warn('WARNING: iap-config.json still has the placeholder key; the subscription screen will say "not ready".');
-console.log('www/iap.js ready');
+console.log('www ready: iap.js, map.js, leaflet.css');

@@ -20,3 +20,9 @@ Subscription: SAV Fishing Pro, US$2.99 per month, auto-renews until cancelled in
 Rules are indicative only; always check the official source and local rules (bag limits, seasons, protected areas).
 
 App Review notes: No account or login needed. To test: Measure → choose any photo with a bank card next to a fish → tap the two ends of the card, then the nose and tail of the fish. Camera/photos permission is only used to take or pick the photo; nothing is uploaded.
+
+## Community update (v1.0 includes it)
+- App Privacy (update): Contact Info → none; **User Content → Photos, Other User Content** (posts); **Location → Coarse Location** (only if user shares a spot); **Identifiers → User ID** (username, RevenueCat ID); **Purchases**. All: App Functionality, linked to user, no tracking.
+- Age rating: user-generated content = Yes → answer the questionnaire accordingly (likely 12+/17+; follow what App Store Connect calculates).
+- App Review notes must include a **demo account** (create one in the app: Community → Create account) and say: reports/block/delete are in each post's "⋯" menu; account deletion is in More → Account; Terms: https://fishing.soramma.app/terms/; reports are reviewed within 24 hours at https://fishing.soramma.app/admin/.
+- **Do not submit before the Cloudflare service (../../fishing/README.md) is live**, or reviewers see network errors.

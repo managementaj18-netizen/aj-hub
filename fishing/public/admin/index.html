@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SAV Fishing · Moderation</title>
+<style>body{font:16px/1.4 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:16px;background:#0b2a3d;color:#eaf6fb}input,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #1f5b78;background:#14465f;color:#eaf6fb}button{cursor:pointer}.c{background:#14465f;border:1px solid #1f5b78;border-radius:14px;padding:12px;margin:12px 0}img{max-width:100%;border-radius:10px;margin:8px 0}.r{color:#ff9b9b}</style></head><body>
+<h2>Moderation</h2><p>Admin key: <input id="k" type="password" placeholder="ADMIN_KEY"> <button onclick="load()">Load reports</button></p><div id="o"></div>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function api(p,b){const r=await fetch('/api/admin/'+p,{method:b?'POST':'GET',headers:{'x-admin-key':document.getElementById('k').value,'content-type':'application/json'},body:b?JSON.stringify(b):undefined});return r}
+async function load(){const r=await api('reports');if(!r.ok){o.textContent='Wrong key';return}const d=await r.json();o.innerHTML=d.posts.length?d.posts.map(p=>'<div class="c"><b>'+esc(p.uname)+'</b>'+(p.banned?' <span class="r">(banned)</span>':'')+' · '+esc(p.species)+' '+(p.len||'')+'cm · reports: '+p.n+(p.hidden?' <span class="r">(hidden)</span>':'')+'<br>'+esc(p.caption)+'<div class="r">'+esc(p.reasons)+'</div><button onclick="hide(\''+p.id+'\','+(p.hidden?0:1)+')">'+(p.hidden?'Show':'Hide')+' post</button> <button onclick="ban(\''+p.user_id+'\','+(p.banned?0:1)+')">'+(p.banned?'Unban':'Ban')+' user</button></div>').join(''):'<p>No reports.</p>'}
+async function hide(id,h){await api('hide',{post_id:id,hide:!!h});load()}
+async function ban(id,b){await api('ban',{user_id:id,ban:!!b});load()}
+const o=document.getElementById('o');
+</script></body></html>
