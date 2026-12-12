@@ -1,0 +1,11 @@
+{
+  "appId": "com.soramma.laundry",
+  "appName": "Soramma Laundry",
+  "webDir": "www",
+  "backgroundColor": "#3d4752",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

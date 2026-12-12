@@ -112,8 +112,8 @@ function sharePlain(txt){if(navigator.share){navigator.share({text:txt}).catch(f
 
 function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function idx(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return i;return -1}
-function api(method,path,body){var h={"content-type":"application/json"};if(TOK)h.authorization="Bearer "+TOK;
- return fetch("/api/"+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(tx){var j;try{j=JSON.parse(tx)}catch(e){throw{code:"nojson",status:r.status}}if(!r.ok){if(r.status===402&&ME){ME.expired=true;save("ajl_c_cache",{me:ME,users:U});setTimeout(render,0)}throw{code:j.error||"err",status:r.status,j:j}}return j})})}
+function api(method,path,body){var h={"content-type":"application/json"};if(window.SORAMMA_API)h["x-app"]="ios";if(TOK)h.authorization="Bearer "+TOK;
+ return fetch((window.SORAMMA_API||"")+"/api/"+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(tx){var j;try{j=JSON.parse(tx)}catch(e){throw{code:"nojson",status:r.status}}if(!r.ok){if(r.status===402&&ME){ME.expired=true;save("ajl_c_cache",{me:ME,users:U});setTimeout(render,0)}throw{code:j.error||"err",status:r.status,j:j}}return j})})}
 function ago(ts){if(!ts)return"";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return t("just_now");if(m<60)return t("min_ago",{n:m});var h=Math.floor(m/60);if(h<48)return t("h_ago",{n:h});return fd(new Date(ts).toISOString())}
 function sessionEnd(){TOK="";save(K_TOK,"");toast(t("sess_expired"));setTimeout(function(){location.reload()},900)}
 function saveOut(){save(K_OUT,OUT)}
@@ -198,10 +198,11 @@ function openUser(id){var u=id?U[idx(U,id)]:{id:"",name:"",active:true};if(!u)re
   if((!id||code)&&code.length<4){toast(t("staff_code_short"));return}
   api("POST","users",{id:id||undefined,name:name,code:code||undefined,active:id?$("uu_act").checked:true}).then(function(r){$("dlg").close();if(!id&&r&&r.login)alert(t("staff_login_is",{l:r.login}));return sync()}).then(function(){render()}).catch(function(e){if(e&&e.code==="auth")sessionEnd();else if(e&&e.code==="duplicate")toast(t("staff_dup"));else toast(t("net_err"))})}}
 var dutyOn=false,dutyWatch=null,dutyLast=0,wakeLock=null;
+var dutyWarn=0;
 function dutyStart(){if(!navigator.geolocation){toast(t("loc_denied"));return}
  if(!load("ajl_consent",false)){if(!confirm(t("duty_consent")))return;save("ajl_consent",true)}
  dutyOn=true;dutyLast=0;
- dutyWatch=navigator.geolocation.watchPosition(function(p){var n=Date.now();if(n-dutyLast<20000)return;dutyLast=n;myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};api("POST","loc",{lat:myPos.lat,lng:myPos.lng,acc:myPos.acc,duty:true}).catch(function(e){if(e&&e.code==="auth")sessionEnd()})},function(){dutyStop(true);toast(t("loc_denied"));render()},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+ dutyWatch=navigator.geolocation.watchPosition(function(p){var n=Date.now();if(n-dutyLast<20000)return;dutyLast=n;myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};api("POST","loc",{lat:myPos.lat,lng:myPos.lng,acc:myPos.acc,duty:true}).catch(function(e){if(e&&e.code==="auth")sessionEnd()})},function(e){if(e&&e.code===1){dutyStop(true);toast(t("loc_denied"));render()}else if(Date.now()-dutyWarn>60000){dutyWarn=Date.now();toast(t("loc_fail"))}},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){})}catch(e){}
  render()}
 function dutyStop(quiet){if(dutyWatch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(dutyWatch);dutyWatch=null;dutyOn=false;try{if(wakeLock)wakeLock.release()}catch(e){}wakeLock=null;api("POST","loc",{duty:false}).catch(function(){});if(!quiet)render()}
@@ -243,7 +244,7 @@ function drawer(){var d=$("drawer");
  d.innerHTML='<div class="dh"><img src="logo-for-dark.svg" alt=""><b>'+esc(S.name)+'<small style="display:block;font-weight:400;opacity:.75;font-size:12px">by Soramma</small></b><button class="ic" id="dx" aria-label="'+esc(t("close"))+'" style="border:0;background:none;color:#fff;font-size:22px;cursor:pointer">'+ic("x")+'</button></div>'+
  MENU.filter(function(m){return isOwner()||!OWN[m[0]]}).map(function(m){return'<button class="mi'+(tab===m[0]?" on":"")+'" data-t="'+m[0]+'"><span>'+ic(m[1],20)+"</span>"+esc(t(m[2]))+"</button>"}).join("")+
  (ME&&ME.admin?'<button class="mi" data-t="__admin"><span>'+ic("users",20)+'</span>'+esc(t("adm"))+'</button>':"")+'<hr><button class="mi" data-t="__lang"><span>'+ic("globe",20)+'</span>'+esc(t("language"))+" · "+esc((LANGS.filter(function(l){return l[0]===LANG})[0]||["","English"])[1])+"</button>"+
- (CLOUD&&ME?'<div class="dl" style="padding-top:12px"><b>'+esc(t("signed_as",{n:ME.name}))+'</b></div><button class="mi" data-t="__logout"><span>'+ic("lock",20)+'</span>'+esc(t("logout"))+'</button>':"")+(!CLOUD&&S.pin?'<button class="mi" data-t="__mode"><span>'+ic(isOwner()?"lock":"key",20)+"</span>"+esc(isOwner()?t("m_staff_mode"):t("m_owner_mode"))+"</button>":"")+
+ (CLOUD&&ME?'<div class="dl" style="padding-top:12px"><b>'+esc(t("signed_as",{n:ME.name}))+'</b></div><button class="mi" data-t="__logout"><span>'+ic("lock",20)+'</span>'+esc(t("logout"))+'</button>'+(window.SA_IOS&&ME.role==="owner"&&!ME.admin?'<button class="mi" data-t="__delacct"><span>'+ic("trash",20)+'</span>'+esc(t("del_acct"))+'</button>':""):"")+(!CLOUD&&S.pin?'<button class="mi" data-t="__mode"><span>'+ic(isOwner()?"lock":"key",20)+"</span>"+esc(isOwner()?t("m_staff_mode"):t("m_owner_mode"))+"</button>":"")+
  '<div class="dl muted" style="font-size:12px">'+esc(t(isOwner()?"mode_owner":"mode_staff"))+" · Soramma</div>";
  d.onclick=function(e){var b=e.target.closest("button");if(!b)return;
   if(b.id==="dx"){closeDrawer();return}
@@ -251,6 +252,7 @@ function drawer(){var d=$("drawer");
   if(k==="__admin"){adminDialog();return}
   if(k==="__lang"){langDialog(false);return}
   if(k==="__logout"){logout();return}
+  if(k==="__delacct"){if(confirm(t("del_acct_q")))api("DELETE","account").then(function(){if(dutyOn)dutyStop(true);TOK="";save(K_TOK,"");location.reload()}).catch(function(){alert(t("del_acct_err"))});return}
   if(k==="__mode"){if(isOwner()){unlocked=false;if(OWN[tab])tab="new";render();toast(t("mode_staff"))}else askPin();return}
   tab=k;render()}}
 function openDrawer(){drawer();$("ov").classList.remove("hide");$("drawer").classList.add("open")}
@@ -335,7 +337,8 @@ function vLoc(){var h=(CLOUD?'<div class="card"><h2>'+ic("truck")+esc(t("duty_ti
  return h+'<div class="note">'+esc(t(CLOUD?"loc_note2":"loc_note"))+"</div>"}
 function getPos(cb,btn){if(!navigator.geolocation){toast(t("loc_denied"));return}
  if(btn){btn.disabled=true;btn.textContent=t("loc_wait")}
- navigator.geolocation.getCurrentPosition(function(p){cb({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy})},function(){if(btn)btn.disabled=false;toast(t("loc_denied"));render()},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
+ var ok=function(p){cb({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy})},bad=function(e){if(btn)btn.disabled=false;toast(t(e&&e.code===1?"loc_denied":"loc_fail"));render()};
+ navigator.geolocation.getCurrentPosition(ok,function(e){if(e&&e.code===1){bad(e);return}navigator.geolocation.getCurrentPosition(ok,bad,{enableHighAccuracy:false,timeout:20000,maximumAge:300000})},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
 
 function render(){nav();document.documentElement.lang=LANG;var a=$("app");
  $("hm").style.visibility=AUTH==="app"?"visible":"hidden";$("biz").innerHTML=esc(S.name)+"<small>by Soramma</small>";

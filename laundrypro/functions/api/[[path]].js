@@ -13,7 +13,7 @@ const SCHEMA=[
 ];
 let ready=false;
 const DAY=86400000;
-const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{"content-type":"application/json","cache-control":"no-store"}});
+const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{"content-type":"application/json","cache-control":"no-store","access-control-allow-origin":"*"}});
 const hex=b=>Array.from(new Uint8Array(b)).map(x=>("0"+x.toString(16)).slice(-2)).join("");
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return hex(a)};
 async function hashCode(code,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveBits"]);
@@ -48,7 +48,7 @@ function cleanOrder(o,me,existing){
   else if(!out.staffId&&existing)out.staffId=existing.staffId||"";
   return out}
 
-async function newOwner(db,body,{admin,days}){
+async function newOwner(db,body,{admin,days,ios}){
   const biz=clip(body.biz,100).trim(),name=clip(body.name,100).trim(),code=String(body.code||""),ph=digits(body.phone);
   if(!name||code.length<6)return{err:["bad_input",400]};
   if(ph.length<8||ph.length>15)return{err:["bad_phone",400]};
@@ -56,7 +56,7 @@ async function newOwner(db,body,{admin,days}){
   let shop="";for(let i=0;i<20;i++){const s=String(1000+Math.floor(Math.random()*9000));if(!await db.prepare("SELECT 1 x FROM users WHERE shop=?").bind(s).first()){shop=s;break}}
   if(!shop)return{err:["server",500]};
   const id=rid(8),salt=rid(12);
-  await db.prepare("INSERT INTO users(id,num,name,role,salt,hash,created,tid,login,phone,shop,expires,admin) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,1,name,"owner",salt,await hashCode(code,salt),now(),id,ph,ph,shop,admin?null:now()+days*DAY,admin?1:0).run();
+  await db.prepare("INSERT INTO users(id,num,name,role,salt,hash,created,tid,login,phone,shop,expires,admin) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,1,name,"owner",salt,await hashCode(code,salt),now(),id,ph,ph,shop,admin||ios?null:now()+days*DAY,admin?1:0).run();
   await setSetting(db,id,"name",biz||"Soramma Laundry");
   return{id}}
 
@@ -66,6 +66,7 @@ export async function onRequest(ctx){
   const url=new URL(req.url),parts=url.pathname.replace(/^\/api\/?/,"").split("/").filter(Boolean),m=req.method;
   try{
     await init(db);
+    if(m==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":"content-type,authorization,x-app","access-control-max-age":"86400"}});
     const route=parts[0]||"";
     if(route==="ping"&&m==="GET"){const c=await db.prepare("SELECT COUNT(*) c FROM users").first();const p=await platform(db);return J({ok:true,setup:!c.c,signupOpen:p.signupOpen,trialDays:p.trialDays,support:p.support})}
     let body={};if(m==="POST"||m==="PUT"){try{body=await req.json()}catch(e){body={}}}
@@ -77,8 +78,8 @@ export async function onRequest(ctx){
 
     if(route==="signup"&&m==="POST"){
       const c=await db.prepare("SELECT COUNT(*) c FROM users").first();if(!c.c)return J({error:"need_setup"},403);
-      const p=await platform(db);if(!p.signupOpen)return J({error:"signup_closed"},403);
-      const r=await newOwner(db,body,{admin:false,days:p.trialDays});if(r.err)return J({error:r.err[0]},r.err[1]);
+      const p=await platform(db),ios=req.headers.get("x-app")==="ios";if(!p.signupOpen&&!ios)return J({error:"signup_closed"},403);
+      const r=await newOwner(db,body,{admin:false,days:p.trialDays,ios});if(r.err)return J({error:r.err[0]},r.err[1]);
       return J({token:await newSession(db,r.id)})}
 
     if(route==="login"&&m==="POST"){
@@ -117,6 +118,12 @@ export async function onRequest(ctx){
         if(a==="delete"){await db.batch([db.prepare("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE tid=?)").bind(t.id),db.prepare("DELETE FROM orders WHERE tid=?").bind(t.id),db.prepare("DELETE FROM customers WHERE tid=?").bind(t.id),db.prepare("DELETE FROM settings WHERE k LIKE ?").bind(t.id+"|%"),db.prepare("DELETE FROM users WHERE tid=?").bind(t.id)]);return J({ok:true})}
         return J({error:"bad_input"},400)}
       return J({error:"not_found"},404)}
+
+    // Apple 5.1.1(v): the shop owner can delete the account and all of the shop's data (not the platform admin)
+    if(route==="account"&&m==="DELETE"){
+      if(!owner||me.admin)return J({error:"forbidden"},403);
+      await db.batch([db.prepare("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE tid=?)").bind(tid),db.prepare("DELETE FROM orders WHERE tid=?").bind(tid),db.prepare("DELETE FROM customers WHERE tid=?").bind(tid),db.prepare("DELETE FROM settings WHERE k LIKE ?").bind(tid+"|%"),db.prepare("DELETE FROM users WHERE tid=?").bind(tid)]);
+      return J({ok:true})}
 
     // the trial of this shop is over: only the lock screen can still read /sync
     if(me.expired){
