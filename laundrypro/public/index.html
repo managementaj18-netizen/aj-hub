@@ -112,8 +112,8 @@ function sharePlain(txt){if(navigator.share){navigator.share({text:txt}).catch(f
 
 function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function idx(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return i;return -1}
-function api(method,path,body){var h={"content-type":"application/json"};if(TOK)h.authorization="Bearer "+TOK;
- return fetch("/api/"+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(tx){var j;try{j=JSON.parse(tx)}catch(e){throw{code:"nojson",status:r.status}}if(!r.ok){if(r.status===402&&ME){ME.expired=true;save("ajl_c_cache",{me:ME,users:U});setTimeout(render,0)}throw{code:j.error||"err",status:r.status,j:j}}return j})})}
+function api(method,path,body){var h={"content-type":"application/json"};if(window.SORAMMA_API)h["x-app"]="ios";if(TOK)h.authorization="Bearer "+TOK;
+ return fetch((window.SORAMMA_API||"")+"/api/"+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(tx){var j;try{j=JSON.parse(tx)}catch(e){throw{code:"nojson",status:r.status}}if(!r.ok){if(r.status===402&&ME){ME.expired=true;save("ajl_c_cache",{me:ME,users:U});setTimeout(render,0)}throw{code:j.error||"err",status:r.status,j:j}}return j})})}
 function ago(ts){if(!ts)return"";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return t("just_now");if(m<60)return t("min_ago",{n:m});var h=Math.floor(m/60);if(h<48)return t("h_ago",{n:h});return fd(new Date(ts).toISOString())}
 function sessionEnd(){TOK="";save(K_TOK,"");toast(t("sess_expired"));setTimeout(function(){location.reload()},900)}
 function saveOut(){save(K_OUT,OUT)}
@@ -243,7 +243,7 @@ function drawer(){var d=$("drawer");
  d.innerHTML='<div class="dh"><img src="logo-for-dark.svg" alt=""><b>'+esc(S.name)+'<small style="display:block;font-weight:400;opacity:.75;font-size:12px">by Soramma</small></b><button class="ic" id="dx" aria-label="'+esc(t("close"))+'" style="border:0;background:none;color:#fff;font-size:22px;cursor:pointer">'+ic("x")+'</button></div>'+
  MENU.filter(function(m){return isOwner()||!OWN[m[0]]}).map(function(m){return'<button class="mi'+(tab===m[0]?" on":"")+'" data-t="'+m[0]+'"><span>'+ic(m[1],20)+"</span>"+esc(t(m[2]))+"</button>"}).join("")+
  (ME&&ME.admin?'<button class="mi" data-t="__admin"><span>'+ic("users",20)+'</span>'+esc(t("adm"))+'</button>':"")+'<hr><button class="mi" data-t="__lang"><span>'+ic("globe",20)+'</span>'+esc(t("language"))+" · "+esc((LANGS.filter(function(l){return l[0]===LANG})[0]||["","English"])[1])+"</button>"+
- (CLOUD&&ME?'<div class="dl" style="padding-top:12px"><b>'+esc(t("signed_as",{n:ME.name}))+'</b></div><button class="mi" data-t="__logout"><span>'+ic("lock",20)+'</span>'+esc(t("logout"))+'</button>':"")+(!CLOUD&&S.pin?'<button class="mi" data-t="__mode"><span>'+ic(isOwner()?"lock":"key",20)+"</span>"+esc(isOwner()?t("m_staff_mode"):t("m_owner_mode"))+"</button>":"")+
+ (CLOUD&&ME?'<div class="dl" style="padding-top:12px"><b>'+esc(t("signed_as",{n:ME.name}))+'</b></div><button class="mi" data-t="__logout"><span>'+ic("lock",20)+'</span>'+esc(t("logout"))+'</button>'+(window.SA_IOS&&ME.role==="owner"&&!ME.admin?'<button class="mi" data-t="__delacct"><span>'+ic("trash",20)+'</span>'+esc(t("del_acct"))+'</button>':""):"")+(!CLOUD&&S.pin?'<button class="mi" data-t="__mode"><span>'+ic(isOwner()?"lock":"key",20)+"</span>"+esc(isOwner()?t("m_staff_mode"):t("m_owner_mode"))+"</button>":"")+
  '<div class="dl muted" style="font-size:12px">'+esc(t(isOwner()?"mode_owner":"mode_staff"))+" · Soramma</div>";
  d.onclick=function(e){var b=e.target.closest("button");if(!b)return;
   if(b.id==="dx"){closeDrawer();return}
@@ -251,6 +251,7 @@ function drawer(){var d=$("drawer");
   if(k==="__admin"){adminDialog();return}
   if(k==="__lang"){langDialog(false);return}
   if(k==="__logout"){logout();return}
+  if(k==="__delacct"){if(confirm(t("del_acct_q")))api("DELETE","account").then(function(){if(dutyOn)dutyStop(true);TOK="";save(K_TOK,"");location.reload()}).catch(function(){alert(t("del_acct_err"))});return}
   if(k==="__mode"){if(isOwner()){unlocked=false;if(OWN[tab])tab="new";render();toast(t("mode_staff"))}else askPin();return}
   tab=k;render()}}
 function openDrawer(){drawer();$("ov").classList.remove("hide");$("drawer").classList.add("open")}
