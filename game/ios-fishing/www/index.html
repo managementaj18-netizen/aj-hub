@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SAV Fishing</title>
+<style>
+:root{--bg:#0b2a3d;--bg2:#103a54;--card:#14465f;--line:#1f5b78;--tx:#eaf6fb;--mut:#9cc3d6;--acc:#2ee6c5;--ok:#3ddc84;--bad:#ff6b6b;--warn:#ffc857}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Noto Sans Khmer",sans-serif}
+#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+header h1{margin:0;font-size:20px;letter-spacing:.3px}header h1 b{color:var(--acc)}
+#lang{background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:5px 12px;font-size:14px}
+main{flex:1;overflow-y:auto;padding:0 16px 24px;-webkit-overflow-scrolling:touch}
+nav{display:flex;background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 8px;font-size:12px}
+nav button span{display:block;font-size:22px}nav button.on{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1;min-width:120px;background:var(--acc);color:#04231d;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-align:center}
+.btn.alt{background:var(--bg2);color:var(--tx);border:1px solid var(--line)}
+.btn.sm{padding:8px 12px;font-size:14px;min-width:0;flex:none}
+label{display:block;color:var(--mut);font-size:13px;margin:10px 0 4px}
+select,input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px}
+canvas{width:100%;display:block;border-radius:12px;background:#000;touch-action:none}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.big{font-size:44px;font-weight:700;color:var(--acc);line-height:1}
+.badge{display:inline-block;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:600}
+.v-ok{background:rgba(61,220,132,.18);color:var(--ok)}.v-bad{background:rgba(255,107,107,.18);color:var(--bad)}.v-warn{background:rgba(255,200,87,.18);color:var(--warn)}
+.log{display:flex;gap:12px;align-items:center}.log img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#000}
+.log .m{flex:1;min-width:0}.log .t{font-weight:600}.log .s{color:var(--mut);font-size:13px}
+.x{background:none;border:0;color:var(--mut);font-size:20px;padding:6px}
+.disc{color:var(--mut);font-size:12px;margin:14px 0 0}
+a{color:var(--acc)}
+.hide{display:none}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>SAV <b>Fishing</b></h1><button id="lang"></button></header>
+<main>
+<!-- MEASURE -->
+<section id="p-measure">
+ <div class="card" id="m-start">
+  <div class="row">
+   <label class="btn" for="f-cam" data-t="take">Take photo</label>
+   <label class="btn alt" for="f-lib" data-t="choose">Choose photo</label>
+  </div>
+  <input id="f-cam" type="file" accept="image/*" capture="environment" class="hide">
+  <input id="f-lib" type="file" accept="image/*" class="hide">
+  <p class="hint" data-t="tips">Lay the fish flat. Put a bank card (or a ruler) right beside it, in the same plane. Hold the phone straight above, not at an angle.</p>
+ </div>
+ <div class="card hide" id="m-work">
+  <label data-t="refobj">Reference object</label>
+  <select id="ref"></select>
+  <div id="refcustom" class="hide"><label data-t="refmm">Length in mm</label><input id="refmm" type="number" inputmode="decimal" value="150"></div>
+  <p class="hint" id="step" style="color:var(--acc);font-weight:600"></p>
+  <canvas id="cv"></canvas>
+  <div class="row" style="margin-top:10px">
+   <button class="btn alt sm" id="undo" data-t="undo">Undo</button>
+   <button class="btn alt sm" id="newp" data-t="newphoto">New photo</button>
+  </div>
+ </div>
+ <div class="card hide" id="m-res">
+  <div style="color:var(--mut);font-size:13px" data-t="length">Length</div>
+  <div class="big"><span id="len">0</span> <span style="font-size:20px">cm</span></div>
+  <label data-t="region">Where are you fishing?</label><select id="region"></select>
+  <label data-t="species">Species</label><select id="species"></select>
+  <div id="verdict" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="save" data-t="save">Save to my log</button></div>
+ </div>
+</section>
+<!-- RULES -->
+<section id="p-rules" class="hide">
+ <div class="card"><label data-t="region">Where are you fishing?</label><select id="region2"></select>
+  <label data-t="search">Search species</label><input type="text" id="q" placeholder="barramundi, bream…"></div>
+ <div class="card"><table id="rtab"></table></div>
+ <p class="disc" id="rdisc"></p>
+</section>
+<!-- LOG -->
+<section id="p-log" class="hide">
+ <div id="logs"></div>
+ <p class="disc" data-t="logfoot">Your catch log is stored only on this phone.</p>
+</section>
+</main>
+<nav>
+ <button data-p="measure" class="on"><span>📏</span><i data-t="n_measure">Measure</i></button>
+ <button data-p="rules"><span>📋</span><i data-t="n_rules">Size rules</i></button>
+ <button data-p="log"><span>🐟</span><i data-t="n_log">My catches</i></button>
+</nav>
+</div>
+<script>
+'use strict';
+/* ---------- data ---------- */
+// Minimum / maximum legal length in cm (total length unless the rule differs). STARTER DATA: always confirm with the official source.
+var DATA_DATE='2026-12';
+var REGIONS={
+ 'au-nsw':{n:'Australia · New South Wales',src:'https://www.dpi.nsw.gov.au/fishing/recreational/fishing-rules-and-regs',
+  sp:{'Bream (yellowfin / black)':[25,null],'Dusky flathead':[36,70],'Snapper':[30,null],'Mulloway (jewfish)':[70,null],'Yellowtail kingfish':[65,null],'Tailor':[30,null],'Luderick (blackfish)':[27,null],'Sand whiting':[27,null],'Murray cod':[55,75],'Golden perch (yellowbelly)':[30,null]}},
+ 'au-qld':{n:'Australia · Queensland',src:'https://www.qld.gov.au/recreation/activities/boating-fishing/rec-fishing',
+  sp:{'Barramundi':[58,120],'Mangrove jack':[35,null],'Dusky flathead':[40,75],'Bream (yellowfin / black)':[25,null],'Snapper':[35,null],'Tailor':[35,null],'Mulloway (jewfish)':[75,null],'Spanish mackerel':[75,null],'Common coral trout':[38,null]}},
+ 'other':{n:'Other place (length only)',src:'',sp:{}}
+};
+var REFS=[['card','Bank / ID card (long side 85.6 mm)',85.6],['a4','A4 paper (long side 297 mm)',297],['custom','Ruler / custom length',0]];
+/* ---------- text ---------- */
+var T={
+ en:{take:'Take photo',choose:'Choose photo',tips:'Lay the fish flat. Put a bank card (or a ruler) right beside it, in the same plane. Hold the phone straight above, not at an angle.',refobj:'Reference object',refmm:'Length in mm',undo:'Undo',newphoto:'New photo',length:'Length',region:'Where are you fishing?',species:'Species',save:'Save to my log',search:'Search species',n_measure:'Measure',n_rules:'Size rules',n_log:'My catches',logfoot:'Your catch log is stored only on this phone.',
+  s0:'1/4 Tap one END of the reference object',s1:'2/4 Tap the OTHER end of the reference object',s2:'3/4 Tap the fish’s snout (nose)',s3:'4/4 Tap the end of the tail (fork)',done:'Drag any point to adjust.',
+  keep:'Legal size — you may keep it',small:'Too small — release it',big:'Too large — release it',check:'Pick a species to check the rule',nodata:'No rule data for this place. Check local rules.',
+  min:'Minimum',max:'Maximum',empty:'No catches saved yet.',del:'Delete this catch?',disc:'Indicative only (data '+DATA_DATE+'). Rules change and also cover bag limits, closed seasons and protected areas. You are responsible for checking the official source before keeping any fish.',official:'Official rules',cm:'cm',none:'none',saved:'Saved',small_ref:'The reference object looks very small in the photo. Move closer for a better reading.',any:'— choose —'},
+ km:{take:'ថតរូប',choose:'ជ្រើសរូបថត',tips:'ដាក់ត្រីឲ្យរាបស្មើ។ ដាក់កាតធនាគារ (ឬបន្ទាត់) នៅក្បែរវា ក្នុងប្លង់ដូចគ្នា។ ដាក់ទូរស័ព្ទត្រង់ពីលើ កុំងាក។',refobj:'វត្ថុយោង',refmm:'ប្រវែងជា mm',undo:'ត្រឡប់',newphoto:'រូបថតថ្មី',length:'ប្រវែង',region:'អ្នកនេសាទនៅឯណា?',species:'ប្រភេទត្រី',save:'រក្សាទុកក្នុងកំណត់ត្រា',search:'ស្វែងរកប្រភេទ',n_measure:'វាស់',n_rules:'ទំហំច្បាប់',n_log:'ត្រីរបស់ខ្ញុំ',logfoot:'កំណត់ត្រាត្រីរក្សាទុកតែក្នុងទូរស័ព្ទនេះប៉ុណ្ណោះ។',
+  s0:'1/4 ចុចចុងម្ខាងនៃវត្ថុយោង',s1:'2/4 ចុចចុងម្ខាងទៀតនៃវត្ថុយោង',s2:'3/4 ចុចត្រង់ច្រមុះត្រី',s3:'4/4 ចុចត្រង់ចុងកន្ទុយ',done:'អូសចំណុចណាមួយដើម្បីកែ។',
+  keep:'ទំហំត្រឹមត្រូវ អាចយកបាន',small:'តូចពេក សូមលែងវាទៅ',big:'ធំពេក សូមលែងវាទៅ',check:'ជ្រើសប្រភេទត្រី ដើម្បីពិនិត្យច្បាប់',nodata:'គ្មានទិន្នន័យច្បាប់សម្រាប់កន្លែងនេះ។ សូមពិនិត្យច្បាប់ក្នុងស្រុក។',
+  min:'អប្បបរមា',max:'អតិបរមា',empty:'មិនទាន់មានត្រីរក្សាទុកទេ។',del:'លុបត្រីនេះ?',disc:'ជាការណែនាំប៉ុណ្ណោះ (ទិន្នន័យ '+DATA_DATE+')។ ច្បាប់អាចប្តូរ ហើយមានកំណត់ចំនួន រដូវហាមឃាត់ និងតំបន់ការពារ។ អ្នកទទួលខុសត្រូវពិនិត្យប្រភពផ្លូវការមុនយកត្រី។',official:'ច្បាប់ផ្លូវការ',cm:'cm',none:'គ្មាន',saved:'បានរក្សាទុក',small_ref:'វត្ថុយោងមើលទៅតូចណាស់ក្នុងរូប។ សូមឆ្កៀតជិតជាងនេះ។',any:'— ជ្រើស —'}
+};
+var lang='en';try{lang=localStorage.getItem('sf_lang')||(/^km/i.test(navigator.language)?'km':'en')}catch(e){}
+function t(k){return (T[lang]&&T[lang][k])||T.en[k]||k}
+function $(i){return document.getElementById(i)}
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=t(e.getAttribute('data-t'))});$('lang').textContent=lang==='en'?'ខ្មែរ':'EN';$('rdisc').innerHTML=esc(t('disc'))+' <span id="srcl"></span>';fillRefs();fillRegions();step();verdict();renderRules();renderLog()}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});['measure','rules','log'].forEach(function(p){$('p-'+p).classList.toggle('hide',p!==b.dataset.p)});if(b.dataset.p==='log')renderLog();$('p-'+b.dataset.p).scrollIntoView()}});
+$('lang').onclick=function(){lang=lang==='en'?'km':'en';try{localStorage.setItem('sf_lang',lang)}catch(e){}applyLang()};
+/* ---------- selects ---------- */
+function fillRefs(){var s=$('ref'),v=s.value||'card';s.innerHTML=REFS.map(function(r){return '<option value="'+r[0]+'">'+esc(r[1])+'</option>'}).join('');s.value=v}
+var region='au-nsw';try{region=localStorage.getItem('sf_region')||region}catch(e){}
+function fillRegions(){['region','region2'].forEach(function(id){var s=$(id);s.innerHTML=Object.keys(REGIONS).map(function(k){return '<option value="'+k+'">'+esc(REGIONS[k].n)+'</option>'}).join('');s.value=region});fillSpecies()}
+function fillSpecies(){var s=$('species'),v=s.value,names=Object.keys(REGIONS[region].sp).sort();s.innerHTML='<option value="">'+esc(t('any'))+'</option>'+names.map(function(n){return '<option>'+esc(n)+'</option>'}).join('');if(names.indexOf(v)>=0)s.value=v}
+function setRegion(v){region=v;try{localStorage.setItem('sf_region',v)}catch(e){}$('region').value=v;$('region2').value=v;fillSpecies();verdict();renderRules()}
+$('region').onchange=function(){setRegion(this.value)};$('region2').onchange=function(){setRegion(this.value)};
+$('species').onchange=verdict;$('q').oninput=renderRules;
+$('ref').onchange=function(){$('refcustom').classList.toggle('hide',this.value!=='custom');recalc()};$('refmm').oninput=recalc;
+/* ---------- measure ---------- */
+var img=null,pts=[],cv=$('cv'),cx=cv.getContext('2d'),drag=-1,lenCm=0,thumb='';
+function load(file){if(!file)return;var u=URL.createObjectURL(file),im=new Image();im.onload=function(){img=im;pts=[];$('m-start').classList.add('hide');$('m-work').classList.remove('hide');$('m-res').classList.add('hide');var w=Math.min(im.naturalWidth,1600),k=w/im.naturalWidth;cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);var th=document.createElement('canvas'),tk=200/Math.max(im.naturalWidth,im.naturalHeight);th.width=Math.round(im.naturalWidth*tk);th.height=Math.round(im.naturalHeight*tk);th.getContext('2d').drawImage(im,0,0,th.width,th.height);thumb=th.toDataURL('image/jpeg',.6);URL.revokeObjectURL(u);draw();step();window.scrollTo(0,0)};im.onerror=function(){URL.revokeObjectURL(u)};im.src=u}
+$('f-cam').onchange=function(){load(this.files[0]);this.value=''};$('f-lib').onchange=function(){load(this.files[0]);this.value=''};
+$('newp').onclick=function(){img=null;pts=[];$('m-work').classList.add('hide');$('m-res').classList.add('hide');$('m-start').classList.remove('hide')};
+$('undo').onclick=function(){pts.pop();draw();step();recalc()};
+function step(){var el=$('step');if(!img){el.textContent='';return}el.textContent=pts.length<4?t('s'+pts.length):t('done')}
+function pos(e){var r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+cv.onpointerdown=function(e){if(!img)return;var p=pos(e),R=34*cv.width/cv.getBoundingClientRect().width;drag=-1;for(var i=0;i<pts.length;i++){if(Math.hypot(pts[i][0]-p[0],pts[i][1]-p[1])<R){drag=i;break}}if(drag<0&&pts.length<4){pts.push(p);drag=pts.length-1}cv.setPointerCapture(e.pointerId);if(drag>=0){pts[drag]=p;draw();step();recalc()}};
+cv.onpointermove=function(e){if(drag<0)return;pts[drag]=pos(e);draw();recalc()};
+cv.onpointerup=cv.onpointercancel=function(){drag=-1;draw();step();recalc()};
+function dot(p,c,n){var r=Math.max(7,cv.width/90);cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fillStyle=c;cx.fill();cx.lineWidth=Math.max(2,r/3);cx.strokeStyle='#fff';cx.stroke();cx.fillStyle='#04231d';cx.font='bold '+Math.round(r*1.2)+'px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,p[0],p[1]+1)}
+function seg(a,b,c){cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.lineWidth=Math.max(3,cv.width/260);cx.strokeStyle=c;cx.stroke()}
+function draw(){if(!img)return;cx.drawImage(img,0,0,cv.width,cv.height);if(pts.length>1)seg(pts[0],pts[1],'#ffc857');if(pts.length>3)seg(pts[2],pts[3],'#2ee6c5');pts.forEach(function(p,i){dot(p,i<2?'#ffc857':'#2ee6c5',i<2?'R':'F')})}
+function refMm(){var v=$('ref').value;if(v==='custom')return parseFloat($('refmm').value)||0;for(var i=0;i<REFS.length;i++)if(REFS[i][0]===v)return REFS[i][2];return 0}
+function recalc(){var ok=pts.length===4&&refMm()>0;$('m-res').classList.toggle('hide',!ok);if(!ok)return;var rp=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]),fp=Math.hypot(pts[3][0]-pts[2][0],pts[3][1]-pts[2][1]);if(rp<5){$('m-res').classList.add('hide');return}lenCm=fp/rp*refMm()/10;$('len').textContent=lenCm.toFixed(1);verdict(rp<cv.width*.06?t('small_ref'):'')}
+function verdict(extra){var el=$('verdict');if(typeof extra!=='string')extra='';if(!img||pts.length<4){el.innerHTML='';return}var sp=$('species').value,R=REGIONS[region],h='';if(!R.src&&!Object.keys(R.sp).length)h='<span class="badge v-warn">'+esc(t('nodata'))+'</span>';else if(!sp)h='<span class="badge v-warn">'+esc(t('check'))+'</span>';else{var r=R.sp[sp];if(!r)h='';else{var mn=r[0],mx=r[1],c=lenCm<mn?['v-bad','small']:(mx&&lenCm>mx)?['v-bad','big']:['v-ok','keep'];h='<span class="badge '+c[0]+'">'+esc(t(c[1]))+'</span><div class="hint">'+esc(t('min'))+': '+mn+' cm · '+esc(t('max'))+': '+(mx?mx+' cm':esc(t('none')))+'</div>'}}if(extra)h+='<div class="hint" style="color:var(--warn)">'+esc(extra)+'</div>';h+='<div class="hint" style="font-size:12px">'+esc(t('disc'))+'</div>';el.innerHTML=h}
+$('save').onclick=function(){var sp=$('species').value,rec={id:Date.now(),len:Math.round(lenCm*10)/10,sp:sp,region:region,ts:new Date().toISOString(),th:thumb},L=getLog();L.unshift(rec);try{localStorage.setItem('sf_log',JSON.stringify(L))}catch(e){alert('Storage full')}var b=$('save');b.textContent='✓ '+t('saved');setTimeout(function(){b.textContent=t('save')},1400)};
+function getLog(){try{return JSON.parse(localStorage.getItem('sf_log')||'[]')}catch(e){return[]}}
+/* ---------- rules ---------- */
+function renderRules(){var R=REGIONS[region],q=($('q').value||'').toLowerCase(),names=Object.keys(R.sp).filter(function(n){return n.toLowerCase().indexOf(q)>=0}).sort();var h='<tr><th></th><th>'+esc(t('min'))+'</th><th>'+esc(t('max'))+'</th></tr>';if(!Object.keys(R.sp).length)h='<tr><td>'+esc(t('nodata'))+'</td></tr>';else names.forEach(function(n){var r=R.sp[n];h+='<tr><td>'+esc(n)+'</td><td>'+r[0]+' cm</td><td>'+(r[1]?r[1]+' cm':'–')+'</td></tr>'});$('rtab').innerHTML=h;var l=$('srcl');if(l)l.innerHTML=R.src?'<a href="'+R.src+'" target="_blank" rel="noopener">'+esc(t('official'))+' ↗</a>':''}
+/* ---------- log ---------- */
+function renderLog(){var L=getLog(),el=$('logs');if(!L.length){el.innerHTML='<div class="card" style="color:var(--mut)">'+esc(t('empty'))+'</div>';return}el.innerHTML=L.map(function(r){var d=new Date(r.ts).toLocaleDateString(lang==='km'?'km-KH':undefined,{day:'numeric',month:'short',year:'numeric'});return '<div class="card log"><img src="'+r.th+'" alt=""><div class="m"><div class="t">'+esc(r.sp||'—')+' · '+r.len+' cm</div><div class="s">'+esc(d)+' · '+esc((REGIONS[r.region]||{n:''}).n)+'</div></div><button class="x" data-id="'+r.id+'">✕</button></div>'}).join('');el.querySelectorAll('.x').forEach(function(b){b.onclick=function(){if(!confirm(t('del')))return;var id=+b.dataset.id;try{localStorage.setItem('sf_log',JSON.stringify(getLog().filter(function(r){return r.id!==id})))}catch(e){}renderLog()}})}
+applyLang();
+</script>
+</body>
+</html>
