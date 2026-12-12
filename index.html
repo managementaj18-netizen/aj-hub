@@ -762,6 +762,30 @@ const DEFS = {
     sigs:[{k:'sig',l:'ហត្ថលេខាភ្ញៀវ / Guest Signature',req:1},{k:'staffSig',l:'ហត្ថលេខាបុគ្គលិក / Staff Signature'}], signer:r=>r.staffName,
     date:r=>String(r.dropoff||'').slice(0,10), room:r=>r.room||'', name:r=>r.name, idn:r=>r.phone, extra:r=>`${r.pieces||1} × ${lbl(r.luggageType||'')} · យក ${r.pickup?String(r.pickup).replace('T',' '):'—'}`
   },
+  service: {
+    icon:'🛎️', short:'សេវាកម្មភ្ញៀវ', title:'Guest Services', full:'សេវាកម្មភ្ញៀវ / Guest Services — បោកគក់ · ជួលម៉ូតូ · ផ្សេងៗ',
+    sections:[
+      {h:'ភ្ញៀវ / Guest', fields:[
+        {k:'room',l:'បន្ទប់ / Room',t:'select',opts:['101','102','103','201','202','203','204','205','206','207','301','302','303','304','305','306','307','ផ្សេងៗ / Other (walk-in)'],req:1},
+        {k:'name',l:'ឈ្មោះភ្ញៀវ / Guest Name',req:1},
+        {k:'phone',l:'ទូរស័ព្ទ / Phone',t:'tel'}]},
+      {h:'សេវាកម្ម / Service', fields:[
+        {k:'svc',l:'សេវាកម្ម / Service',t:'select',opts:['🧺 បោកគក់ / Laundry','🛵 ជួលម៉ូតូ / Motorbike rental','🚲 ជួលកង់ / Bicycle rental','🛺 តុកតុក ឬឡាន / Tuk-tuk · Taxi','🚌 សំបុត្រឡាន / Bus ticket','🗺️ ដំណើរកម្សាន្ត / Tour','➕ ផ្សេងៗ / Other'],req:1},
+        {k:'svcOther',l:'សេវាផ្សេងៗ — សរសេរឈ្មោះ (បើជ្រើស ➕ ផ្សេងៗ) / Other service'},
+        {k:'qty',l:'ចំនួន (គីឡូ ថ្ងៃ គ្រឿង មនុស្ស…) / Qty',t:'number'},
+        {k:'partner',l:'ហាង / ក្រុមហ៊ុនដៃគូ / Shop · Partner'},
+        {k:'plate',l:'ផ្លាកលេខម៉ូតូ / Plate No. (ជួលម៉ូតូ)'},
+        {k:'start',l:'ចាប់ផ្ដើម / Start (ថ្ងៃ-ម៉ោង)',t:'datetime',def:'nowdt',req:1},
+        {k:'end',l:'បញ្ចប់ / ប្រគល់វិញ / Return · Done',t:'datetime'},
+        {k:'price',l:'តម្លៃ / Price ($)',t:'number'},
+        {k:'paid',l:'ការបង់ / Payment',t:'select',opts:['មិនទាន់បង់ / Unpaid','បង់រួច សាច់ប្រាក់ / Paid cash','បង់រួច ABA','បង់រួច ACLEDA','ដាក់ក្នុងវិក្កយបត្របន្ទប់ / Charge to room','ភ្ញៀវបង់ផ្ទាល់ហាង / Pays shop directly','ឥតគិតថ្លៃ / Free']},
+        {k:'photo',l:'រូបថត / Photo (បើមាន)',t:'photo'},
+        {k:'note',l:'ចំណាំ / Note',t:'textarea',full:1},
+        {k:'staffName',l:'បុគ្គលិក / Staff',req:1}]}],
+    sigs:[],
+    date:r=>String(r.start||'').slice(0,10), room:r=>lbl(r.room||''), name:r=>r.name, idn:r=>(/ផ្សេងៗ|Other/.test(r.svc||'')&&r.svcOther)?r.svcOther:lbl(r.svc||''),
+    extra:r=>[(/ផ្សេងៗ|Other/.test(r.svc||'')&&r.svcOther)?r.svcOther:lbl(r.svc||''), r.qty?'× '+r.qty:'', r.plate?'🛵 '+r.plate:'', r.price?money(r.price):'', lbl(r.paid||''), r.end?'→ '+String(r.end).replace('T',' '):''].filter(Boolean).join(' · ')
+  },
   stock: {
     icon:'📦', short:'ស្តុកគ្រឿងប្រើប្រាស់', title:'Supplies Stock', full:'ស្តុកគ្រឿងប្រើប្រាស់ / Supplies Inventory — ចេញ/ចូល',
     sections:[{h:'ចេញ / ចូល ស្តុក / Stock In-Out', fields:[
@@ -843,7 +867,7 @@ const DEFS = {
   }
 };
 const CHECKIN_META = {icon:'✍️', short:'ឆែកអ៊ីន', title:'Guest Check-in', full:'Guest Registration & Declaration'};
-const TABLET_TYPES = ['booking','checkin','arrival','companion','guarantee','cancel','luggage','leave','stock','drinks'];
+const TABLET_TYPES = ['booking','checkin','arrival','companion','guarantee','cancel','luggage','service','leave','stock','drinks'];
 const LIST_TYPES = [...TABLET_TYPES,'guard']; /* boss list/filter only — 🛡️ guard report is opened by staff from «💬 សារពីមេ», never a locked tablet form */
 const QR_TYPES = [...TABLET_TYPES,'hk','scan','decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
 const qrHash = t => t==='payroll'?'#payroll':t==='view'?'#view':t==='hk'?'#hk':'#f/'+t;
@@ -2352,6 +2376,7 @@ function renderLauncher(){
     ['🤝','លិខិតធានា',`${cnt('guarantee')} ខែនេះ`,"$('ciT').value='guarantee';renderForms();showTab('forms')"],
     ['❌','លុបចោលបន្ទប់',`${cnt('cancel')} ខែនេះ`,"$('ciT').value='cancel';renderForms();showTab('forms')"],
     ['🧳','ផ្ញើឥវ៉ាន់',`${cnt('luggage')} ខែនេះ`,"$('ciT').value='luggage';renderForms();showTab('forms')"],
+    ['🛎️','សេវាកម្មភ្ញៀវ',`${cnt('service')} ខែនេះ`,"$('ciT').value='service';renderForms();showTab('forms')"],
     ['📄','សំណើច្បាប់',`${cnt('leave')} ខែនេះ`,"$('ciT').value='leave';renderForms();showTab('forms')"],
     ['🛡️','យាមខាងក្រៅ',`${cnt('guard')} ខែនេះ`,"$('ciT').value='guard';renderForms();showTab('forms')"],
     ['📦','ស្តុក & ភេសជ្ជៈ',`${stockLevels('stock').filter(o=>o.min&&o.qty<=o.min).length} ជិតអស់`,"showTab('stock')"],
