@@ -68,6 +68,8 @@
 	<string>The camera is used to photograph your catch so you can measure it. Photos stay on your phone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a photo of your catch to measure it. Photos stay on your phone.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used on your phone to pick your fishing area and to save where you caught a fish. It is never uploaded.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
