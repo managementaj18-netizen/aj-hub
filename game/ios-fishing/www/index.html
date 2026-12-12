@@ -15,8 +15,8 @@ header h1{margin:0;font-size:20px;letter-spacing:.3px}header h1 b{color:var(--ac
 #lang{background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:5px 12px;font-size:14px}
 main{flex:1;overflow-y:auto;padding:0 16px 24px;-webkit-overflow-scrolling:touch}
 nav{display:flex;background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 8px;font-size:12px}
-nav button span{display:block;font-size:22px}nav button.on{color:var(--acc)}
+nav button{flex:1;min-width:0;background:none;border:0;color:var(--mut);padding:10px 0 8px;font-size:12px}
+nav button span{display:block;font-size:21px}nav button i{font-style:normal;white-space:nowrap}nav button.on{color:var(--acc)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .btn{flex:1;min-width:120px;background:var(--acc);color:#04231d;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-align:center}
@@ -34,6 +34,26 @@ canvas{width:100%;display:block;border-radius:12px;background:#000;touch-action:
 .x{background:none;border:0;color:var(--mut);font-size:20px;padding:6px}
 .disc{color:var(--mut);font-size:12px;margin:14px 0 0}
 a{color:var(--acc)}
+
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-4px) rotate(4deg)}}
+@keyframes wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(61,220,132,.45)}50%{box-shadow:0 0 0 7px rgba(61,220,132,0)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes fl{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-130px) scale(1.2);opacity:0}}
+section:not(.hide) .card{animation:rise .45s ease both}
+section:not(.hide) .card:nth-child(2){animation-delay:.07s}section:not(.hide) .card:nth-child(3){animation-delay:.14s}section:not(.hide) .card:nth-child(4){animation-delay:.21s}
+header h1 i{display:inline-block;font-style:normal;animation:bob 2.6s ease-in-out infinite}
+.waves{height:34px;overflow:hidden;margin:0 -16px 8px;opacity:.9;position:relative}
+.waves svg{position:absolute;left:0;top:0;width:200%;height:34px;animation:wave 9s linear infinite}
+.waves svg+svg{top:8px;opacity:.5;animation-duration:14s;animation-direction:reverse}
+.badge.v-ok{animation:pulse 2s infinite}.badge{animation:pop .4s ease both}
+.big{animation:pop .5s ease both}
+.vid{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--tx)}
+.vid .ic{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#ff4d4d,#b30000);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.vid .t{font-weight:600}.vid .s{color:var(--mut);font-size:13px}.vid img{width:96px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:#000}
+.bubble{position:fixed;pointer-events:none;font-size:22px;animation:fl 1.6s ease-out forwards;z-index:8}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .hide{display:none}
 #pw{position:fixed;inset:0;background:rgba(3,15,22,.86);z-index:9;display:flex;align-items:flex-end;justify-content:center}
 #pw .sheet{background:var(--bg2);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:520px;padding:22px 20px calc(18px + env(safe-area-inset-bottom));max-height:92%;overflow-y:auto}
@@ -45,8 +65,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;b
 </head>
 <body>
 <div id="app">
-<header><h1>SAV <b>Fishing</b></h1><button id="lang"></button></header>
+<header><h1>SAV <b>Fishing</b> <i>🐟</i></h1><button id="lang"></button></header>
 <main>
+<div class="waves"><svg viewBox="0 0 800 34" preserveAspectRatio="none"><path d="M0 18 Q 50 2 100 18 T 200 18 T 300 18 T 400 18 T 500 18 T 600 18 T 700 18 T 800 18 V34 H0Z" fill="#1f8fa6"/></svg><svg viewBox="0 0 800 34" preserveAspectRatio="none"><path d="M0 18 Q 50 2 100 18 T 200 18 T 300 18 T 400 18 T 500 18 T 600 18 T 700 18 T 800 18 V34 H0Z" fill="#2ee6c5"/></svg></div>
 <!-- MEASURE -->
 <section id="p-today">
  <div class="card"><button class="btn" id="gps" data-t="usegps">📍 Use my location</button>
@@ -93,6 +114,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;b
  <p class="disc" id="rdisc"></p>
 </section>
 <!-- LOG -->
+<section id="p-videos" class="hide">
+ <div class="card"><div style="font-weight:700;font-size:18px" data-t="vid_t">Learn to fish</div><div class="hint" data-t="vid_s">Short lessons on YouTube. They open in the YouTube app or Safari.</div></div>
+ <div id="vfeat"></div><div id="vlist"></div>
+</section>
 <section id="p-log" class="hide">
  <div id="logs"></div>
  <p class="disc" data-t="logfoot">Your catch log is stored only on this phone.</p>
@@ -114,6 +139,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;b
  <button data-p="today" class="on"><span>🌊</span><i data-t="n_today">Today</i></button>
  <button data-p="measure"><span>📏</span><i data-t="n_measure">Measure</i></button>
  <button data-p="rules"><span>📋</span><i data-t="n_rules">Size rules</i></button>
+ <button data-p="videos"><span>▶️</span><i data-t="n_vid">Videos</i></button>
  <button data-p="log"><span>🐟</span><i data-t="n_log">My catches</i></button>
 </nav>
 </div>
@@ -139,11 +165,11 @@ var MN={en:['January','February','March','April','May','June','July','August','S
 var REFS=[['card','Bank / ID card (long side 85.6 mm)',85.6],['a4','A4 paper (long side 297 mm)',297],['custom','Ruler / custom length',0]];
 /* ---------- text ---------- */
 var T={
- en:{n_today:'Today',usegps:'📍 Use my location',gps_wait:'Finding you…',gps_deny:'Location is off. Pick your area below, or allow location in Settings.',gps_in:'You are in',gps_far:'Outside the areas we cover yet. Pick one below.',bite_t:'Biting in {m}',bite_none:'No data for this area yet.',peak:'Peak',good:'Good',closed:'Closed season — do not keep',seas_note:'Seasons are general guides for the area, not a guarantee. Closed seasons and protected areas apply.',moon_new:'New moon',moon_wax:'Waxing moon',moon_full:'Full moon',moon_wan:'Waning moon',moon_good:'Strong fishing days around now',moon_ok:'Average fishing days',moon_low:'Quieter fishing days',spot:'Open in Maps',moon_lbl:'Moon-based estimate',pw_t:'SAV Fishing Pro',pw_s:'Your free measurements are used up.',pw_1:'Unlimited fish measurements',pw_2:'Size rules for every area',pw_3:'Unlimited catch log',pw_m:'/ month',pw_buy:'Subscribe',pw_rest:'Restore purchases',pw_close:'Not now',terms:'Terms of Use',privacy:'Privacy Policy',manage:'Manage subscription',pw_legal:'Payment is charged to your Apple ID at confirmation of purchase. The subscription renews automatically every month unless it is cancelled at least 24 hours before the end of the current period. You can manage or cancel it in Settings → Apple ID → Subscriptions.',plan_pro:'Pro · active',plan_free:'Free · {n} free measurements left',pw_fail:'Purchase did not complete.',pw_notready:'Subscriptions are not available right now. Please try again later.',pw_norest:'No active subscription found.',take:'Take photo',choose:'Choose photo',tips:'Lay the fish flat. Put a bank card (or a ruler) right beside it, in the same plane. Hold the phone straight above, not at an angle.',refobj:'Reference object',refmm:'Length in mm',undo:'Undo',newphoto:'New photo',length:'Length',region:'Where are you fishing?',species:'Species',save:'Save to my log',search:'Search species',n_measure:'Measure',n_rules:'Size rules',n_log:'My catches',logfoot:'Your catch log is stored only on this phone.',
+ en:{n_vid:'Videos',vid_t:'Learn to fish',vid_s:'Short lessons on YouTube. They open in the YouTube app or Safari.',vid_watch:'Watch on YouTube',v1:'How to measure and handle fish',v1s:'Care, size limits and release',v2:'Fishing knots that hold',v2s:'Strong, simple knots for beginners',v3:'Cast and retrieve for beginners',v3s:'Technique and tackle basics',v4:'Catch and cook your fish',v4s:'Cleaning, filleting and recipes',v5:'Fishing safety on the water',v5s:'Life jackets, weather and tides',v6:'Fishing in Cambodia',v6s:'Rivers, lakes and the coast',n_today:'Today',usegps:'📍 Use my location',gps_wait:'Finding you…',gps_deny:'Location is off. Pick your area below, or allow location in Settings.',gps_in:'You are in',gps_far:'Outside the areas we cover yet. Pick one below.',bite_t:'Biting in {m}',bite_none:'No data for this area yet.',peak:'Peak',good:'Good',closed:'Closed season — do not keep',seas_note:'Seasons are general guides for the area, not a guarantee. Closed seasons and protected areas apply.',moon_new:'New moon',moon_wax:'Waxing moon',moon_full:'Full moon',moon_wan:'Waning moon',moon_good:'Strong fishing days around now',moon_ok:'Average fishing days',moon_low:'Quieter fishing days',spot:'Open in Maps',moon_lbl:'Moon-based estimate',pw_t:'SAV Fishing Pro',pw_s:'Your free measurements are used up.',pw_1:'Unlimited fish measurements',pw_2:'Size rules for every area',pw_3:'Unlimited catch log',pw_m:'/ month',pw_buy:'Subscribe',pw_rest:'Restore purchases',pw_close:'Not now',terms:'Terms of Use',privacy:'Privacy Policy',manage:'Manage subscription',pw_legal:'Payment is charged to your Apple ID at confirmation of purchase. The subscription renews automatically every month unless it is cancelled at least 24 hours before the end of the current period. You can manage or cancel it in Settings → Apple ID → Subscriptions.',plan_pro:'Pro · active',plan_free:'Free · {n} free measurements left',pw_fail:'Purchase did not complete.',pw_notready:'Subscriptions are not available right now. Please try again later.',pw_norest:'No active subscription found.',take:'Take photo',choose:'Choose photo',tips:'Lay the fish flat. Put a bank card (or a ruler) right beside it, in the same plane. Hold the phone straight above, not at an angle.',refobj:'Reference object',refmm:'Length in mm',undo:'Undo',newphoto:'New photo',length:'Length',region:'Where are you fishing?',species:'Species',save:'Save to my log',search:'Search species',n_measure:'Measure',n_rules:'Size rules',n_log:'My catches',logfoot:'Your catch log is stored only on this phone.',
   s0:'1/4 Tap one END of the reference object',s1:'2/4 Tap the OTHER end of the reference object',s2:'3/4 Tap the fish’s snout (nose)',s3:'4/4 Tap the end of the tail (fork)',done:'Drag any point to adjust.',
   keep:'Legal size — you may keep it',small:'Too small — release it',big:'Too large — release it',check:'Pick a species to check the rule',nodata:'No rule data for this place. Check local rules.',
   min:'Minimum',max:'Maximum',empty:'No catches saved yet.',del:'Delete this catch?',disc:'Indicative only (data '+DATA_DATE+'). Rules change and also cover bag limits, closed seasons and protected areas. You are responsible for checking the official source before keeping any fish.',official:'Official rules',cm:'cm',none:'none',saved:'Saved',small_ref:'The reference object looks very small in the photo. Move closer for a better reading.',any:'— choose —'},
- km:{n_today:'ថ្ងៃនេះ',usegps:'📍 ប្រើទីតាំងខ្ញុំ',gps_wait:'កំពុងរកទីតាំង…',gps_deny:'ទីតាំងត្រូវបានបិទ។ ជ្រើសតំបន់ខាងក្រោម ឬអនុញ្ញាតទីតាំងក្នុង Settings។',gps_in:'អ្នកនៅ',gps_far:'នៅក្រៅតំបន់ដែលយើងគ្របដណ្តប់។ ជ្រើសមួយខាងក្រោម។',bite_t:'ត្រីកំពុងខាំក្នុង {m}',bite_none:'មិនទាន់មានទិន្នន័យសម្រាប់តំបន់នេះទេ។',peak:'ខ្លាំងបំផុត',good:'ល្អ',closed:'រដូវហាមឃាត់ កុំយក',seas_note:'រដូវជាការណែនាំទូទៅ មិនមែនការធានាទេ។ រដូវហាមឃាត់ និងតំបន់ការពារនៅតែអនុវត្ត។',moon_new:'ព្រះច័ន្ទថ្មី',moon_wax:'ព្រះច័ន្ទកំពុងពេញ',moon_full:'ព្រះច័ន្ទពេញ',moon_wan:'ព្រះច័ន្ទកំពុងរួញ',moon_good:'ថ្ងៃនេសាទល្អប្រហែលពេលនេះ',moon_ok:'ថ្ងៃនេសាទមធ្យម',moon_low:'ថ្ងៃនេសាទស្ងាត់ជាង',spot:'បើកក្នុង Maps',moon_lbl:'ប៉ាន់ស្មានតាមព្រះច័ន្ទ',pw_t:'SAV Fishing Pro',pw_s:'ការវាស់ឥតគិតថ្លៃរបស់អ្នកអស់ហើយ។',pw_1:'វាស់ត្រីគ្មានកំណត់',pw_2:'ច្បាប់ទំហំគ្រប់តំបន់',pw_3:'កំណត់ត្រាត្រីគ្មានកំណត់',pw_m:'/ ខែ',pw_buy:'ជាវ',pw_rest:'ស្ដារការទិញ',pw_close:'កុំទាន់',terms:'លក្ខខណ្ឌប្រើប្រាស់',privacy:'គោលការណ៍ឯកជនភាព',manage:'គ្រប់គ្រងការជាវ',pw_legal:'ការបង់ប្រាក់ត្រូវកាត់ពី Apple ID របស់អ្នកពេលបញ្ជាក់ការទិញ។ ការជាវបន្តដោយស្វ័យប្រវត្តិរៀងរាល់ខែ លើកលែងតែអ្នកបោះបង់យ៉ាងតិច 24 ម៉ោងមុនចប់រយៈពេលបច្ចុប្បន្ន។ គ្រប់គ្រង ឬបោះបង់ក្នុង Settings → Apple ID → Subscriptions។',plan_pro:'Pro · សកម្ម',plan_free:'ឥតគិតថ្លៃ · នៅសល់ {n} ដងវាស់',pw_fail:'ការទិញមិនបានបញ្ចប់។',pw_notready:'ការជាវមិនទាន់អាចប្រើបានទេ សូមព្យាយាមម្ដងទៀតពេលក្រោយ។',pw_norest:'រកមិនឃើញការជាវសកម្មទេ។',take:'ថតរូប',choose:'ជ្រើសរូបថត',tips:'ដាក់ត្រីឲ្យរាបស្មើ។ ដាក់កាតធនាគារ (ឬបន្ទាត់) នៅក្បែរវា ក្នុងប្លង់ដូចគ្នា។ ដាក់ទូរស័ព្ទត្រង់ពីលើ កុំងាក។',refobj:'វត្ថុយោង',refmm:'ប្រវែងជា mm',undo:'ត្រឡប់',newphoto:'រូបថតថ្មី',length:'ប្រវែង',region:'អ្នកនេសាទនៅឯណា?',species:'ប្រភេទត្រី',save:'រក្សាទុកក្នុងកំណត់ត្រា',search:'ស្វែងរកប្រភេទ',n_measure:'វាស់',n_rules:'ទំហំច្បាប់',n_log:'ត្រីរបស់ខ្ញុំ',logfoot:'កំណត់ត្រាត្រីរក្សាទុកតែក្នុងទូរស័ព្ទនេះប៉ុណ្ណោះ។',
+ km:{n_vid:'វីដេអូ',vid_t:'រៀននេសាទ',vid_s:'មេរៀនខ្លីៗក្នុង YouTube។ ពួកវាបើកក្នុង app YouTube ឬ Safari។',vid_watch:'មើលក្នុង YouTube',v1:'របៀបវាស់ និងចាត់ចែងត្រី',v1s:'ថែរក្សា ទំហំច្បាប់ និងការលែងត្រី',v2:'ចំណងខ្សែនេសាទដ៏ជាប់ណែន',v2s:'ចំណងសាមញ្ញរឹងមាំសម្រាប់អ្នកចាប់ផ្តើម',v3:'ការបោះ និងទាញសម្រាប់អ្នកចាប់ផ្តើម',v3s:'បច្ចេកទេស និងឧបករណ៍មូលដ្ឋាន',v4:'ចាប់ និងចម្អិនត្រីរបស់អ្នក',v4s:'សម្អាត កាត់ និងរូបមន្ត',v5:'សុវត្ថិភាពនេសាទលើទឹក',v5s:'អាវពាសសង្គ្រោះ អាកាសធាតុ និងជំនន់ទឹក',v6:'នេសាទក្នុងប្រទេសកម្ពុជា',v6s:'ទន្លេ បឹង និងឆ្នេរ',n_today:'ថ្ងៃនេះ',usegps:'📍 ប្រើទីតាំងខ្ញុំ',gps_wait:'កំពុងរកទីតាំង…',gps_deny:'ទីតាំងត្រូវបានបិទ។ ជ្រើសតំបន់ខាងក្រោម ឬអនុញ្ញាតទីតាំងក្នុង Settings។',gps_in:'អ្នកនៅ',gps_far:'នៅក្រៅតំបន់ដែលយើងគ្របដណ្តប់។ ជ្រើសមួយខាងក្រោម។',bite_t:'ត្រីកំពុងខាំក្នុង {m}',bite_none:'មិនទាន់មានទិន្នន័យសម្រាប់តំបន់នេះទេ។',peak:'ខ្លាំងបំផុត',good:'ល្អ',closed:'រដូវហាមឃាត់ កុំយក',seas_note:'រដូវជាការណែនាំទូទៅ មិនមែនការធានាទេ។ រដូវហាមឃាត់ និងតំបន់ការពារនៅតែអនុវត្ត។',moon_new:'ព្រះច័ន្ទថ្មី',moon_wax:'ព្រះច័ន្ទកំពុងពេញ',moon_full:'ព្រះច័ន្ទពេញ',moon_wan:'ព្រះច័ន្ទកំពុងរួញ',moon_good:'ថ្ងៃនេសាទល្អប្រហែលពេលនេះ',moon_ok:'ថ្ងៃនេសាទមធ្យម',moon_low:'ថ្ងៃនេសាទស្ងាត់ជាង',spot:'បើកក្នុង Maps',moon_lbl:'ប៉ាន់ស្មានតាមព្រះច័ន្ទ',pw_t:'SAV Fishing Pro',pw_s:'ការវាស់ឥតគិតថ្លៃរបស់អ្នកអស់ហើយ។',pw_1:'វាស់ត្រីគ្មានកំណត់',pw_2:'ច្បាប់ទំហំគ្រប់តំបន់',pw_3:'កំណត់ត្រាត្រីគ្មានកំណត់',pw_m:'/ ខែ',pw_buy:'ជាវ',pw_rest:'ស្ដារការទិញ',pw_close:'កុំទាន់',terms:'លក្ខខណ្ឌប្រើប្រាស់',privacy:'គោលការណ៍ឯកជនភាព',manage:'គ្រប់គ្រងការជាវ',pw_legal:'ការបង់ប្រាក់ត្រូវកាត់ពី Apple ID របស់អ្នកពេលបញ្ជាក់ការទិញ។ ការជាវបន្តដោយស្វ័យប្រវត្តិរៀងរាល់ខែ លើកលែងតែអ្នកបោះបង់យ៉ាងតិច 24 ម៉ោងមុនចប់រយៈពេលបច្ចុប្បន្ន។ គ្រប់គ្រង ឬបោះបង់ក្នុង Settings → Apple ID → Subscriptions។',plan_pro:'Pro · សកម្ម',plan_free:'ឥតគិតថ្លៃ · នៅសល់ {n} ដងវាស់',pw_fail:'ការទិញមិនបានបញ្ចប់។',pw_notready:'ការជាវមិនទាន់អាចប្រើបានទេ សូមព្យាយាមម្ដងទៀតពេលក្រោយ។',pw_norest:'រកមិនឃើញការជាវសកម្មទេ។',take:'ថតរូប',choose:'ជ្រើសរូបថត',tips:'ដាក់ត្រីឲ្យរាបស្មើ។ ដាក់កាតធនាគារ (ឬបន្ទាត់) នៅក្បែរវា ក្នុងប្លង់ដូចគ្នា។ ដាក់ទូរស័ព្ទត្រង់ពីលើ កុំងាក។',refobj:'វត្ថុយោង',refmm:'ប្រវែងជា mm',undo:'ត្រឡប់',newphoto:'រូបថតថ្មី',length:'ប្រវែង',region:'អ្នកនេសាទនៅឯណា?',species:'ប្រភេទត្រី',save:'រក្សាទុកក្នុងកំណត់ត្រា',search:'ស្វែងរកប្រភេទ',n_measure:'វាស់',n_rules:'ទំហំច្បាប់',n_log:'ត្រីរបស់ខ្ញុំ',logfoot:'កំណត់ត្រាត្រីរក្សាទុកតែក្នុងទូរស័ព្ទនេះប៉ុណ្ណោះ។',
   s0:'1/4 ចុចចុងម្ខាងនៃវត្ថុយោង',s1:'2/4 ចុចចុងម្ខាងទៀតនៃវត្ថុយោង',s2:'3/4 ចុចត្រង់ច្រមុះត្រី',s3:'4/4 ចុចត្រង់ចុងកន្ទុយ',done:'អូសចំណុចណាមួយដើម្បីកែ។',
   keep:'ទំហំត្រឹមត្រូវ អាចយកបាន',small:'តូចពេក សូមលែងវាទៅ',big:'ធំពេក សូមលែងវាទៅ',check:'ជ្រើសប្រភេទត្រី ដើម្បីពិនិត្យច្បាប់',nodata:'គ្មានទិន្នន័យច្បាប់សម្រាប់កន្លែងនេះ។ សូមពិនិត្យច្បាប់ក្នុងស្រុក។',
   min:'អប្បបរមា',max:'អតិបរមា',empty:'មិនទាន់មានត្រីរក្សាទុកទេ។',del:'លុបត្រីនេះ?',disc:'ជាការណែនាំប៉ុណ្ណោះ (ទិន្នន័យ '+DATA_DATE+')។ ច្បាប់អាចប្តូរ ហើយមានកំណត់ចំនួន រដូវហាមឃាត់ និងតំបន់ការពារ។ អ្នកទទួលខុសត្រូវពិនិត្យប្រភពផ្លូវការមុនយកត្រី។',official:'ច្បាប់ផ្លូវការ',cm:'cm',none:'គ្មាន',saved:'បានរក្សាទុក',small_ref:'វត្ថុយោងមើលទៅតូចណាស់ក្នុងរូប។ សូមឆ្កៀតជិតជាងនេះ។',any:'— ជ្រើស —'}
@@ -151,10 +177,10 @@ var T={
 var lang='en';try{lang=localStorage.getItem('sf_lang')||(/^km/i.test(navigator.language)?'km':'en')}catch(e){}
 function t(k){return (T[lang]&&T[lang][k])||T.en[k]||k}
 function $(i){return document.getElementById(i)}
-function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=t(e.getAttribute('data-t'))});$('lang').textContent=lang==='en'?'ខ្មែរ':'EN';$('rdisc').innerHTML=esc(t('disc'))+' <span id="srcl"></span>';fillRefs();fillRegions();renderToday();step();verdict();renderRules();renderLog()}
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=t(e.getAttribute('data-t'))});$('lang').textContent=lang==='en'?'ខ្មែរ':'EN';$('rdisc').innerHTML=esc(t('disc'))+' <span id="srcl"></span>';fillRefs();fillRegions();renderToday();renderVideos();step();verdict();renderRules();renderLog()}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 /* ---------- tabs ---------- */
-document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});['today','measure','rules','log'].forEach(function(p){$('p-'+p).classList.toggle('hide',p!==b.dataset.p)});if(b.dataset.p==='log')renderLog();$('p-'+b.dataset.p).scrollIntoView()}});
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});['today','measure','rules','videos','log'].forEach(function(p){$('p-'+p).classList.toggle('hide',p!==b.dataset.p)});if(b.dataset.p==='log')renderLog();$('p-'+b.dataset.p).scrollIntoView()}});
 $('lang').onclick=function(){lang=lang==='en'?'km':'en';try{localStorage.setItem('sf_lang',lang)}catch(e){}applyLang()};
 /* ---------- selects ---------- */
 function fillRefs(){var s=$('ref'),v=s.value||'card';s.innerHTML=REFS.map(function(r){return '<option value="'+r[0]+'">'+esc(r[1])+'</option>'}).join('');s.value=v}
@@ -181,7 +207,7 @@ function seg(a,b,c){cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.
 function draw(){if(!img)return;cx.drawImage(img,0,0,cv.width,cv.height);if(pts.length>1)seg(pts[0],pts[1],'#ffc857');if(pts.length>3)seg(pts[2],pts[3],'#2ee6c5');pts.forEach(function(p,i){dot(p,i<2?'#ffc857':'#2ee6c5',i<2?'R':'F')})}
 function refMm(){var v=$('ref').value;if(v==='custom')return parseFloat($('refmm').value)||0;for(var i=0;i<REFS.length;i++)if(REFS[i][0]===v)return REFS[i][2];return 0}
 function recalc(){var ok=pts.length===4&&refMm()>0;$('m-res').classList.toggle('hide',!ok);if(!ok)return;var rp=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]),fp=Math.hypot(pts[3][0]-pts[2][0],pts[3][1]-pts[2][1]);if(rp<5){$('m-res').classList.add('hide');return}lenCm=fp/rp*refMm()/10;countOnce();$('len').textContent=lenCm.toFixed(1);verdict(rp<cv.width*.06?t('small_ref'):'')}
-function verdict(extra){var el=$('verdict');if(typeof extra!=='string')extra='';if(!img||pts.length<4){el.innerHTML='';return}var sp=$('species').value,R=REGIONS[region],h='';if(!R.src&&!Object.keys(R.sp).length)h='<span class="badge v-warn">'+esc(t('nodata'))+'</span>';else if(!sp)h='<span class="badge v-warn">'+esc(t('check'))+'</span>';else{var r=R.sp[sp];if(!r)h='';else{var mn=r[0],mx=r[1],c=lenCm<mn?['v-bad','small']:(mx&&lenCm>mx)?['v-bad','big']:['v-ok','keep'];h='<span class="badge '+c[0]+'">'+esc(t(c[1]))+'</span><div class="hint">'+esc(t('min'))+': '+mn+' cm · '+esc(t('max'))+': '+(mx?mx+' cm':esc(t('none')))+'</div>'}}if(extra)h+='<div class="hint" style="color:var(--warn)">'+esc(extra)+'</div>';h+='<div class="hint" style="font-size:12px">'+esc(t('disc'))+'</div>';el.innerHTML=h}
+function verdict(extra){var el=$('verdict');if(typeof extra!=='string')extra='';if(!img||pts.length<4){el.innerHTML='';return}var sp=$('species').value,R=REGIONS[region],h='';if(!R.src&&!Object.keys(R.sp).length)h='<span class="badge v-warn">'+esc(t('nodata'))+'</span>';else if(!sp)h='<span class="badge v-warn">'+esc(t('check'))+'</span>';else{var r=R.sp[sp];if(!r)h='';else{var mn=r[0],mx=r[1],c=lenCm<mn?['v-bad','small']:(mx&&lenCm>mx)?['v-bad','big']:['v-ok','keep'];h='<span class="badge '+c[0]+'">'+esc(t(c[1]))+'</span><div class="hint">'+esc(t('min'))+': '+mn+' cm · '+esc(t('max'))+': '+(mx?mx+' cm':esc(t('none')))+'</div>'}}if(extra)h+='<div class="hint" style="color:var(--warn)">'+esc(extra)+'</div>';h+='<div class="hint" style="font-size:12px">'+esc(t('disc'))+'</div>';var was=el.getAttribute('data-ok');var ok=h.indexOf('v-ok')>=0&&h.indexOf('badge v-ok')>=0&&/keep/i.test(h)?'1':'';el.innerHTML=h;el.setAttribute('data-ok',ok);if(ok&&!was)bubbles()}
 $('save').onclick=function(){var sp=$('species').value,rec={id:Date.now(),len:Math.round(lenCm*10)/10,sp:sp,region:region,ts:new Date().toISOString(),th:thumb,loc:here},L=getLog();L.unshift(rec);try{localStorage.setItem('sf_log',JSON.stringify(L))}catch(e){alert('Storage full')}var b=$('save');b.textContent='✓ '+t('saved');setTimeout(function(){b.textContent=t('save')},1400)};
 function getLog(){try{return JSON.parse(localStorage.getItem('sf_log')||'[]')}catch(e){return[]}}
 /* ---------- rules ---------- */
@@ -200,6 +226,16 @@ function renderToday(){var d=new Date(),m=d.getMonth()+1,mi=moonInfo(d);
  var rows=Object.keys(S).map(function(n){var e=S[n],c=e.c&&e.c.indexOf(m)>=0,pk=e.p.indexOf(m)>=0,g=e.g.indexOf(m)>=0;return{n:n,c:c,sc:c?-1:pk?2:g?1:0}}).filter(function(r){return r.sc!==0}).sort(function(a,b){return b.sc-a.sc});
  $('bite').innerHTML=rows.length?rows.map(function(r){var b=r.c?'<span class="badge v-bad">'+esc(t('closed'))+'</span>':r.sc===2?'<span class="badge v-ok">'+esc(t('peak'))+'</span>':'<span class="badge v-warn">'+esc(t('good'))+'</span>';return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:8px"><span>'+esc(r.n)+'</span>'+b+'</div>'}).join(''):'<div class="hint">'+esc(t('bite_none'))+'</div>'}
 $('gps').onclick=function(){var w=$('where');if(!navigator.geolocation){w.textContent=t('gps_deny');return}w.textContent=t('gps_wait');navigator.geolocation.getCurrentPosition(function(p){here={lat:p.coords.latitude,lon:p.coords.longitude};var r=detect(here.lat,here.lon);if(r){setRegion(r);w.textContent=t('gps_in')+' '+REGIONS[r].n}else w.textContent=t('gps_far')},function(){w.textContent=t('gps_deny')},{enableHighAccuracy:false,timeout:15000,maximumAge:300000})};
+/* ---------- videos ---------- */
+// To feature a specific video, add its YouTube ID here (the 11 characters after v=): VIDEOS.push({id:'XXXXXXXXXXX',title:'...',sub:'...'})
+var VIDEOS=[];
+var TOPICS=[['🎣','v1','v1s','how to measure and handle fish catch and release'],['🪢','v2','v2s','fishing knots for beginners palomar'],['🌊','v3','v3s','beginner fishing how to cast and retrieve'],['🍳','v4','v4s','how to clean and fillet a fish'],['🦺','v5','v5s','fishing safety life jacket tides'],['🇰🇭','v6','v6s','fishing in Cambodia']];
+function ytSearch(q){return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q)}
+function renderVideos(){
+ $('vfeat').innerHTML=VIDEOS.map(function(v){return '<a class="card vid" href="https://www.youtube.com/watch?v='+encodeURIComponent(v.id)+'" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/hqdefault.jpg" alt=""><div><div class="t">'+esc(v.title)+'</div><div class="s">'+esc(v.sub||t('vid_watch'))+'</div></div></a>'}).join('');
+ $('vlist').innerHTML=TOPICS.map(function(x){return '<a class="card vid" href="'+ytSearch(x[3])+'" target="_blank" rel="noopener"><div class="ic">'+x[0]+'</div><div><div class="t">'+esc(t(x[1]))+'</div><div class="s">'+esc(t(x[2]))+' · ▶ YouTube</div></div></a>'}).join('')}
+// little bubbles when a fish is a legal size
+function bubbles(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;var r=$('verdict').getBoundingClientRect();for(var i=0;i<7;i++){(function(i){setTimeout(function(){var e=document.createElement('div');e.className='bubble';e.textContent=['🫧','🐟','✨'][i%3];e.style.left=(r.left+20+Math.random()*Math.max(60,r.width-60))+'px';e.style.top=(r.top+10)+'px';document.body.appendChild(e);setTimeout(function(){e.remove()},1700)},i*110)})(i)}}
 /* ---------- subscription ---------- */
 var FREE=3,used=0,pro=false,pkg=null,hasIap=!!window.SF_IAP;
 try{used=+localStorage.getItem('sf_used')||0}catch(e){}
@@ -217,7 +253,7 @@ $('pw-rest').onclick=restore;$('st-rest').onclick=restore;
 function allowed(){if(pro||!hasIap)return true;if(used<FREE)return true;showPaywall();return false}
 var counted=false;function countOnce(){if(counted||pro||!hasIap)return;counted=true;used++;try{localStorage.setItem('sf_used',used)}catch(e){}planUI()}
 refreshPro();
-applyLang();planUI();renderToday();
+applyLang();planUI();renderToday();renderVideos();
 </script>
 </body>
 </html>
