@@ -198,10 +198,11 @@ function openUser(id){var u=id?U[idx(U,id)]:{id:"",name:"",active:true};if(!u)re
   if((!id||code)&&code.length<4){toast(t("staff_code_short"));return}
   api("POST","users",{id:id||undefined,name:name,code:code||undefined,active:id?$("uu_act").checked:true}).then(function(r){$("dlg").close();if(!id&&r&&r.login)alert(t("staff_login_is",{l:r.login}));return sync()}).then(function(){render()}).catch(function(e){if(e&&e.code==="auth")sessionEnd();else if(e&&e.code==="duplicate")toast(t("staff_dup"));else toast(t("net_err"))})}}
 var dutyOn=false,dutyWatch=null,dutyLast=0,wakeLock=null;
+var dutyWarn=0;
 function dutyStart(){if(!navigator.geolocation){toast(t("loc_denied"));return}
  if(!load("ajl_consent",false)){if(!confirm(t("duty_consent")))return;save("ajl_consent",true)}
  dutyOn=true;dutyLast=0;
- dutyWatch=navigator.geolocation.watchPosition(function(p){var n=Date.now();if(n-dutyLast<20000)return;dutyLast=n;myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};api("POST","loc",{lat:myPos.lat,lng:myPos.lng,acc:myPos.acc,duty:true}).catch(function(e){if(e&&e.code==="auth")sessionEnd()})},function(){dutyStop(true);toast(t("loc_denied"));render()},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+ dutyWatch=navigator.geolocation.watchPosition(function(p){var n=Date.now();if(n-dutyLast<20000)return;dutyLast=n;myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};api("POST","loc",{lat:myPos.lat,lng:myPos.lng,acc:myPos.acc,duty:true}).catch(function(e){if(e&&e.code==="auth")sessionEnd()})},function(e){if(e&&e.code===1){dutyStop(true);toast(t("loc_denied"));render()}else if(Date.now()-dutyWarn>60000){dutyWarn=Date.now();toast(t("loc_fail"))}},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){})}catch(e){}
  render()}
 function dutyStop(quiet){if(dutyWatch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(dutyWatch);dutyWatch=null;dutyOn=false;try{if(wakeLock)wakeLock.release()}catch(e){}wakeLock=null;api("POST","loc",{duty:false}).catch(function(){});if(!quiet)render()}
@@ -336,7 +337,8 @@ function vLoc(){var h=(CLOUD?'<div class="card"><h2>'+ic("truck")+esc(t("duty_ti
  return h+'<div class="note">'+esc(t(CLOUD?"loc_note2":"loc_note"))+"</div>"}
 function getPos(cb,btn){if(!navigator.geolocation){toast(t("loc_denied"));return}
  if(btn){btn.disabled=true;btn.textContent=t("loc_wait")}
- navigator.geolocation.getCurrentPosition(function(p){cb({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy})},function(){if(btn)btn.disabled=false;toast(t("loc_denied"));render()},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
+ var ok=function(p){cb({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy})},bad=function(e){if(btn)btn.disabled=false;toast(t(e&&e.code===1?"loc_denied":"loc_fail"));render()};
+ navigator.geolocation.getCurrentPosition(ok,function(e){if(e&&e.code===1){bad(e);return}navigator.geolocation.getCurrentPosition(ok,bad,{enableHighAccuracy:false,timeout:20000,maximumAge:300000})},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
 
 function render(){nav();document.documentElement.lang=LANG;var a=$("app");
  $("hm").style.visibility=AUTH==="app"?"visible":"hidden";$("biz").innerHTML=esc(S.name)+"<small>by Soramma</small>";
