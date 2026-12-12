@@ -2,9 +2,9 @@
 
 - Name: SAV Fishing · Bundle ID: com.soramma.savfishing · SKU: savfishing1
 - Subtitle (max 30): Measure fish & check size rules
-- Category: Sports (secondary: Lifestyle) · Price: decide (free or paid) · Age rating 4+
+- Category: Sports (secondary: Lifestyle) · Price: PAID, one-time, no In-App Purchase (suggest US$2.99–4.99; pick in ASC → Pricing) · Age rating 4+
 - Keywords: fishing,fish,measure,size limit,catch log,angler,bream,barramundi,flathead,rules,tackle
-- Support URL: https://soramma.app/support · Privacy URL: needs a page (data stays on the phone; no account, no tracking)
+- Support URL: https://soramma.app/support · Privacy URL: https://play.soramma.app/fishing-privacy/ (page is in this repo; goes live after merge to main + Cloudflare deploy)
 - App Privacy: **Data Not Collected** (everything is stored on the phone; no network calls).
 
 Description:
