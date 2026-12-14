@@ -11,6 +11,9 @@ html=html.replace('<meta name="robots" content="noindex,nofollow">\n','');
 html=html.replace('./lib/pdf.min.mjs','./lib/pdf.min.js').replace('./lib/pdf.worker.min.mjs','./lib/pdf.worker.min.js');
 if(html.includes('.mjs'))throw new Error('.mjs reference left');
 // PAID app (one-time price in App Store Connect): no In-App Purchase, so window.SA_IAP is never defined and every feature is unlocked.
+// native share sheet (bundled from src/share.js)
+require('esbuild').buildSync({entryPoints:[path.join(__dirname,'..','src','share.js')],bundle:true,format:'iife',minify:true,outfile:path.join(out,'share.js')});
+{const i=html.indexOf('<script');if(i<0)throw new Error('no script tag');html=html.slice(0,i)+'<script src="share.js"></script>\n'+html.slice(i);}
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(src,'i18n.js'),path.join(out,'i18n.js'));
 let m=fs.readFileSync(path.join(src,'lib','pdf.min.mjs'),'utf8').replace(/pdf\.worker\.mjs/g,'pdf.worker.min.js');
