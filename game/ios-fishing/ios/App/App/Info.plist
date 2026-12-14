@@ -69,7 +69,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a photo of your catch to measure it. Photos stay on your phone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is used on your phone to pick your fishing area and to save where you caught a fish. It is never uploaded.</string>
+	<string>Your location is used to pick your fishing area and show local weather and tides. Your approximate location is sent to a weather service (Open-Meteo) for this. A catch's location is shared only if you choose to post it.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
