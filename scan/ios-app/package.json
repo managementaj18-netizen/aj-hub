@@ -9,6 +9,7 @@
     "open": "npx cap open ios"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
     "@capacitor/cli": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/filesystem": "^8.1.6",

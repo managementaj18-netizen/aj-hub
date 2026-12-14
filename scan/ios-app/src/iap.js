@@ -26,3 +26,19 @@ window.SA_NATIVE_SHARE={
   },
   text:function(txt){return Share.share({text:txt})}
 };
+
+// Files sent to the app from other apps (iPhone Share sheet -> "S&A Doc Scan"): PDF or photo opens in the scanner.
+import {App} from '@capacitor/app';
+function deliver(f){if(window.SA_ON_FILE)window.SA_ON_FILE(f);else(window.SA_PENDING=window.SA_PENDING||[]).push(f)}
+function openIncoming(url){
+  if(!url||!/^file:/i.test(url))return;
+  var name=decodeURIComponent(url.split('/').pop().split('?')[0])||'file';
+  var ext=(name.split('.').pop()||'').toLowerCase();
+  var mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',heic:'image/heic',gif:'image/gif',webp:'image/webp'}[ext]||'application/octet-stream';
+  Filesystem.readFile({path:url}).then(function(r){
+    var bin=atob(r.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    deliver(new File([u],name,{type:mime}));
+  }).catch(function(e){window.SA_INCOMING_ERR=String(e&&e.message||e)});
+}
+App.addListener('appUrlOpen',function(e){openIncoming(e&&e.url)});
+App.getLaunchUrl().then(function(r){if(r&&r.url)openIncoming(r.url)}).catch(function(){});
