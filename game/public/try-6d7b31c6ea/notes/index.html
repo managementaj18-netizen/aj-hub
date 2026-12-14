@@ -193,6 +193,7 @@ dialog input[type=text]{width:100%;border:1px solid var(--line);background:var(-
 <div id="camTop"><button class="ib" id="camX">✕</button><div class="camModes" id="camModes"></div><button class="ib" id="camRot">⟳</button></div>
 <div id="camFltRow" class="camModes"></div><div id="camBot"><span id="camTh"></span><button id="camShot" aria-label="Capture"></button><button class="btn" id="camDone"></button></div></div>
 <dialog id="rdlg"><h2 id="rT"></h2><input type="text" id="rName" maxlength="80"><div class="row"><button id="rCancel"></button><button class="ok" id="rOk"></button></div></dialog>
+<dialog id="shdlg"><h2 id="shT"></h2><div id="shList" style="display:flex;flex-direction:column;gap:8px"></div><div class="row"><button id="shClose"></button></div></dialog>
 <dialog id="ldlg" class="lang-sheet"><h2 id="lT"></h2><div id="lList"></div><div class="row"><button id="lClose"></button></div></dialog>
 <dialog id="pdlg"><h2 id="pT"></h2><div class="about" id="pWhy"></div><ul class="pfeat" id="pFeat"></ul><div class="row" style="flex-direction:column;gap:8px"><button class="ok" id="pBuy"></button><button id="pRest"></button><button id="pClose"></button></div></dialog>
 <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
@@ -543,10 +544,28 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 function showTab(w) { const p = w === "pdf"; $("pdfPane").classList.toggle("off", !p); $("notePane").classList.toggle("off", p); $("tabPdf").classList.toggle("on", p); $("tabNote").classList.toggle("on", !p); if (p && pdf) setTimeout(render, 0); }
 $("tabPdf").onclick = () => showTab("pdf"); $("tabNote").onclick = () => { flush(); showTab("note"); drawNote(); };
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (reading && pdf) render(); }, 200); });
-$("export").onclick = async () => { await flush(); if (!cur) return; let s = cur.title + "\n" + "=".repeat(Math.min(40, cur.title.length)) + "\n\n"; if ((cur.all || "").trim()) s += cur.all.trim() + "\n\n";
+async function notesText() { await flush(); if (!cur) return ""; let s = cur.title + "\n" + "=".repeat(Math.min(40, cur.title.length)) + "\n\n"; if ((cur.all || "").trim()) s += cur.all.trim() + "\n\n";
   Object.keys(cur.pages || {}).map(Number).sort((a, b) => a - b).forEach(n => { const x = (cur.pages[n] || "").trim(); if (x) s += "— " + t("page") + " " + n + " —\n" + x + "\n\n"; });
+  return s; }
+const safeName = n => (n || "notes").replace(/[^\w\u00C0-\uFFFF\- ]+/g, "_").trim().slice(0, 60) || "notes";
+async function shareText(s) {
+  if (window.SA_NATIVE_SHARE) { try { await SA_NATIVE_SHARE.text(s); } catch (e) { if (!/cancel/i.test(String(e && e.message || e))) toast(String(e && e.message || e)); } return; }
   try { if (navigator.share) { await navigator.share({ title: cur.title, text: s }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(s); toast(t("copied")); } catch (e) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "text/plain" })); a.download = cur.title + ".txt"; a.click(); } };
+  try { await navigator.clipboard.writeText(s); toast(t("copied")); } catch (e) { shareFile(new Blob([s], { type: "text/plain" }), safeName(cur.title) + ".txt"); } }
+async function shareFile(blob, name) {
+  if (window.SA_NATIVE_SHARE) { try { await SA_NATIVE_SHARE.file(blob, name); } catch (e) { if (!/cancel/i.test(String(e && e.message || e))) toast(String(e && e.message || e)); } return; }
+  try { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+$("export").onclick = async () => {
+  const s = await notesText(); if (!cur) return; const has = !!(cur.pdf), cv = has && $("view").querySelector("canvas"), hasNotes = !!s.trim() && (Object.keys(cur.pages || {}).length || (cur.all || "").trim());
+  const opts = []; if (hasNotes) { opts.push(["sh_text", () => shareText(s)]); opts.push(["sh_txt", () => shareFile(new Blob([s], { type: "text/plain" }), safeName(cur.title) + ".txt")]); }
+  if (has) opts.push(["sh_pdf", () => shareFile(cur.pdf, safeName(cur.title) + ".pdf")]);
+  if (cv) opts.push(["sh_img", () => cv.toBlob(b => { if (b) shareFile(b, safeName(cur.title) + "-" + t("page") + page + ".png"); }, "image/png")]);
+  if (!opts.length) { toast(t("sh_none")); return; }
+  $("shT").textContent = t("share"); $("shClose").textContent = t("cancel");
+  $("shList").innerHTML = ""; opts.forEach(([k, fn]) => { const b = document.createElement("button"); b.textContent = t(k); b.style.cssText = "padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;text-align:left;min-height:48px"; b.onclick = () => { $("shdlg").close(); fn(); }; $("shList").appendChild(b); });
+  $("shdlg").showModal(); };
+$("shClose").onclick = () => $("shdlg").close();
 
 
 /* ---------- optional account + sync ---------- */
