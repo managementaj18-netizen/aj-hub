@@ -6,7 +6,8 @@
                  print, and see which staff have signed (and on which version)
    - Staff page: #f/rules → read, tick, sign → goes to the boss
    Rules live in the saved config the tablets already load: cfg.work.rules = {at, list:[…]}.
-   Until the boss changes something, the built-in 25 rules below (copied word for word) are used.
+   Until the boss changes something, the built-in rules below are used: the original 25, minus the old
+   holiday x2 rule, with the late rule and the four leave / damage rules taken from pmsuite (Dec 2026).
    A signature is stored as an ordinary {type:'msgack', msgId:'rules'} record, a type the server already
    accepts, together with the full text that was signed, so later edits never change a signed copy.
    ===================================================================== */
@@ -38,15 +39,18 @@ const DEF_RULES=[
 'ប្រសិនបើនរណាម្នាក់មិនធ្វើការងារតាមកាលវិភាគខាងលើ ត្រូវពិន័យដូចជា កាត់ប្រាក់ខែ, កាតថ្ងៃសម្រាក, ពន្យាថ្ងៃបើកលុយ',
 'សម្រាប់បុគ្គលិកដែលឈប់ធ្វើការយល់ព្រមពីក្រុមហ៊ុន ឬបុគ្គលិកដែលត្រូវបញ្ឈប់ពីខាងក្រុមហ៊ុន មិនអាចបើកលុយបានភ្លាមៗនោះទេ បន្ទាប់ពីថ្ងៃឈប់បាន ៧ ថ្ងៃទើបខាងក្រុមហ៊ុនបើកអោយ ក្នុងរយះពេលហ្នឹងថាតើបុគ្គលិកដែលឈប់នោះមានអ្វីខ្វះខាតបន្សល់ទុកឬអត់ ងាយស្រួលខាងក្រុមហ៊ុនកាត់កងឬហៅមកទទួលខុសត្រូវ',
 'សម្រាប់បុគ្គលិកដែលឈប់ធ្វើការដោយខ្លួនឯងដែលមិនទាន់យល់ព្រមពីក្រុមហ៊ុន គឺសម្រាប់ថ្ងៃបើកប្រាក់ ក្រុមហ៊ុនសម្រេចបើកតាមពេលវេលាក្រុមហ៊ុនជាអ្នកកំណត់បើក ប៉ុន្តែមិនអាចបើកអោយក្រោយឈប់ពីការងារបានរយះពេល ១ អាទិត្យបានទេ ដោយមិនមានលក្ខខ័ន្ទតវ៉ាអ្វីឡើយ',
-'សម្រាប់ថ្ងៃបុណ្យទាន ប្រសិនបើមានបុគ្គលិកឈប់ ត្រូវកាត់ចំនួនថ្ងៃដែលឈប់គុណនឹង ២',
 'សម្រាប់បុគ្គលិកឈប់អត់ច្បាប់ដែលក្រុមហ៊ុនមិនបានត្រៀមទុកមុន មានដូចជា (ធុរៈផ្ទាល់ខ្លួនបន្ទាន់, ឬមួយឈឺភ្លាមៗ) បើសិនជាក្រុមហ៊ុនអាចរៀបចំទាន់ OK តែបើសិនជាមិនអាចទេ សូមបុគ្គលិកមករង់ចាំនៅក្រុមហ៊ុនសិន ទម្រាំក្រុមហ៊ុនអាចទាក់ទងអ្នកមកជំនួសបាន។ យ៉ាងហោចណាស់ក៏ទុកពេលអោយក្រុមហ៊ុនអា ៥ ម៉ោងក្នុងការរកមនុស្សមកជំនួស បើមិនដូច្នេះទេ បុគ្គលិកត្រូវទទួលខុសត្រូវការខូចខាតរបស់ក្រុមហ៊ុនទាំងអស់',
-'ក្នុងករណីមកយឺត ៥ នាទីឬ ១០ នាទី មិនមានបញ្ហាអ្វីទេ ប៉ុន្តែបើលើកពីនឹង ក្រុមហ៊ុននិងពិន័យកាត់ប្រាក់ខែទៅតាមហ្និង',
-'ក្នុងករណីមិនមានការចាំបាច់ សូមកុំចេញទៅក្រៅក្នុងម៉ោងការងារ ប្រសិនបើមានបញ្ហាអ្វី ក្រុមហ៊ុនមិនទទួលខុសត្រូវទេ'];
+'ការមកយឺត៖ កាត់ប្រាក់ខែក្នុងមួយលើក តាមចំនួននាទីដែលយឺត — ៥ ដល់ ១៥ នាទី $0.50 · ១៦ ដល់ ៣០ នាទី $1 · ៣១ ដល់ ៦០ នាទី $2 · លើសពី ៦០ នាទី $3។',
+'ក្នុងករណីមិនមានការចាំបាច់ សូមកុំចេញទៅក្រៅក្នុងម៉ោងការងារ ប្រសិនបើមានបញ្ហាអ្វី ក្រុមហ៊ុនមិនទទួលខុសត្រូវទេ',
+'ការឈប់ដោយមានការអនុញ្ញាតពីក្រុមហ៊ុន៖ កាត់ប្រាក់ខែតាមចំនួនថ្ងៃដែលបានឈប់។ ឈប់កន្លះថ្ងៃ កាត់កន្លះថ្ងៃ។',
+'ការឈប់ដោយគ្មានច្បាប់ ឬសម្រេចចិត្តឈប់ដោយខ្លួនឯង៖ កាត់ប្រាក់ខែគុណនឹង ២ ក្នុងមួយថ្ងៃដែលឈប់ បូកថ្លៃបាយនៃថ្ងៃនោះ។',
+'ការឈប់ចំថ្ងៃដែលក្រុមហ៊ុនហាមឈប់ (ថ្ងៃច័ន្ទ, សុក្រ, សៅរ៍, អាទិត្យ និងថ្ងៃបុណ្យទានធំ) ដោយគ្មានការអនុញ្ញាត៖ កាត់ប្រាក់ខែគុណនឹង ៣ ក្នុងមួយថ្ងៃដែលឈប់ បូកថ្លៃបាយនៃថ្ងៃនោះ។',
+'ការធ្វើឲ្យខូចខាតសម្ភារៈរបស់ក្រុមហ៊ុន៖ កាត់ប្រាក់ខែតាមតម្លៃសម្ភារៈដែលខូច។'];
 
 const work=()=>{ const c=AC().get(); if(!c.work||typeof c.work!=='object') c.work={}; return c.work; };
 const saved=()=>{ const r=work().rules; return r&&Array.isArray(r.list)?r:null; };
 const rules=()=>{ const r=saved(); return r?r.list.map(String):DEF_RULES; };
-const ver=()=>{ const r=saved(); return r&&r.at?String(r.at):''; };          /* '' = the original 25 rules */
+const ver=()=>{ const r=saved(); return r&&r.at?String(r.at):''; };          /* '' = the built-in rules */
 const norm=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
 const day=iso=>iso?new Date(iso).toLocaleDateString('en-GB',{timeZone:'Asia/Phnom_Penh',day:'2-digit',month:'2-digit',year:'numeric'}):'';
 const one=s=>String(s||'').replace(/\s*\n+\s*/g,' ').trim().slice(0,MAX_RULE);
