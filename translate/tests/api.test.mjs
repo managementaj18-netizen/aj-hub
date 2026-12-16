@@ -18,6 +18,14 @@ r=await call('stt',{body:wav});ok(r.s===200&&r.j.text==='hello world','stt retur
 r=await call('stt',{body:new Uint8Array(0)});ok(r.s===400,'empty audio rejected');
 r=await call('stt',{body:new Uint8Array(7*1024*1024)});ok(r.s===413,'audio over 6 MB rejected');
 r=await call('stt',{body:wav,env:{ACCESS_CODE:'secret'}});ok(r.s===503&&r.j.error==='no_ai','clear error when the AI binding is missing');
-let last;for(let i=0;i<32;i++)last=await call('translate',{json:{text:'hi',from:'en',to:'km'},ip:'9.9.9.9'});ok(last.s===429,'too many requests from one address are slowed down');
+let last;for(let i=0;i<62;i++)last=await call('translate',{json:{text:'hi',from:'en',to:'km'},ip:'9.9.9.9'});ok(last.s===429,'too many requests from one address are slowed down');
 r=await call('translate',{method:'GET'});ok(r.s===404,'GET is not allowed on data routes');
 const boom={async run(){throw new Error('model down')}};r=await call('translate',{json:{text:'hi',from:'en',to:'km'},env:{AI:boom,ACCESS_CODE:'secret'},ip:'3.3.3.3'});ok(r.s===500&&r.j.error==='server','model failure becomes a clean 500');
+
+// public mode: translate without a code, voice stays locked, daily cap
+const pub={AI,PUBLIC:'1'};
+r=await call('ping',{method:'GET',env:pub});ok(r.j.public===true&&r.j.locked===false,'public mode is reported by ping');
+r=await call('translate',{json:{text:'hi',from:'en',to:'th'},env:pub,code:null,ip:'5.5.5.5'});ok(r.s===200,'public mode translates without a code (many languages)');
+ok(calls.at(-1)[1].target_lang==='th','Thai code is passed to the model');
+r=await call('stt',{body:new Uint8Array([1,2,3]),env:pub,code:null,ip:'5.5.5.5'});ok(r.s===401,'voice (speech-to-text) stays locked in public mode');
+let lim;for(let i=0;i<62;i++)lim=await call('translate',{json:{text:'hi',from:'en',to:'km'},env:pub,code:null,ip:'6.6.6.6'});ok(lim.s===429,'public mode has a daily cap per address');
