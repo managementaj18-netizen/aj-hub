@@ -60,7 +60,7 @@ DEFS.work={icon:'📋',short:'ការងារប្រចាំថ្ងៃ',
   paper:r=>wkPaper(r),
   date:r=>r.date||'',room:r=>r.room||'',name:r=>r.staff||'',idn:()=>'',extra:r=>lnOf(r)};
 function wkPaper(r){ const rv=REV[r._id]||null; const T=Array.isArray(r.tasks)?r.tasks:[]; const td='style="border:1px solid #ccc;padding:5px"';
-  const rows=T.map((t,i)=>{ const a=(r.items&&r.items[t.id])||{}, m=rv&&rv.marks&&rv.marks[t.id]; return `<tr class="avoid"><td ${td}>${i+1}</td><td ${td}>${esc(t.t)}</td><td ${td}>${esc(ANS_LBL[a.v]||'—')}${a.n?'<br><small>'+esc(a.n)+'</small>':''}</td>${rv?`<td ${td}>${m?(m.m==='ok'?'✔':'✖'+(m.n?' '+esc(m.n):'')):''}</td>`:''}</tr>`; }).join('');
+  const rows=T.map((t,i)=>{ const a=(r.items&&r.items[t.id])||{}, m=rv&&rv.marks&&rv.marks[t.id]; return `<tr class="avoid"><td ${td}>${i+1}</td><td ${td}>${esc(t.t)}</td><td ${td}>${esc(ANS_LBL[a.v]||'—')}${a.n?'<br><small>'+esc(a.n)+'</small>':''}</td>${rv?`<td ${td}>${m?(m.m==='ok'?'✔':'✖'+(m.n?' '+esc(m.n):''))+(m.f>0?'<br>💵 '+usd(m.f):''):''}</td>`:''}</tr>`; }).join('');
   return `<div class="paper">${paperHead('',dmy(r.date))}${paperBand('DAILY WORK REPORT',lnOf(r))}<div class="pbody"><div class="grid2">${pF('Staff / ឈ្មោះបុគ្គលិក',r.staff)}${pF('Date / ថ្ងៃទី',dmy(r.date)+(r.time?' '+r.time:''))}${r.room?pF('Room / បន្ទប់',r.room+(r.roomStatus?' · '+r.roomStatus:'')):''}${r.leave?pF('Leave time / ម៉ោងចេញ',r.leave):''}</div>
   ${r.issues&&r.issues.length?pF('Problems / បញ្ហា',r.issues.join(', '),true):''}
   <table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:12px"><tr><th ${td}>#</th><th ${td}>ការងារ / Task</th><th ${td}>Staff</th>${rv?`<th ${td}>Boss</th>`:''}</tr>${rows}</table>
@@ -97,8 +97,9 @@ const css=document.createElement('style'); css.textContent=`
 td.wk-bad{color:var(--bad);font-weight:600}td.wk-ok{color:var(--ok)}td.wk-warn{color:var(--warn);font-weight:600}
 tr.wk-diff td{background:var(--warnbg)}
 .wk-cfg textarea{min-height:110px}
-.wk-mk{display:flex;gap:6px}.wk-mk button{font:inherit;border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+.wk-mk{display:flex;gap:6px;flex-wrap:wrap}.wk-mk button{font:inherit;border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
 .wk-mk button.on[data-m=ok]{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:700}
+.wk-mk button.on[data-m=fine]{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
 .wk-mk button.on[data-m=bad]{background:var(--badbg);border-color:var(--bad);color:var(--bad);font-weight:700}
 @media print{.wk-noprint{display:none!important}}
 `; document.head.appendChild(css);
@@ -281,6 +282,8 @@ function injectBoss(){
       <h2 style="margin-top:6px">🟢 ថ្ងៃនេះ <span class="muted" id="wkTodayD" style="font-size:14px;font-weight:400"></span></h2><div id="wkWho" class="att-who"></div>
       <h2 id="wkSumH">📊 សង្ខេបប្រចាំខែ</h2><div class="tw"><table id="wkSum"></table></div>
       <p class="muted" style="font-size:13px">ខុសគ្នា = បុគ្គលិកថា «ធ្វើរួច» តែមេឃើញថាមិនត្រឹមត្រូវ ឬបុគ្គលិកថា «មិនបាន» តែមេឃើញថាត្រឹមត្រូវ · ភាពត្រឹមត្រូវ = ការងារដែលមេត្រួតហើយ ហើយចម្លើយដូចគ្នា</p>
+      <h2>💵 ពិន័យការងារមិនបានធ្វើ (វេនយប់)</h2><div class="tw"><table id="wkFine"></table></div>
+      <p class="muted" style="font-size:13px">តម្លៃតាម «📜 ច្បាប់ការងារ» សន្លឹកទី ២។ «បើពិន័យទាំងអស់» គ្រាន់តែជាការប៉ាន់ស្មានពី ✖ ទាំងអស់ រួមទាំងអ្នកដែលមានមូលហេតុ។ «ប្រាក់ពិន័យ» រាប់តែអ្វីដែលមេចុច 💵 ក្នុង 🔎 ត្រួតពិនិត្យ — មិនកាត់ប្រាក់ខែដោយស្វ័យប្រវត្តិទេ។</p>
       <h2>📑 របាយការណ៍បុគ្គលិក</h2><div class="tw"><table id="wkList"></table></div>
     </div>
     <div class="card wk-noprint" style="margin-top:14px"><h2 style="margin-top:0">🔍 ប្រៀបធៀបបុគ្គលិកក្នុងថ្ងៃតែមួយ</h2>
@@ -342,6 +345,7 @@ window.wkBoss=function(){
   const pct=o=>o.chk?Math.round((o.chk-o.diff)/o.chk*100):null;
   $('wkSum').innerHTML=`<tr><th>បុគ្គលិក</th><th>របាយការណ៍</th><th>ថ្ងៃ</th><th>ធ្វើរួច</th><th>មិនបាន</th><th>មេត្រួតហើយ</th><th>ខុសគ្នា</th><th>ភាពត្រឹមត្រូវ</th></tr>`+
     (Object.keys(sum).length?Object.entries(sum).map(([n,o])=>{ const p=pct(o); return `<tr><td><b>${esc(n)}</b></td><td>${o.rep}</td><td>${o.days.size}</td><td class="wk-ok">${o.y}</td><td class="${o.n?'wk-warn':''}">${o.n||'—'}</td><td>${o.rev}/${o.rep}</td><td class="${o.diff?'wk-bad':''}">${o.diff?o.diff+(o.fals?' (មិនពិត '+o.fals+')':''):(o.chk?'0':'—')}</td><td class="${p==null?'':(p>=90?'wk-ok':p>=70?'wk-warn':'wk-bad')}">${p==null?'—':p+'%'}</td></tr>`; }).join(''):'<tr><td colspan="8" class="muted">មិនទាន់មានទិន្នន័យ</td></tr>');
+  drawFineSum(MS);
   ROWS=[]; $('wkList').innerHTML=`<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>វេន</th><th>ធ្វើរួច/សរុប</th><th>មិនបាន</th><th>ការត្រួតពិនិត្យ</th><th class="wk-noprint"></th></tr>`+
     (MS.length?MS.map(r=>{ const s=stat(r), tot=tasksOf(r).length; const ri=ROWS.push(r)-1;
       const rv=!s.rv?'<td class="wk-warn">⏳ មិនទាន់ត្រួត</td>':s.diff?`<td class="wk-bad">⚠️ ខុសគ្នា ${s.diff}/${s.chk}</td>`:`<td class="wk-ok">✅ ត្រឹមត្រូវ${s.chk?' '+s.chk+'/'+s.chk:''}</td>`;
@@ -361,6 +365,18 @@ window.wkCmp=function(){
       tasks.map(t=>{ const vs=rs.map(r=>((r.items&&r.items[t.id])||{}).v||''); const differ=new Set(vs.filter(Boolean)).size>1;
         return `<tr class="${differ?'wk-diff':''}"><td>${esc(t.t)}${differ?' <b class="wk-warn">⚠️</b>':''}</td>${rs.map(r=>cell(r,t)).join('')}</tr>`; }).join('')+`</table></div>`; }).join('');
 };
+/* ---------- 💵 fines for night tasks not done (amounts: page 2 of the work rules, rules.js) ----------
+   Only what the boss presses in the review is counted. One rule item counts once per report, even when several checklist lines belong to it. */
+const fineOf=(r,t)=>window.ajFine?window.ajFine(t.t,r.listName||r.shiftName||''):null;
+const usd=n=>'$'+(Number(n)||0).toFixed(2);
+function fineStat(r){ const no=new Map(), yes=new Map(), mk=(REV[r._id]||{}).marks||{}; tasksOf(r).forEach(t=>{ const f=fineOf(r,t), m=mk[t.id]||{}; if(f&&((r.items||{})[t.id]||{}).v==='n') no.set(f.id,f.a); if(m.f>0) yes.set(String(m.fi),Number(m.f)); });
+  const s=x=>[...x.values()].reduce((a,b)=>a+b,0); return {no:no.size,noA:s(no),yes:yes.size,yesA:s(yes)}; }
+function drawFineSum(MS){ const el=$('wkFine'); if(!el) return; const R={}; MS.forEach(r=>{ const f=fineStat(r); if(!f.no&&!f.yes) return; const o=R[r.staff]=R[r.staff]||{no:0,noA:0,yes:0,yesA:0}; for(const k in o) o[k]+=f[k]; });
+  const E=Object.entries(R), T=E.reduce((a,[,o])=>[a[0]+o.noA,a[1]+o.yesA],[0,0]);
+  el.innerHTML='<tr><th>បុគ្គលិក</th><th>✖ មិនបាន (ចំណុច)</th><th>បើពិន័យទាំងអស់</th><th>មេបានពិន័យ (ចំណុច)</th><th>ប្រាក់ពិន័យ</th></tr>'+(E.length?E.map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td>${o.no||'—'}</td><td class="muted">${usd(o.noA)}</td><td>${o.yes||'—'}</td><td class="${o.yesA?'wk-bad':''}"><b>${usd(o.yesA)}</b></td></tr>`).join('')+`<tr><td colspan="2"><b>សរុប</b></td><td class="muted">${usd(T[0])}</td><td></td><td><b>${usd(T[1])}</b></td></tr>`:'<tr><td colspan="5" class="muted">គ្មានទិន្នន័យខែនេះ</td></tr>'); }
+window.wkFine=id=>{ const r=RV.r, t=tasksOf(r).find(x=>x.id===id), f=t&&fineOf(r,t); const o=RV.marks[id]||{}; if(o.f>0){ delete o.f; delete o.fi; return paintMark(id); } if(!f) return;
+  if(Object.values(RV.marks).some(m=>m.f>0&&String(m.fi)===String(f.id))) return alert('ចំណុច '+f.n+' ក្នុងសន្លឹកទី ២ បានពិន័យរួចហើយក្នុងរបាយការណ៍នេះ (គិតតែម្ដង)');
+  if(!o.m) o.m=((r.items||{})[id]||{}).v==='n'?'ok':'bad'; o.f=f.a; o.fi=f.id; RV.marks[id]=o; paintMark(id); };
 /* ---------- 🔎 boss review of one report ---------- */
 let RV=null;
 window.wkReview=i=>{
@@ -368,7 +384,7 @@ window.wkReview=i=>{
   $('dT').textContent='🔎 '+r.staff+' · '+dayName(r.date)+' '+fmtD(r.date); try{setDocBtns(null)}catch(e){}
   const rows=tasksOf(r).map((t,i)=>{ const a=(r.items&&r.items[t.id])||{}; return `<div class="wk-row"><div class="wk-t">${i+1}. ${esc(t.t)}</div>
     <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="${a.v==='y'?'wk-ok':a.v==='n'?'wk-bad':'muted'}">បុគ្គលិក៖ <b>${esc(ANS_LBL[a.v]||'—')}</b>${a.n?' · '+esc(a.n):''}</span>
-    <span class="wk-mk" id="wm_${t.id}"><button type="button" data-m="ok" onclick="wkMark('${t.id}','ok')">✔ ត្រឹមត្រូវ</button><button type="button" data-m="bad" onclick="wkMark('${t.id}','bad')">✖ ខុស</button></span></div>
+    <span class="wk-mk" id="wm_${t.id}"><button type="button" data-m="ok" onclick="wkMark('${t.id}','ok')">✔ ត្រឹមត្រូវ</button><button type="button" data-m="bad" onclick="wkMark('${t.id}','bad')">✖ ខុស</button>${(f=>f||(RV.marks[t.id]||{}).f?`<button type="button" data-m="fine" onclick="wkFine('${t.id}')">💵 ពិន័យ ${usd((RV.marks[t.id]||{}).f||f.a)}</button>`:'')(fineOf(r,t))}</span></div>
     <input class="wk-note ${RV.marks[t.id]&&RV.marks[t.id].m==='bad'?'':'hide'}" id="wmn_${t.id}" value="${esc((RV.marks[t.id]||{}).n||'')}" placeholder="មេកត់ពីមូលហេតុ (បើមាន)" oninput="wkMarkNote('${t.id}',this.value)"></div>`; }).join('');
   $('dB').innerHTML=`<div style="max-width:640px"><details class="wk-noprint" style="margin-bottom:8px"><summary>✏️ កែឈ្មោះ / ថ្ងៃ / ម៉ោង របស់របាយការណ៍</summary><div class="fg"><label>ឈ្មោះបុគ្គលិក<input id="we_n" value="${esc(r.staff)}"></label><label>ថ្ងៃទី<input type="date" id="we_d" value="${esc(r.date)}"></label><label>ម៉ោង<input type="time" id="we_t" value="${esc(r.time||'')}"></label></div><button class="btn alt sm" id="we_s" onclick="wkEditSave()">💾 រក្សាទុកការកែ</button></details>${r.room?`<div class="alert ${r.roomStatus==='ត្រូវជួសជុល'?'bad':'ok'}">🚪 បន្ទប់ <b>${esc(r.room)}</b> · ${esc(r.roomStatus||'')}${r.issues&&r.issues.length?'<br>⚠️ '+r.issues.map(esc).join(' · '):''}</div>`:''}${r.leave?`<div class="muted">🕒 ម៉ោងចេញពីការងារ ${esc(r.leave)}</div>`:''}${r.notes?`<div class="alert warn">📝 ចំណាំបុគ្គលិក៖ ${esc(r.notes)}</div>`:''}${rows}
     ${r.sig?`<div class="muted" style="margin-top:8px">ហត្ថលេខាបុគ្គលិក</div><img src="${esc(r.sig)}" alt="" style="max-width:260px;background:#fff;border:1px solid var(--line);border-radius:10px">`:''}
@@ -377,11 +393,11 @@ window.wkReview=i=>{
     <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn big" id="wkRvSave" onclick="wkRvSave()">💾 រក្សាទុកការត្រួតពិនិត្យ</button><button class="btn alt" onclick="wkRepPdf(this)">⬇ PDF</button><button class="btn alt" onclick="wkRepDrive(this)">☁️ Drive</button><button class="btn alt" onclick="wkRepPrint()">🖨 បោះពុម្ព</button><button class="btn alt" onclick="wkRepShare()">📤 ផ្ញើបន្ត</button><button class="btn alt" onclick="closeDlg()">បោះបង់</button></div><div id="wkRvMsg" class="muted"></div></div>`;
   tasksOf(r).forEach(t=>paintMark(t.id)); $('dlg').showModal();
 };
-function paintMark(id){ const w=$('wm_'+id); if(!w) return; const m=(RV.marks[id]||{}).m; w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===m)); const n=$('wmn_'+id); if(n) n.classList.toggle('hide',m!=='bad'); }
+function paintMark(id){ const w=$('wm_'+id); if(!w) return; const m=(RV.marks[id]||{}).m; w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==='fine'?(RV.marks[id]||{}).f>0:b.dataset.m===m)); const n=$('wmn_'+id); if(n) n.classList.toggle('hide',m!=='bad'); }
 window.wkMark=(id,m)=>{ const o=RV.marks[id]||(RV.marks[id]={}); if(o.m===m) delete RV.marks[id]; else o.m=m; paintMark(id); };
 window.wkMarkNote=(id,v)=>{ (RV.marks[id]||(RV.marks[id]={})).n=v; };
 window.wkRvSave=async()=>{
-  const {r,old}=RV; const marks={}; tasksOf(r).forEach(t=>{ const m=RV.marks[t.id]; if(m&&m.m) marks[t.id]={m:m.m,...(m.m==='bad'&&m.n?{n:String(m.n).trim().slice(0,300)}:{})}; });
+  const {r,old}=RV; const marks={}; tasksOf(r).forEach(t=>{ const m=RV.marks[t.id]; if(m&&m.m) marks[t.id]={m:m.m,...(m.m==='bad'&&m.n?{n:String(m.n).trim().slice(0,300)}:{}),...(m.f>0?{f:m.f,fi:m.fi}:{})}; });
   const comment=($('wk_cm').value||'').trim().slice(0,600); const warn=Math.max(0,Math.min(3,parseInt(($('wk_warn')||{}).value,10)||0));
   if(warn&&!Object.values(marks).some(m=>m.m==='bad')&&!comment) return alert('ដើម្បីចេញលិខិតព្រមាន សូមចុច ✖ ខុស លើការងារដែលមិនបានធ្វើ ឬសរសេរមូលហេតុក្នុងប្រអប់សារ');
   if(!Object.keys(marks).length&&!comment) return alert('សូមចុច ✔ ឬ ✖ យ៉ាងតិចមួយ ឬសរសេរសារ');
