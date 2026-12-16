@@ -1,4 +1,4 @@
-/* attend.js v8 */
+/* attend.js v9 */
 /* =====================================================================
    🕒 STAFF ATTENDANCE (Check In / Check Out) — A&J Kampot Hub
    - Staff page:  #f/attend  (tablet / phone, PIN once like other forms)
@@ -166,6 +166,8 @@ function injectBoss(){
       <h2 style="margin-top:6px">🟢 ថ្ងៃនេះ <span class="muted" id="attTodayD" style="font-size:14px;font-weight:400"></span></h2><div id="attWho" class="att-who"></div>
       <h2 id="attSumH">📊 សង្ខេបប្រចាំខែ</h2><div class="tw"><table id="attSum"></table></div>
       <p class="muted att-noprint" style="font-size:13px">មកយឺត = ចូលក្រោយម៉ោងចាប់ផ្ដើមវេន លើសពី ១០ នាទី · ចេញមុន = ចេញមុនម៉ោងបញ្ចប់វេន លើសពី ១០ នាទី</p>
+      <h2>💵 វិភាគការកាត់ប្រាក់ (មិនគោរព Policy)</h2><div class="tw"><table id="attCut"></table></div>
+      <p class="muted" style="font-size:13px">មកយឺត ក្នុងមួយលើក៖ ៥–១៥ នាទី $0.50 · ១៦–៣០ នាទី $1 · ៣១–៦០ នាទី $2 · លើស ៦០ នាទី $3។ នេះជាការគណនាសម្រាប់មេពិនិត្យ — មិនកាត់ប្រាក់ខែដោយស្វ័យប្រវត្តិទេ។ ការឈប់ និងខូចសម្ភារៈ បង្ហាញតែពេលមេបានសម្រេចកាត់ក្នុង «💬 សារ &amp; សំណើ» (រក្សាទុក ៦០ ថ្ងៃ)។</p>
       <h2>📅 លម្អិតប្រចាំថ្ងៃ</h2><div class="tw"><table id="attDays"></table></div>
     </div>`;
   const main=document.querySelector('#bossApp main'); const pay=$('t-payroll'); pay?pay.after(sec):main.appendChild(sec);
@@ -222,6 +224,17 @@ const wrapDiff=(t,ref)=>{ const a=toMin(t), b=toMin(ref); if(a==null||b==null) r
 function shiftFor(s){ if(s.sStart) return {name:s.shift,start:s.sStart,end:s.sEnd}; const x=staffShift(s.staff); return x; }
 function lateMin(s){ const sh=shiftFor(s); if(!sh||!s.inT) return 0; const d=wrapDiff(s.inT,sh.start); return d!=null&&d>10&&d<6*60?d:0; }
 function earlyMin(s){ const sh=shiftFor(s); if(!sh||!s.outT||!s.inT) return 0; const d=wrapDiff(s.outT,sh.end); return d!=null&&d< -10&&d>-6*60?-d:0; }
+/* 💵 late deductions by the work-rules tiers, per late arrival (the "មកយឺត" column above still starts after 10 min) */
+const LATE_TIERS=[[5,15,.5],[16,30,1],[31,60,2],[61,359,3]];
+function lateTier(s){ const sh=shiftFor(s); if(!sh||!s.inT) return -1; const d=wrapDiff(s.inT,sh.start); return d==null?-1:LATE_TIERS.findIndex(t=>d>=t[0]&&d<=t[1]); }
+function drawCut(MS,names){ const box=$('attCut'); if(!box) return; const $$=n=>'$'+n.toFixed(2);
+  const R={}; names.forEach(n=>R[n]={t:[0,0,0,0],dec:[]}); MS.forEach(s=>{ const i=lateTier(s); if(i>=0&&R[s.staff]) R[s.staff].t[i]++; });
+  const w=cfgGet().work; const key=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '); const al=w.alias||{}; const main=x=>key(al[key(x)]||x);
+  (Array.isArray(w.msg)?w.msg:[]).forEach(m=>{ if(!m||!m.who||!(m.pay==='cut'||m.charge)||!pp(m.at).date.startsWith(attM)) return; if(attS&&main(m.who)!==main(attS)) return;
+    const n=Object.keys(R).find(x=>main(x)===main(m.who))||m.who; (R[n]=R[n]||{t:[0,0,0,0],dec:[]}).dec.push([m.pay==='cut'?'កាត់ '+(m.cut||'(មិនបានបញ្ជាក់ចំនួន)'):'',m.charge?'ពិន័យ '+m.charge:''].filter(Boolean).join(' + ')); });
+  let all=0; const rows=Object.entries(R).map(([n,o])=>{ const sum=o.t.reduce((a,c,i)=>a+c*LATE_TIERS[i][2],0); all+=sum;
+    return `<tr><td><b>${esc(n)}</b></td>${o.t.map(c=>`<td>${c?c+' ដង':'—'}</td>`).join('')}<td class="${sum?'att-bad':'att-ok'}"><b>${$$(sum)}</b></td><td>${o.dec.map(esc).join('<br>')||'—'}</td></tr>`; });
+  box.innerHTML='<tr><th>បុគ្គលិក</th><th>យឺត ៥–១៥ ន.</th><th>១៦–៣០ ន.</th><th>៣១–៦០ ន.</th><th>លើស ៦០ ន.</th><th>សរុបមកយឺត</th><th>មេបានសម្រេចកាត់</th></tr>'+(rows.length?rows.join('')+`<tr><td colspan="5"><b>សរុបមកយឺតទាំងអស់</b></td><td><b>${$$(all)}</b></td><td></td></tr>`:'<tr><td colspan="7" class="muted">គ្មានទិន្នន័យខែនេះ</td></tr>'); }
 window.attBoss=function(){
   if(!$('t-attend')) return;
   const months=[...new Set([ppToday().slice(0,7),...ATT.map(r=>String(r.date||'').slice(0,7))])].filter(Boolean).sort().reverse();
@@ -243,6 +256,7 @@ window.attBoss=function(){
   $('attSumH').textContent='📊 សង្ខេបខែ '+fmtD(attM);
   $('attSum').innerHTML=`<tr><th>បុគ្គលិក</th><th>ថ្ងៃធ្វើការ</th><th>ម៉ោងសរុប</th><th>មធ្យម/ថ្ងៃ</th><th>មកយឺត</th><th>ចេញមុន</th><th>ភ្លេចចុច</th><th>វេន</th></tr>`+
     (Object.keys(sum).length?Object.entries(sum).map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td>${o.days.size}</td><td>${hm(o.min)}</td><td>${o.days.size?hmShort(o.min/o.days.size):'—'}</td><td class="${o.late?'att-warn':''}">${o.late?o.late+' ដង ('+o.lateMin+' នាទី)':'—'}</td><td class="${o.early?'att-warn':''}">${o.early?o.early+' ដង':'—'}</td><td class="${o.miss?'att-bad':''}">${o.miss?o.miss+' ដង':'—'}</td><td class="muted">${esc(shiftLbl(staffShift(n))||'—')}</td></tr>`).join(''):'<tr><td colspan="8" class="muted">គ្មានទិន្នន័យខែនេះ</td></tr>');
+  drawCut(MS,Object.keys(sum));
   ROWS=[]; $('attDays').innerHTML=`<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ចូល</th><th>ចេញ</th><th>វេន</th><th>ម៉ោងធ្វើការ</th><th>ស្ថានភាព</th><th class="att-noprint"></th></tr>`+
     (MS.length?MS.map(s=>{ const lm=lateMin(s), em=earlyMin(s); const sh=shiftFor(s);
       const warn=[lm?`⏰ យឺត ${lm} នាទី`:'',em?`↩️ ចេញមុន ${em} នាទី`:''].filter(Boolean).join(' · ');

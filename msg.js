@@ -1,4 +1,4 @@
-/* msg.js v10 */
+/* msg.js v13 */
 /* =====================================================================
    💬 MESSAGES & REQUEST REPLIES — A&J Kampot Hub
    - Boss page:  tab "💬 សារ & សំណើ" inside #boss
@@ -171,6 +171,7 @@ function mgRender(){ const host=$('gfBody'); if(!host) return; ME='';
 function drawStaff(){ const box=$('mgMain'); if(!box) return;
   if(!ME){ const G=groups(), mine=jget(LS_ME,[]);
     box.innerHTML=`<h2 style="margin-top:6px">💬 សារពីមេ / Messages</h2>
+    <a class="mg-ban" href="#f/rules"><div class="alert ok" style="margin:6px 0">📜 <b>ច្បាប់ការងារក្នុងសណ្ឋាគារ</b> — ចុចអាន ហើយស៊ីញ៉េ →</div></a>
     ${polSection()}
     <div style="text-align:center;font-weight:600;margin-top:16px">👇 ចុចវេន ឬ ផ្នែករបស់អ្នក</div>
     <div class="mg-names">${G.map((g,i)=>{ const u=unread(g.k); return `<button onclick="mgMe(${i})"><b>${mine.includes(g.k)?'★ ':''}${g.ic} ${esc(g.n)}</b>${u?`<span class="mg-badge">${u}</span>`:''}<small>${esc(g.sub)}</small></button>`; }).join('')}</div>
