@@ -37,3 +37,16 @@ ok(/Khmer/.test(calls.at(-1)[1].messages[0].content)&&calls.at(-1)[1].messages[1
 r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'evil'},ip:'7.7.7.7'});ok(r.s===200&&calls.at(-1)[0].includes('m2m100'),'unknown engine falls back to m2m');
 r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'llama'},env:{AI:{async run(m,i){if(i.messages)throw new Error('no model');return{translated_text:'ok-m2m'}}},ACCESS_CODE:'secret'},ip:'8.8.8.8'});ok(r.s===200&&r.j.text==='ok-m2m'&&r.j.engine==='m2m','chat engine failure falls back to m2m');
 ok(r.j.why&&/no model/.test(r.j.why),'fallback reports why the chat engine failed');
+
+// Claude engine (global fetch mocked)
+const realFetch=globalThis.fetch;let fcalls=[];
+globalThis.fetch=async(u,o)=>{fcalls.push([u,o]);return{ok:true,status:200,async json(){return{content:[{type:'text',text:' ស្អែក '}]}}}};
+r=await call('translate',{json:{text:'Call me tomorrow',from:'en',to:'km',engine:'claude'},env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'k'},code:null,ip:'10.0.0.1'});
+ok(r.s===200&&r.j.text==='ស្អែក'&&r.j.engine==='claude','claude engine returns trimmed text');
+const cb=JSON.parse(fcalls.at(-1)[1].body);ok(fcalls.at(-1)[0]==='https://api.anthropic.com/v1/messages'&&fcalls.at(-1)[1].headers['x-api-key']==='k'&&cb.messages[0].content==='Call me tomorrow'&&/Khmer/.test(cb.system),'claude request is well formed, text only in user message');
+fcalls=[];r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'claude'},env:{AI,PUBLIC:'1'},code:null,ip:'10.0.0.2'});ok(r.s===200&&r.j.engine==='m2m'&&fcalls.length===0,'no key: claude engine is skipped, m2m is used');
+globalThis.fetch=async()=>({ok:false,status:401,async json(){return{}}});
+r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'claude'},env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'bad'},code:null,ip:'10.0.0.3'});ok(r.s===200&&r.j.engine==='m2m'&&/claude 401/.test(r.j.why),'claude failure falls back to m2m and says why');
+r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'k'}});ok(r.j.claude===true,'ping tells the page that Claude is available');
+r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'SECRETKEY123',ACCESS_CODE:'CODE456'}});ok(!JSON.stringify(r.j).includes('SECRETKEY123')&&!JSON.stringify(r.j).includes('CODE456'),'ping never leaks the key or code');
+globalThis.fetch=realFetch;
