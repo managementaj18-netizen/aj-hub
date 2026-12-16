@@ -36,3 +36,4 @@ r=await call('translate',{json:{text:'Good morning',from:'en',to:'km',engine:'ge
 ok(/Khmer/.test(calls.at(-1)[1].messages[0].content)&&calls.at(-1)[1].messages[1].content==='Good morning','chat prompt names the target language and sends only the text as user message');
 r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'evil'},ip:'7.7.7.7'});ok(r.s===200&&calls.at(-1)[0].includes('m2m100'),'unknown engine falls back to m2m');
 r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'llama'},env:{AI:{async run(m,i){if(i.messages)throw new Error('no model');return{translated_text:'ok-m2m'}}},ACCESS_CODE:'secret'},ip:'8.8.8.8'});ok(r.s===200&&r.j.text==='ok-m2m'&&r.j.engine==='m2m','chat engine failure falls back to m2m');
+ok(r.j.why&&/no model/.test(r.j.why),'fallback reports why the chat engine failed');

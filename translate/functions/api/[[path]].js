@@ -20,6 +20,7 @@ function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<6
 export async function onRequest(ctx){
   const {request:req,env}=ctx,url=new URL(req.url),route=url.pathname.replace(/^\/api\/?/,"").split("/")[0],m=req.method;
   try{
+    if(route==="ping"&&m==="GET"&&url.searchParams.get("models")==="1"){let list=[],err="";try{if(env.AI&&typeof env.AI.models==="function"){const r=await env.AI.models({task:"Text Generation"});list=(Array.isArray(r)?r:(r&&r.result)||[]).map(x=>x&&(x.name||x.id)).filter(Boolean).slice(0,80)}else err="models() not available"}catch(e){err=String(e&&e.message||e).slice(0,140)}return J({models:list,err})}
     if(route==="ping"&&m==="GET")return J({ok:true,ai:!!env.AI,locked:!env.ACCESS_CODE&&env.PUBLIC!=="1",public:env.PUBLIC==="1"});
     if(m!=="POST")return J({error:"not_found"},404);
     const ip=req.headers.get("cf-connecting-ip")||"x",code=req.headers.get("x-code");
@@ -40,9 +41,10 @@ export async function onRequest(ctx){
       if(!text||!from||!to||from===to)return J({error:"bad_input"},400);
       const eng=ENGINES[b.engine];
       let out="",used=eng?b.engine:"m2m";
-      if(eng){try{out=await runChat(env,eng,text,from,to)}catch(e){out=""}if(!out){used="m2m"}}
+      let why="";
+      if(eng){try{out=await runChat(env,eng,text,from,to);if(!out)why="empty"}catch(e){out="";why=String(e&&e.message||e).slice(0,140)}if(!out){used="m2m"}}
       if(!out)out=await runM2M(env,text,from,to);
-      return J({text:out,engine:used})}
+      return J(why?{text:out,engine:used,why}:{text:out,engine:used})}
     return J({error:"not_found"},404);
   }catch(e){return J({error:"server",detail:String(e&&e.message||e).slice(0,160)},500)}
 }
