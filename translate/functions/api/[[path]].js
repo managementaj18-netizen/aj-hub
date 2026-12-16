@@ -4,6 +4,12 @@
 // Without ACCESS_CODE configured every request is refused, so nobody can burn the free AI allowance by accident.
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{"content-type":"application/json","cache-control":"no-store"}});
 const LANGS={km:"km",en:"en",th:"th",vi:"vi",zh:"zh",ja:"ja",ko:"ko",fr:"fr",es:"es",de:"de",id:"id",ms:"ms",hi:"hi",ar:"ar",ru:"ru",pt:"pt",tl:"tl",it:"it"};
+const NAMES={km:"Khmer",en:"English",th:"Thai",vi:"Vietnamese",zh:"Chinese",ja:"Japanese",ko:"Korean",fr:"French",es:"Spanish",de:"German",id:"Indonesian",ms:"Malay",hi:"Hindi",ar:"Arabic",ru:"Russian",pt:"Portuguese",tl:"Filipino",it:"Italian"};
+// Engines: m2m = dedicated translation model (sentence by sentence); gemma / llama = chat models told to translate only.
+const ENGINES={gemma:"@cf/google/gemma-3-12b-it",llama:"@cf/meta/llama-3.3-70b-instruct-fp8-fast"};
+function sentences(t){return t.split(/(?<=[.!?។\n])\s+/).map(x=>x.trim()).filter(Boolean).slice(0,60)}
+async function runM2M(env,text,from,to){const out=[];for(const sn of sentences(text)){const r=await env.AI.run("@cf/meta/m2m100-1.2b",{text:sn,source_lang:from,target_lang:to});out.push(String((r&&(r.translated_text||r.text))||"").trim())}return out.join(" ")}
+async function runChat(env,model,text,from,to){const r=await env.AI.run(model,{messages:[{role:"system",content:"You are a professional translator. Translate the user's text from "+NAMES[from]+" to "+NAMES[to]+". Keep the meaning, numbers, names and tone exactly. Output ONLY the translation, with no notes, quotes or explanations."},{role:"user",content:text}],max_tokens:1500,temperature:0.1});const o=r&&(r.response!=null?r.response:(r.result&&r.result.response));return String(o||"").trim()}
 const MAX_AUDIO=6*1024*1024,MAX_TEXT=2000;
 function same(a,b){a=String(a||"");b=String(b||"");if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a.charCodeAt(i)^b.charCodeAt(i);return r===0}
 const hits=new Map();
@@ -32,8 +38,11 @@ export async function onRequest(ctx){
       let b={};try{b=await req.json()}catch(e){}
       const text=String(b.text||"").trim().slice(0,MAX_TEXT),from=LANGS[b.from],to=LANGS[b.to];
       if(!text||!from||!to||from===to)return J({error:"bad_input"},400);
-      const r=await env.AI.run("@cf/meta/m2m100-1.2b",{text,source_lang:from,target_lang:to});
-      return J({text:String((r&&(r.translated_text||r.text))||"").trim()})}
+      const eng=ENGINES[b.engine];
+      let out="",used=eng?b.engine:"m2m";
+      if(eng){try{out=await runChat(env,eng,text,from,to)}catch(e){out=""}if(!out){used="m2m"}}
+      if(!out)out=await runM2M(env,text,from,to);
+      return J({text:out,engine:used})}
     return J({error:"not_found"},404);
   }catch(e){return J({error:"server",detail:String(e&&e.message||e).slice(0,160)},500)}
 }

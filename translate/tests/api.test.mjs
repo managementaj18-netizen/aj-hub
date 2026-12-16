@@ -1,6 +1,6 @@
 import {onRequest} from '../functions/api/[[path]].js';
 const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)process.exitCode=1};
-const calls=[];const AI={async run(model,input){calls.push([model,input]);if(model.includes('whisper'))return{text:'  hello world '};return{translated_text:'សួស្តី'}}};
+const calls=[];const AI={async run(model,input){calls.push([model,input]);if(model.includes('whisper'))return{text:'  hello world '};if(input.messages)return{response:' សួស្តី (chat) '};return{translated_text:'សួស្តី'}}};
 const call=async(path,{method='POST',body,code='secret',env={AI,ACCESS_CODE:'secret'},ip='1.1.1.1',json}={})=>{const h={'cf-connecting-ip':ip};if(code!==null)h['x-code']=code;if(json){h['content-type']='application/json'}
  const r=await onRequest({request:new Request('http://x/api/'+path,{method,headers:h,body:json?JSON.stringify(json):body}),env});return{s:r.status,j:await r.json()}};
 let r=await call('ping',{method:'GET'});ok(r.s===200&&r.j.ai===true&&r.j.locked===false,'ping reports the AI binding and that a code is set');
@@ -29,3 +29,10 @@ r=await call('translate',{json:{text:'hi',from:'en',to:'th'},env:pub,code:null,i
 ok(calls.at(-1)[1].target_lang==='th','Thai code is passed to the model');
 r=await call('stt',{body:new Uint8Array([1,2,3]),env:pub,code:null,ip:'5.5.5.5'});ok(r.s===401,'voice (speech-to-text) stays locked in public mode');
 let lim;for(let i=0;i<62;i++)lim=await call('translate',{json:{text:'hi',from:'en',to:'km'},env:pub,code:null,ip:'6.6.6.6'});ok(lim.s===429,'public mode has a daily cap per address');
+
+// engines + sentence splitting
+r=await call('translate',{json:{text:'One. Two! Three?',from:'en',to:'km'},ip:'7.7.7.7'});const m2mCalls=calls.filter(c=>c[0].includes('m2m100')).length;ok(r.s===200&&r.j.text==='សួស្តី សួស្តី សួស្តី','m2m translates sentence by sentence and joins');
+r=await call('translate',{json:{text:'Good morning',from:'en',to:'km',engine:'gemma'},ip:'7.7.7.7'});ok(r.s===200&&r.j.text==='សួស្តី (chat)'&&calls.at(-1)[0].includes('gemma'),'gemma engine uses the chat model and trims');
+ok(/Khmer/.test(calls.at(-1)[1].messages[0].content)&&calls.at(-1)[1].messages[1].content==='Good morning','chat prompt names the target language and sends only the text as user message');
+r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'evil'},ip:'7.7.7.7'});ok(r.s===200&&calls.at(-1)[0].includes('m2m100'),'unknown engine falls back to m2m');
+r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'llama'},env:{AI:{async run(m,i){if(i.messages)throw new Error('no model');return{translated_text:'ok-m2m'}}},ACCESS_CODE:'secret'},ip:'8.8.8.8'});ok(r.s===200&&r.j.text==='ok-m2m'&&r.j.engine==='m2m','chat engine failure falls back to m2m');
