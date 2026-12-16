@@ -99,10 +99,10 @@ const fullText=()=>[...rules(),MARK,...fines().map(f=>[cell(f[1]),cell(f[2]),cel
 window.ajFine=(text,list)=>{ if(!/យប់/.test(list||'')||/^⚠️|^បើវេនយប់ជាប់រវល់/.test(text||'')) return null; let b=null;
   fines().forEach((f,i)=>{ const re=TASK_RE[f[0]]; if(re&&re.test(text)&&(!b||Number(f[4])>b.a)) b={id:f[0],n:i+1,a:Number(f[4])||0}; }); return b; };
 /* rows = [[task,when,level,'$0.50']…]; act(i) = optional buttons */
-function finesHtml(rows,N,act){ const sum=rows.reduce((s,r)=>s+(Number(String(r[3]).replace(/[^0-9.]/g,''))||0),0); const td='style="border:1px solid #ccc;padding:5px 7px;vertical-align:top;line-height:1.6"';
-  return `<div class="tw"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th ${td}>#</th><th ${td}>ចំណុចភារកិច្ចការងារ</th><th ${td}>ម៉ោង / កាលវិភាគ</th><th ${td}>កម្រិត</th><th ${td}>កាត់ប្រាក់</th></tr>
-  ${rows.map((r,i)=>`<tr class="avoid"><td ${td}>${i+1}</td><td ${td}>${esc(r[0])}${act?act(i):''}</td><td ${td}>${esc(r[1])}</td><td ${td}>${esc(r[2])}</td><td ${td}><b>${esc(r[3])}</b></td></tr>`).join('')}
-  <tr class="avoid"><td ${td} colspan="4"><b>សរុបប្រាក់ពិន័យអតិបរមា (ករណីអវត្តមានការងារទាំងអស់)</b></td><td ${td}><b>${money(sum)}</b></td></tr></table></div>
+function finesHtml(rows,N,act,slim){ /* slim = phone: time and level go under the task so the amount stays on screen */ const sum=rows.reduce((s,r)=>s+(Number(String(r[3]).replace(/[^0-9.]/g,''))||0),0); const td='style="border:1px solid #ccc;padding:5px 7px;vertical-align:top;line-height:1.6"';
+  return `<div class="tw"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th ${td}>#</th><th ${td}>ចំណុចភារកិច្ចការងារ</th>${slim?'':`<th ${td}>ម៉ោង / កាលវិភាគ</th><th ${td}>កម្រិត</th>`}<th ${td}>កាត់ប្រាក់</th></tr>
+  ${rows.map((r,i)=>`<tr class="avoid"><td ${td}>${i+1}</td><td ${td}>${esc(r[0])}${slim?`<br><small class="muted">${esc(r[1])} · ${esc(r[2])}</small>`:''}${act?act(i):''}</td>${slim?'':`<td ${td}>${esc(r[1])}</td><td ${td}>${esc(r[2])}</td>`}<td ${td}><b>${esc(r[3])}</b></td></tr>`).join('')}
+  <tr class="avoid"><td ${td} colspan="${slim?2:4}"><b>សរុបប្រាក់ពិន័យអតិបរមា (ករណីអវត្តមានការងារទាំងអស់)</b></td><td ${td}><b>${money(sum)}</b></td></tr></table></div>
   <p style="margin:12px 0 4px"><b>គោលការណ៍ពិន័យប្រចាំថ្ងៃ</b></p>${N.map(n=>`<p class="avoid" style="margin:4px 0;line-height:1.65">• ${esc(n)}</p>`).join('')}`; }
 const rowsOf=()=>fines().map(f=>[f[1],f[2],f[3],money(f[4])]);
 
@@ -133,7 +133,7 @@ function staffDraw(){ const host=$('gfBody'); if(!host||location.hash!=='#f/rule
   SHOWN={list:fullText(),ver:verAll()}; const names=(AC().get().staff||[]).map(x=>x.name);
   host.innerHTML=docHead(TITLE)+(ver()?`<p class="muted" style="text-align:center">កែថ្មីចុងក្រោយ ${esc(day(ver()))}</p>`:'')+
     `<ol class="ru-ol">${rules().map((t,i)=>`<li><span class="n">${i+1}.</span><span class="t">${esc(t)}</span></li>`).join('')}</ol>
-    <h3 style="margin-top:20px">📄 ${esc(T2)}</h3>${finesHtml(rowsOf(),notes())}
+    <h3 style="margin-top:20px">📄 ${esc(T2)}</h3>${finesHtml(rowsOf(),notes(),null,true)}
     <label>ឈ្មោះបុគ្គលិក / Staff name *<input id="ruName" list="ruNames" maxlength="60" autocomplete="off"></label><datalist id="ruNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <label class="check"><input type="checkbox" id="ruOk"><span>${esc(AGREE)}</span></label>
     <h3 style="margin-top:16px">ហត្ថលេខាបុគ្គលិក / Staff Signature</h3><div class="sigwrap"><canvas id="ruSig"></canvas><div class="ph">✍️ ស៊ីញ៉េនៅទីនេះ</div></div>
