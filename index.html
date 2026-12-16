@@ -18,9 +18,10 @@
 <script src="photo-fix.js" defer></script>
 <script src="scan-docs.js" defer></script>
 <script src="precheck.js?v=5" defer></script>
-<script src="attend.js?v=8" defer></script>
-<script src="work.js?v=34" defer></script>
-<script src="msg.js?v=12" defer></script>
+<script src="attend.js?v=9" defer></script>
+<script src="work.js?v=35" defer></script>
+<script src="msg.js?v=14" defer></script>
+<script src="rules.js?v=2" defer></script>
 <script src="weekly.js?v=1" defer></script>
 <script src="home.js?v=1" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1020,7 +1021,7 @@ function route(){
   const h=location.hash.replace('#',''); clearTimeout(window._rt);
   ['vHome','vTablet','vForm','vBoss','vStaff','vLock','vView'].forEach(v=>$(v).classList.add('hide'));
   const T=TAB(); $('lockBtn').classList.toggle('hide',!T);
-  if(T&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
+  if(T&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/rules'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
   const ft=h==='tablet'?'checkin':(h.startsWith('f/')?h.slice(2):'');
   if(ft&&(ft==='checkin'||(DEFS[ft]&&!DEFS[ft].bossOnly))&&!deviceKey()) return tabletSetup(ft);
   if(h==='tablet'||h==='f/checkin'){ $('vTablet').classList.remove('hide'); initTabletCommon(); const first=!ciInit; initCheckin(); applyPrefill('checkin'); flowSwitch('checkin');
@@ -2288,7 +2289,7 @@ function printAllQR(){
 }
 function copyText(t,btn){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{btn.textContent='✅ បានចម្លង'}).catch(()=>prompt('ចម្លងលីងនេះ',t))}
 function renderOldLinks(){
-  const L=[['📅 Booking Board V2','https://aj-bookingboar-30-08-26.netlify.app/'],['✍️ Check-in (ចាស់)','https://ajboutique-check-in.netlify.app/'],['🧹 Housekeeping','https://aj-housekeeping.netlify.app/'],['👥 Companion (ចាស់)','https://aj-companion-registration.netlify.app/'],['🤝 Guarantee (ចាស់)','https://aj-guarantee.netlify.app/'],['❌ Cancellation (ចាស់)','https://aj-cancellation-form.netlify.app/'],['💵 Payroll (ចាស់)','https://aj-payroll.netlify.app/'],['🧾 pmsuite','https://ajgeneral.pmsuite.co/'],['📋 Guest Declaration','https://aj-guest-declaration-23-08-26.netlify.app/'],['📜 ច្បាប់ការងារ (បុគ្គលិក)','https://aj-form.netlify.app/']];
+  const L=[['📅 Booking Board V2','https://aj-bookingboar-30-08-26.netlify.app/'],['✍️ Check-in (ចាស់)','https://ajboutique-check-in.netlify.app/'],['🧹 Housekeeping','https://aj-housekeeping.netlify.app/'],['👥 Companion (ចាស់)','https://aj-companion-registration.netlify.app/'],['🤝 Guarantee (ចាស់)','https://aj-guarantee.netlify.app/'],['❌ Cancellation (ចាស់)','https://aj-cancellation-form.netlify.app/'],['💵 Payroll (ចាស់)','https://aj-payroll.netlify.app/'],['🧾 pmsuite','https://ajgeneral.pmsuite.co/'],['📋 Guest Declaration','https://aj-guest-declaration-23-08-26.netlify.app/'],['📜 ច្បាប់ការងារ (ចាស់)','https://aj-form.netlify.app/']];
   $('oldLinks').innerHTML=L.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="card"><b>${n}</b></div></a>`).join('');
 }
 
@@ -2390,7 +2391,7 @@ function renderLauncher(){
     ['📌','Booking Board','ក្តារកាលវិភាគ',"showTab('bookings')"],
     ['🧾','pmsuite','វិក្កយបត្រ',"window.open('https://ajgeneral.pmsuite.co/','_blank')"],
     ['📋','Guest Declaration','ហ្វមប្រកាសភ្ញៀវ',"window.open('https://aj-guest-declaration-23-08-26.netlify.app/','_blank')"],
-    ['📜','ច្បាប់ការងារ','បុគ្គលិកចុះហត្ថលេខា',"window.open('https://aj-form.netlify.app/','_blank')"],
+    ['📜','ច្បាប់ការងារ','មើល · កែ · បន្ថែម',"showTab('rules')"],
   ];
   $('launcher').innerHTML=T.map(([i,t,sub,act])=>`<button class="tile" onclick="${act}"><span class="ti">${i}</span><b>${t}</b><span class="ts">${sub}</span></button>`).join('');
 }

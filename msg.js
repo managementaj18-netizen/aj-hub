@@ -1,4 +1,4 @@
-/* msg.js v10 */
+/* msg.js v14 */
 /* =====================================================================
    💬 MESSAGES & REQUEST REPLIES — A&J Kampot Hub
    - Boss page:  tab "💬 សារ & សំណើ" inside #boss
@@ -22,6 +22,8 @@
 const TZ='Asia/Phnom_Penh';
 const LS_ME='ajmsg_grp', LS_SEEN='ajmsg_seen';
 const MAX_MSG=40, MAX_DAYS=60, MAX_TXT=4000;
+/* staff page: one short standing reminder; general messages older than FRESH_DAYS are folded under "old messages" (nothing is deleted) */
+const FRESH_DAYS=7, REMIND='សូមពិនិត្យ និងអនុវត្តការងារតាមកាលវិភាគប្រចាំថ្ងៃ ឲ្យបានគ្រប់ចំណុច។ ការងារណាមិនបានធ្វើ សូមសរសេរមូលហេតុ។ សូមអរគុណ 🙏';
 const jget=(k,d)=>{try{const v=JSON.parse(ls.get(k)||'null');return v==null?d:v}catch(e){return d}};
 const jset=(k,v)=>ls.set(k,JSON.stringify(v));
 const _fmt=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -171,10 +173,14 @@ function mgRender(){ const host=$('gfBody'); if(!host) return; ME='';
 function drawStaff(){ const box=$('mgMain'); if(!box) return;
   if(!ME){ const G=groups(), mine=jget(LS_ME,[]);
     box.innerHTML=`<h2 style="margin-top:6px">💬 សារពីមេ / Messages</h2>
+    <a class="mg-ban" href="#f/rules"><div class="alert ok" style="margin:6px 0">📜 <b>ច្បាប់ការងារក្នុងសណ្ឋាគារ</b> — ចុចអាន ហើយស៊ីញ៉េ →</div></a>
     ${polSection()}
     <div style="text-align:center;font-weight:600;margin-top:16px">👇 ចុចវេន ឬ ផ្នែករបស់អ្នក</div>
     <div class="mg-names">${G.map((g,i)=>{ const u=unread(g.k); return `<button onclick="mgMe(${i})"><b>${mine.includes(g.k)?'★ ':''}${g.ic} ${esc(g.n)}</b>${u?`<span class="mg-badge">${u}</span>`:''}<small>${esc(g.sub)}</small></button>`; }).join('')}</div>
-    <h3 style="margin-top:18px">📢 សារទូទៅរបស់ក្រុមហ៊ុន <span class="muted" style="font-size:13px;font-weight:400">— អ្នកណាក៏មើលបាន</span></h3>${(()=>{ const A=msgs().filter(m=>!m.to||m.to.k==='all'), h0=0; const h=A.map(m=>msgCard(m,!seenAny(m.id))).join(''); markSeen('all',A.map(m=>m.id)); return h||'<p class="muted">មិនទាន់មាន</p>'; })()}
+    <h3 style="margin-top:18px">📢 សារទូទៅរបស់ក្រុមហ៊ុន <span class="muted" style="font-size:13px;font-weight:400">— អ្នកណាក៏មើលបាន</span></h3>
+    <div class="mg-card info" id="mgRemind"><div style="font-size:17px;line-height:1.8">📌 ${esc(REMIND)}</div></div>
+    ${(()=>{ const A=msgs().filter(isAll), card=m=>msgCard(m,!seenAny(m.id)), fresh=m=>Date.now()-Date.parse(m.at)<FRESH_DAYS*864e5, O=A.filter(m=>!fresh(m));
+      const h=A.filter(fresh).map(card).join('')+(O.length?`<details id="mgOld" style="margin:10px 0"><summary class="muted" style="cursor:pointer;padding:8px 0">🗂 សារចាស់ៗ (${O.length})</summary>${O.map(card).join('')}</details>`:''); markSeen('all',A.map(m=>m.id)); return h; })()}
     <p class="muted" style="font-size:13px">📄 ចង់ស្នើសុំច្បាប់ / ប្ដូរវេន / ឈប់? → <a href="#f/leave">បំពេញ «លិខិតស្នើសុំ»</a> ហើយត្រឡប់មកទីនេះដើម្បីមើលចម្លើយពីមេ (ក្នុងផ្នែករបស់អ្នក)។</p>
     <p style="font-size:14px;margin:8px 0;padding:8px 10px;border:1.5px solid var(--bad);border-radius:10px;background:#fbeeed">🛡️ <b>វេនយប់ ២ និងវេនយប់ ៣៖</b> <a href="#f/guard">បំពេញ «របាយការណ៍យាមខាងក្រៅ»</a> ចុចធីក ឆ្លើយ ហើយស៊ីញ៉េ → ផ្ញើទៅមេ</p>`;
     return; }
