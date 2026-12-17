@@ -25,7 +25,7 @@ const hits=new Map();
 const day=new Map(),DAY_CAP=60;
 function dayLimited(ip){const k=ip+"|"+new Date().toISOString().slice(0,10);const n=(day.get(k)||0)+1;day.set(k,n);if(day.size>2000)day.clear();return n>DAY_CAP}
 // Claude costs money: visitors (no owner code) get a few Claude translations a day, then the free Llama engine. The owner is unlimited.
-const cday=new Map(),CLAUDE_PUB_CAP=8;
+const cday=new Map(),CLAUDE_PUB_CAP=3;
 function claudeLimited(ip){const k=ip+"|"+new Date().toISOString().slice(0,10);const n=(cday.get(k)||0)+1;cday.set(k,n);if(cday.size>2000)cday.clear();return n>CLAUDE_PUB_CAP}
 function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);if(hits.size>500)hits.clear();return a.length>60}
 async function handle(ctx){
