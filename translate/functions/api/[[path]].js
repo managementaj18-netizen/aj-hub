@@ -24,8 +24,11 @@ const hits=new Map();
 // Public mode (env PUBLIC="1"): text translation only, no access code, soft daily cap per IP (in memory, resets when the worker restarts).
 const day=new Map(),DAY_CAP=60;
 function dayLimited(ip){const k=ip+"|"+new Date().toISOString().slice(0,10);const n=(day.get(k)||0)+1;day.set(k,n);if(day.size>2000)day.clear();return n>DAY_CAP}
+// Claude costs money: visitors (no owner code) get a few Claude translations a day, then the free Llama engine. The owner is unlimited.
+const cday=new Map(),CLAUDE_PUB_CAP=3;
+function claudeLimited(ip){const k=ip+"|"+new Date().toISOString().slice(0,10);const n=(cday.get(k)||0)+1;cday.set(k,n);if(cday.size>2000)cday.clear();return n>CLAUDE_PUB_CAP}
 function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);if(hits.size>500)hits.clear();return a.length>60}
-export async function onRequest(ctx){
+async function handle(ctx){
   const {request:req,env}=ctx,url=new URL(req.url),route=url.pathname.replace(/^\/api\/?/,"").split("/")[0],m=req.method;
   try{
     if(route==="ping"&&m==="GET"&&url.searchParams.get("models")==="1"){let list=[],err="";try{if(env.AI&&typeof env.AI.models==="function"){const r=await env.AI.models({task:"Text Generation"});list=(Array.isArray(r)?r:(r&&r.result)||[]).map(x=>x&&(x.name||x.id)).filter(Boolean).slice(0,80)}else err="models() not available"}catch(e){err=String(e&&e.message||e).slice(0,140)}return J({models:list,err})}
@@ -47,8 +50,9 @@ export async function onRequest(ctx){
       let b={};try{b=await req.json()}catch(e){}
       const text=String(b.text||"").trim().slice(0,MAX_TEXT),from=LANGS[b.from],to=LANGS[b.to];
       if(!text||!from||!to||from===to)return J({error:"bad_input"},400);
-      const eng=ENGINES[b.engine],useClaude=b.engine==="claude"&&!!env.ANTHROPIC_API_KEY;
-      let out="",used=eng?b.engine:"m2m";if(b.engine==="claude"&&!env.ANTHROPIC_API_KEY){used="m2m";}
+      let reqEng=b.engine;if(reqEng==="claude"&&!owner&&claudeLimited(ip))reqEng="llama";
+      const eng=ENGINES[reqEng],useClaude=reqEng==="claude"&&!!env.ANTHROPIC_API_KEY;
+      let out="",used=eng?reqEng:"m2m";if(reqEng==="claude"&&!env.ANTHROPIC_API_KEY){used="m2m";}
       let why="";
       if(useClaude){used="claude";try{out=await runClaude(env,text,from,to);if(!out)why="empty"}catch(e){out="";why=String(e&&e.message||e).slice(0,140)}if(!out)used="m2m"}
       else if(eng){try{out=await runChat(env,eng,text,from,to);if(!out)why="empty"}catch(e){out="";why=String(e&&e.message||e).slice(0,140)}if(!out){used="m2m"}}
@@ -57,3 +61,10 @@ export async function onRequest(ctx){
     return J({error:"not_found"},404);
   }catch(e){return J({error:"server",detail:String(e&&e.message||e).slice(0,160)},500)}
 }
+
+// The iPhone app (Capacitor) loads from capacitor://localhost and calls this API cross-origin.
+const CORS={"access-control-allow-origin":"*","access-control-allow-headers":"content-type,x-code","access-control-allow-methods":"GET,POST,OPTIONS","access-control-max-age":"86400"};
+export async function onRequest(ctx){
+  if(ctx.request.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
+  const r=await handle(ctx),h=new Headers(r.headers);for(const k in CORS)h.set(k,CORS[k]);
+  return new Response(r.body,{status:r.status,headers:h})}
