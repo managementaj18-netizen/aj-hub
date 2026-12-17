@@ -52,6 +52,7 @@ ok(last.s===200&&last.j.engine==='llama'&&fcalls.length===0,'visitors get only a
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ACCESS_CODE:'sekret-123'},code:'sekret-123'});ok(r.j.owner===true&&r.j.hasCode===true&&!JSON.stringify(r.j).includes('sekret'),'ping confirms the owner code without leaking it');
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ACCESS_CODE:'sekret-123'},code:'nope'});ok(r.j.owner===false&&r.j.hasCode===true,'ping rejects a wrong owner code');
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1'},code:'anything'});ok(r.j.owner===false&&r.j.hasCode===false,'ping says no ACCESS_CODE is set');
+{calls.length=0;const junk='Great. 4-'+'5-'.repeat(300)+' end';r=await call('translate',{json:{text:junk,from:'en',to:'km'}});const sent=calls.at(-1)[1].text;ok(r.s===200&&sent.length<40&&!/(5-){3}/.test(sent),'repeated noise from speech-to-text is collapsed before translating')}
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'k'}});ok(r.j.claude===true,'ping tells the page that Claude is available');
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'SECRETKEY123',ACCESS_CODE:'CODE456'}});ok(!JSON.stringify(r.j).includes('SECRETKEY123')&&!JSON.stringify(r.j).includes('CODE456'),'ping never leaks the key or code');
 globalThis.fetch=realFetch;
