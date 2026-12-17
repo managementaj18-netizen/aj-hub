@@ -32,7 +32,7 @@ async function handle(ctx){
   const {request:req,env}=ctx,url=new URL(req.url),route=url.pathname.replace(/^\/api\/?/,"").split("/")[0],m=req.method;
   try{
     if(route==="ping"&&m==="GET"&&url.searchParams.get("models")==="1"){let list=[],err="";try{if(env.AI&&typeof env.AI.models==="function"){const r=await env.AI.models({task:"Text Generation"});list=(Array.isArray(r)?r:(r&&r.result)||[]).map(x=>x&&(x.name||x.id)).filter(Boolean).slice(0,80)}else err="models() not available"}catch(e){err=String(e&&e.message||e).slice(0,140)}return J({models:list,err})}
-    if(route==="ping"&&m==="GET")return J({ok:true,claude:!!env.ANTHROPIC_API_KEY,ai:!!env.AI,locked:!env.ACCESS_CODE&&env.PUBLIC!=="1",public:env.PUBLIC==="1"});
+    if(route==="ping"&&m==="GET")return J({ok:true,claude:!!env.ANTHROPIC_API_KEY,ai:!!env.AI,locked:!env.ACCESS_CODE&&env.PUBLIC!=="1",public:env.PUBLIC==="1",hasCode:!!env.ACCESS_CODE,owner:!!env.ACCESS_CODE&&same(req.headers.get("x-code"),env.ACCESS_CODE)});
     if(m!=="POST")return J({error:"not_found"},404);
     const ip=req.headers.get("cf-connecting-ip")||"x",code=req.headers.get("x-code");
     const owner=!!env.ACCESS_CODE&&same(code,env.ACCESS_CODE);
