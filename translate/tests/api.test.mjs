@@ -53,6 +53,15 @@ r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ACCESS_CODE:'sekret-123'},c
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ACCESS_CODE:'sekret-123'},code:'nope'});ok(r.j.owner===false&&r.j.hasCode===true,'ping rejects a wrong owner code');
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1'},code:'anything'});ok(r.j.owner===false&&r.j.hasCode===false,'ping says no ACCESS_CODE is set');
 {calls.length=0;const junk='Great. 4-'+'5-'.repeat(300)+' end';r=await call('translate',{json:{text:junk,from:'en',to:'km'}});const sent=calls.at(-1)[1].text;ok(r.s===200&&sent.length<40&&!/(5-){3}/.test(sent),'repeated noise from speech-to-text is collapsed before translating')}
+{const env={AI,ACCESS_CODE:'secret',AZURE_SPEECH_KEY:'azkey-xyz',AZURE_SPEECH_REGION:'southeastasia'};fcalls=[];
+globalThis.fetch=async(u,o)=>{fcalls.push([u,o]);return{ok:true,status:200,async arrayBuffer(){return new Uint8Array([1,2,3]).buffer}}};
+const h={'cf-connecting-ip':'7.7.7.7','x-code':'secret','content-type':'application/json'};
+let rr=await onRequest({request:new Request('http://x/api/tts',{method:'POST',headers:h,body:JSON.stringify({text:'សួស្តី <b> & ok'})}),env});
+ok(rr.status===200&&rr.headers.get('content-type')==='audio/mpeg'&&(await rr.arrayBuffer()).byteLength===3,'tts returns mp3 audio for the owner');
+ok(fcalls[0][0]==='https://southeastasia.tts.speech.microsoft.com/cognitiveservices/v1'&&fcalls[0][1].headers['Ocp-Apim-Subscription-Key']==='azkey-xyz'&&/km-KH-SreymomNeural/.test(fcalls[0][1].body)&&/&lt;b&gt; &amp; ok/.test(fcalls[0][1].body),'tts request to Azure is well formed and escapes the text');
+rr=await onRequest({request:new Request('http://x/api/tts',{method:'POST',headers:{...h,'x-code':'nope'},body:'{"text":"a"}'}),env});ok(rr.status===401,'tts is owner-only');
+rr=await onRequest({request:new Request('http://x/api/tts',{method:'POST',headers:h,body:'{"text":"a"}'}),env:{AI,ACCESS_CODE:'secret'}});ok(rr.status===503,'tts says not configured without the Azure key');
+r=await call('ping',{method:'GET',env});ok(r.j.tts===true&&!JSON.stringify(r.j).includes('azkey'),'ping reports tts without leaking the key')}
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'k'}});ok(r.j.claude===true,'ping tells the page that Claude is available');
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'SECRETKEY123',ACCESS_CODE:'CODE456'}});ok(!JSON.stringify(r.j).includes('SECRETKEY123')&&!JSON.stringify(r.j).includes('CODE456'),'ping never leaks the key or code');
 globalThis.fetch=realFetch;

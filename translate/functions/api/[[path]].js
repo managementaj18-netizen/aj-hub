@@ -34,7 +34,7 @@ async function handle(ctx){
   const {request:req,env}=ctx,url=new URL(req.url),route=url.pathname.replace(/^\/api\/?/,"").split("/")[0],m=req.method;
   try{
     if(route==="ping"&&m==="GET"&&url.searchParams.get("models")==="1"){let list=[],err="";try{if(env.AI&&typeof env.AI.models==="function"){const r=await env.AI.models({task:"Text Generation"});list=(Array.isArray(r)?r:(r&&r.result)||[]).map(x=>x&&(x.name||x.id)).filter(Boolean).slice(0,80)}else err="models() not available"}catch(e){err=String(e&&e.message||e).slice(0,140)}return J({models:list,err})}
-    if(route==="ping"&&m==="GET")return J({ok:true,claude:!!env.ANTHROPIC_API_KEY,ai:!!env.AI,locked:!env.ACCESS_CODE&&env.PUBLIC!=="1",public:env.PUBLIC==="1",hasCode:!!env.ACCESS_CODE,owner:!!env.ACCESS_CODE&&same(req.headers.get("x-code"),env.ACCESS_CODE)});
+    if(route==="ping"&&m==="GET")return J({ok:true,claude:!!env.ANTHROPIC_API_KEY,ai:!!env.AI,locked:!env.ACCESS_CODE&&env.PUBLIC!=="1",public:env.PUBLIC==="1",tts:!!(env.AZURE_SPEECH_KEY&&env.AZURE_SPEECH_REGION),hasCode:!!env.ACCESS_CODE,owner:!!env.ACCESS_CODE&&same(req.headers.get("x-code"),env.ACCESS_CODE)});
     if(m!=="POST")return J({error:"not_found"},404);
     const ip=req.headers.get("cf-connecting-ip")||"x",code=req.headers.get("x-code");
     const owner=!!env.ACCESS_CODE&&same(code,env.ACCESS_CODE);
@@ -44,6 +44,16 @@ async function handle(ctx){
       else return J({error:"bad_code"},401)}
     if(limited(ip))return J({error:"too_many"},429);
     if(!env.AI)return J({error:"no_ai"},503);
+    if(route==="tts"){
+      if(!owner)return J({error:"bad_code"},401);
+      if(!env.AZURE_SPEECH_KEY||!env.AZURE_SPEECH_REGION)return J({error:"no_tts"},503);
+      let b={};try{b=await req.json()}catch(e){}
+      const text=collapse(b.text||"").slice(0,600);if(!text)return J({error:"bad_input"},400);
+      const voice=env.AZURE_VOICE||"km-KH-SreymomNeural",esc=x=>x.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      const ssml="<speak version='1.0' xml:lang='km-KH'><voice xml:lang='km-KH' name='"+voice+"'>"+esc(text)+"</voice></speak>";
+      const r=await fetch("https://"+env.AZURE_SPEECH_REGION+".tts.speech.microsoft.com/cognitiveservices/v1",{method:"POST",headers:{"Ocp-Apim-Subscription-Key":env.AZURE_SPEECH_KEY,"Content-Type":"application/ssml+xml","X-Microsoft-OutputFormat":"audio-24khz-48kbitrate-mono-mp3","User-Agent":"sa-translate"},body:ssml});
+      if(!r.ok)return J({error:"tts_failed",detail:"azure "+r.status},502);
+      return new Response(await r.arrayBuffer(),{status:200,headers:{"content-type":"audio/mpeg","cache-control":"no-store"}})}
     if(route==="stt"){
       const buf=await req.arrayBuffer();if(!buf.byteLength)return J({error:"bad_input"},400);if(buf.byteLength>MAX_AUDIO)return J({error:"too_big"},413);
       const r=await env.AI.run("@cf/openai/whisper",{audio:Array.from(new Uint8Array(buf))});
