@@ -47,6 +47,8 @@ const cb=JSON.parse(fcalls.at(-1)[1].body);ok(fcalls.at(-1)[0]==='https://api.an
 fcalls=[];r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'claude'},env:{AI,PUBLIC:'1'},code:null,ip:'10.0.0.2'});ok(r.s===200&&r.j.engine==='m2m'&&fcalls.length===0,'no key: claude engine is skipped, m2m is used');
 globalThis.fetch=async()=>({ok:false,status:401,async json(){return{}}});
 r=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'claude'},env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'bad'},code:null,ip:'10.0.0.3'});ok(r.s===200&&r.j.engine==='m2m'&&/claude 401/.test(r.j.why),'claude failure falls back to m2m and says why');
+{let last;for(let i=0;i<10;i++){fcalls=[];last=await call('translate',{json:{text:'Hi',from:'en',to:'km',engine:'claude'},env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'k'},code:null,ip:'10.9.9.9'})}
+ok(last.s===200&&last.j.engine==='llama'&&fcalls.length===0,'visitors get only a few Claude translations a day, then the free engine')}
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'k'}});ok(r.j.claude===true,'ping tells the page that Claude is available');
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'SECRETKEY123',ACCESS_CODE:'CODE456'}});ok(!JSON.stringify(r.j).includes('SECRETKEY123')&&!JSON.stringify(r.j).includes('CODE456'),'ping never leaks the key or code');
 globalThis.fetch=realFetch;
