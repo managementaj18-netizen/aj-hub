@@ -1,6 +1,6 @@
 {
   "appId": "com.soramma.translate",
-  "appName": "Soramma Translate",
+  "appName": "S&A Translate",
   "webDir": "www",
   "backgroundColor": "#203a8a",
   "ios": { "contentInset": "never" }

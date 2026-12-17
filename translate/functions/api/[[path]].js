@@ -1,4 +1,4 @@
-// Soramma Translate API — Cloudflare Pages Function using Workers AI (binding AI) and a secret ACCESS_CODE.
+// S&A Translate API — Cloudflare Pages Function using Workers AI (binding AI) and a secret ACCESS_CODE.
 // POST /api/stt        raw audio (WAV) -> {text}
 // POST /api/translate  {text,from,to}  -> {text}
 // Without ACCESS_CODE configured every request is refused, so nobody can burn the free AI allowance by accident.
