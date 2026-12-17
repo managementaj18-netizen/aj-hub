@@ -18,6 +18,8 @@ async function runClaude(env,text,from,to){
 function sentences(t){return t.split(/(?<=[.!?។\n])\s+/).map(x=>x.trim()).filter(Boolean).slice(0,60)}
 async function runM2M(env,text,from,to){const out=[];for(const sn of sentences(text)){const r=await env.AI.run("@cf/meta/m2m100-1.2b",{text:sn,source_lang:from,target_lang:to});out.push(String((r&&(r.translated_text||r.text))||"").trim())}return out.join(" ")}
 async function runChat(env,model,text,from,to){const r=await env.AI.run(model,{messages:[{role:"system",content:"You are a professional translator. Translate the user's text from "+NAMES[from]+" to "+NAMES[to]+". Keep the meaning, numbers, names and tone exactly. Output ONLY the translation, with no notes, quotes or explanations."},{role:"user",content:text}],max_tokens:1500,temperature:0.1});const o=r&&(r.response!=null?r.response:(r.result&&r.result.response));return String(o||"").trim()}
+// Whisper sometimes loops on noise or silence ("5-5-5-5-…", the same phrase over and over). Collapse runs of 3+ repeats so garbage is neither shown nor paid for in translation.
+function collapse(t){t=String(t||"");for(let i=0;i<3;i++)t=t.replace(/(.{1,40}?)\1{2,}/gs,(m,g)=>(/^\d+$/.test(g)||/^[\s.\-–—!?,…]*$/.test(g))?m:g);return t.trim()}
 const MAX_AUDIO=6*1024*1024,MAX_TEXT=2000;
 function same(a,b){a=String(a||"");b=String(b||"");if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a.charCodeAt(i)^b.charCodeAt(i);return r===0}
 const hits=new Map();
@@ -45,10 +47,10 @@ async function handle(ctx){
     if(route==="stt"){
       const buf=await req.arrayBuffer();if(!buf.byteLength)return J({error:"bad_input"},400);if(buf.byteLength>MAX_AUDIO)return J({error:"too_big"},413);
       const r=await env.AI.run("@cf/openai/whisper",{audio:Array.from(new Uint8Array(buf))});
-      return J({text:String((r&&r.text)||"").trim()})}
+      return J({text:collapse((r&&r.text)||"")})}
     if(route==="translate"){
       let b={};try{b=await req.json()}catch(e){}
-      const text=String(b.text||"").trim().slice(0,MAX_TEXT),from=LANGS[b.from],to=LANGS[b.to];
+      const text=collapse(b.text||"").slice(0,MAX_TEXT),from=LANGS[b.from],to=LANGS[b.to];
       if(!text||!from||!to||from===to)return J({error:"bad_input"},400);
       let reqEng=b.engine;if(reqEng==="claude"&&!owner&&claudeLimited(ip))reqEng="llama";
       const eng=ENGINES[reqEng],useClaude=reqEng==="claude"&&!!env.ANTHROPIC_API_KEY;
