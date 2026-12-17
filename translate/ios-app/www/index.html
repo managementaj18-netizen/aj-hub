@@ -2,8 +2,8 @@
 <html lang="km"><head><script>window.API_BASE="https://translate-3iv.pages.dev";window.IS_APP=true;</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f3a8a">
-<title>Soramma Translate</title>
-<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>S&amp;A Translate</title>
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef3fb;--ink:#14213d;--mute:#5d6b86;--ac:#1f3a8a;--line:#d6dff0;--ok:#1b7a45;--bad:#c0392b}
@@ -27,7 +27,7 @@ textarea,input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-size:14px}
 select{width:100%;font:inherit;font-size:16px;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}.row select{flex:1;min-width:0}
 </style></head><body>
-<header><div><b>Soramma Translate</b><small id="sub"></small></div><span class="sp"></span><span class="pill on" id="net"></span><button class="b alt sm" id="lg"></button></header>
+<header><div><b>S&amp;A Translate</b><small id="sub"></small></div><span class="sp"></span><span class="pill on" id="net"></span><button class="b alt sm" id="lg"></button></header>
 <main>
 <div class="card" id="setup" style="display:none"><b id="sTitle"></b><p class="muted" id="sText"></p><input id="code" type="password" autocomplete="off"><div class="row" style="margin-top:8px"><button class="b" id="saveCode"></button></div></div>
 <div class="card" id="tp"><b id="tpH"></b><div class="row" style="margin-top:8px"><select id="tpF"></select><button class="sw" id="tpS">⇄</button><select id="tpD"></select></div><select id="tpE" style="margin-top:8px"><option value="claude" id="tpEc" hidden>Engine D · Claude (best)</option><option value="llama">Engine C · Llama 70B</option><option value="gemma">Engine B · Gemma</option><option value="m2m">Engine A · M2M100</option></select><textarea id="tpIn" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="b" id="tpGo"></button><label class="b alt" for="tpPdf" id="tpPdfL"></label><input id="tpPdf" type="file" accept="application/pdf,.pdf" hidden></div><p class="muted" id="tpMsg" style="margin:8px 0 0"></p><div id="tpOutW" style="display:none"><div id="tpOut" style="white-space:pre-wrap;font-size:20px;font-weight:600;margin-top:10px"></div><div class="row" style="margin-top:8px"><button class="b alt sm" id="tpCopy"></button></div></div></div>

@@ -1,4 +1,4 @@
-# Soramma Translate (Khmer ↔ English) — record now, translate later
+# S&A Translate (Khmer ↔ English) — record now, translate later
 
 - Record a voice or type text. With no internet the item is kept in a queue on the phone (IndexedDB). When the phone is online again (or the app is opened) the queue is sent automatically: speech → text (Workers AI Whisper) → translation (Workers AI m2m100) → shown, can be read aloud with the phone's own voice (Khmer voice may be missing on some phones).
 - Voice is converted to 16 kHz mono WAV in the phone, so it works on any device. Up to 2 minutes per recording.
