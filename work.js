@@ -91,7 +91,7 @@ const css=document.createElement('style'); css.textContent=`
 .wk-warn{border:2px solid var(--bad);border-left-width:8px;background:var(--badbg);color:var(--ink,inherit);border-radius:12px;padding:12px 14px;margin:10px 0}
 .wk-warn h4{margin:0 0 6px;color:var(--bad);font-size:18px}.wk-warn ul{margin:6px 0;padding-left:20px}.wk-warn .sig{margin-top:8px;font-weight:700}
 .wk-praise{border:2px solid var(--ok,#1a7f37);border-left-width:8px;background:#eaf7ee;color:#123;border-radius:12px;padding:12px 14px;margin:10px 0}.wk-praise h4{margin:0 0 6px;color:var(--ok,#1a7f37);font-size:18px}.wk-praise .sig{margin-top:8px;font-weight:700}
-.wk-row.wk-warnrow{border:2px solid var(--bad);background:var(--badbg)}.wk-wtag{display:block;margin-top:6px;color:var(--bad);font-weight:700;font-size:14px}
+.wk-row.wk-warnrow{border:2px solid var(--bad);background:var(--badbg)}.wk-ftag{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:#fbeeed;color:var(--bad);font-weight:700;font-size:13px}.wk-wtag{display:block;margin-top:6px;color:var(--bad);font-weight:700;font-size:14px}
 .wk-n .w{position:absolute;top:4px;left:6px;font-size:16px}
 .wk-done{text-align:center;padding:26px 12px;border-radius:16px;margin:10px 0;font-size:22px;font-weight:700;background:var(--okbg);color:var(--ok)}
 td.wk-bad{color:var(--bad);font-weight:600}td.wk-ok{color:var(--ok)}td.wk-warn{color:var(--warn);font-weight:600}
@@ -202,8 +202,14 @@ function drawForm(box){
   <h3>✍️ ហត្ថលេខា / Signature *</h3><div class="sigwrap"><canvas id="wk_sig"></canvas><div class="ph">✍️ ស៊ីញ៉េនៅទីនេះ / Sign here</div></div>
   <div class="row" style="margin-top:8px"><button class="btn alt sm" onclick="sigClear('wk_sig')">លុប / Clear</button></div>
   <div class="nav2"><button class="btn alt" onclick="wkBack()">← ត្រលប់ក្រោយ</button><button class="btn big" id="wkSend" onclick="wkSubmit()">✅ ផ្ញើរបាយការណ៍</button></div>`;
-  initSig('wk_sig'); setTimeout(()=>sigResize('wk_sig'),30); wkMine();
+  initSig('wk_sig'); setTimeout(()=>sigResize('wk_sig'),30); wkMine(); fineTags(li);
 }
+/* 💵 night checklists: the fine (page 2 of the work rules) next to each task, and the most this list can cost, before staff tick anything */
+function fineTags(li){ if(!window.ajFine) return; const got=new Map();
+  li.tasks.forEach(t=>{ const f=ajFine(t.t,li.group||li.name); if(!f) return; got.set(f.id,f.a); const el=document.querySelector('#wr_'+t.id+' .wk-t');
+    if(el) el.insertAdjacentHTML('beforeend',`<br><span class="wk-ftag">💵 មិនធ្វើ (គ្មានមូលហេតុ) = ពិន័យ $${f.a.toFixed(2)}</span>`); });
+  if(!got.size) return; const sum=[...got.values()].reduce((a,b)=>a+b,0), first=document.querySelector('#wkBody .wk-row,.wk-row');
+  if(first) first.insertAdjacentHTML('beforebegin',`<div class="alert warn" style="margin:8px 0">💵 ការងារណាមិនបានធ្វើ ដោយគ្មានមូលហេតុសមស្រប ត្រូវពិន័យតាមតម្លៃក្បែរការងារនោះ (តាម «📜 ច្បាប់ការងារ» សន្លឹកទី ២)។ បើមិនធ្វើទាំងអស់ ពិន័យអតិបរមា <b>$${sum.toFixed(2)}</b> ក្នុងមួយវេន។ ការងារមួយដែលមានច្រើនបន្ទាត់ គិតពិន័យតែម្ដង។</div>`); }
 const nmKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9\u1780-\u17ff]/g,'');
 const sameName=(a,b)=>{ const x=nmKey(canon(a)), y=nmKey(canon(b)); return x.length>=3&&y.length>=3&&(x===y||x.includes(y)||y.includes(x)); };
 window.wkMine=()=>{ const box=$('wk_letters'), li=listById(LIST); if(!box||!li) return; const n=($('wk_name')||{}).value||'';
