@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>A&amp;J Translate</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Khmer",sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#1d4ed8;color:#fff;padding:10px 14px;display:flex;gap:8px;align-items:center}
+header b{flex:1;font-size:18px}
+select,button,textarea{font:inherit}
+select{padding:8px;border-radius:8px;border:0;max-width:48%}
+main{padding:12px;display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002}
+.lab{font-size:13px;color:#64748b;margin-bottom:6px}
+.big{font-size:26px;line-height:1.4;min-height:60px;word-break:break-word}
+.btn{width:100%;border:0;border-radius:14px;padding:18px;font-size:20px;font-weight:600;color:#fff;background:#16a34a}
+.btn.on{background:#dc2626}
+.btn.blue{background:#1d4ed8;padding:14px;font-size:18px}
+textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:20px}
+.o{font-size:14px;color:#64748b;margin-top:6px}
+.muted{color:#64748b}
+#setup{display:none}
+#setup input{width:100%;padding:12px;font-size:18px;border:1px solid #cbd5e1;border-radius:10px;margin:8px 0}
+.guest .big{font-size:34px}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="" style="height:34px;width:34px;object-fit:contain;background:#fff;border-radius:8px;padding:2px"><b>A&amp;J Translate</b><span style="font-size:13px">ភ្ញៀវ៖</span><select id="gl"></select></header>
+<main>
+<div class="card" id="setup">
+  <div class="lab">បញ្ចូលលេខកូដម្ចាស់ (ម្ដងគត់)</div>
+  <input id="code" type="password" autocomplete="off" placeholder="code">
+  <button class="btn blue" id="saveCode">រក្សាទុក</button>
+  <div class="muted" id="setupMsg"></div>
+</div>
+
+<div class="card guest">
+  <div class="lab">ភ្ញៀវនិយាយ → ខ្មែរ</div>
+  <button class="btn" id="rec">🎤 ភ្ញៀវចុចនិយាយ</button>
+  <div class="big" id="gOut" style="margin-top:10px"></div>
+  <div class="o" id="gOrig"></div>
+</div>
+
+<div class="card">
+  <div class="lab">បុគ្គលិកវាយខ្មែរ → ភ្ញៀវ</div>
+  <textarea id="sIn" placeholder="វាយអក្សរខ្មែរនៅទីនេះ"></textarea>
+  <button class="btn blue" id="sGo" style="margin-top:8px">បកប្រែ</button>
+  <div class="big" id="sOut" style="margin-top:10px"></div>
+  <button class="btn blue" id="sSay" style="display:none;margin-top:8px">🔊 អានឲ្យភ្ញៀវ</button>
+</div>
+<div class="muted" id="msg" style="text-align:center;min-height:20px"></div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var LG=[["en","English"],["zh","中文"],["ko","한국어"],["fr","Français"],["it","Italiano"]];
+var BCP={en:"en-US",zh:"zh-CN",ko:"ko-KR",ja:"ja-JP",th:"th-TH",vi:"vi-VN",fr:"fr-FR",de:"de-DE",es:"es-ES",it:"it-IT",ru:"ru-RU",pt:"pt-PT",id:"id-ID",ms:"ms-MY",hi:"hi-IN",ar:"ar-SA",tl:"fil-PH"};
+function ld(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var CODE=ld("tr_code",""),GL=ld("talk_gl","en");if(!/^(en|zh|ko|fr|it)$/.test(GL))GL="en",TTS=false;
+var API=(window.API_BASE||"");
+$("gl").innerHTML=LG.map(function(x){return'<option value="'+x[0]+'">'+x[1]+'</option>'}).join("");$("gl").value=GL;
+$("gl").onchange=function(){GL=this.value;sv("talk_gl",GL)};
+function msg(s){$("msg").textContent=s||""}
+function api(path,opt){opt=opt||{};var h={"x-code":CODE};if(opt.json)h["content-type"]="application/json";
+ return fetch(API+"/api/"+path,{method:"POST",headers:h,body:opt.json?JSON.stringify(opt.json):opt.body}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw{code:j.error||"err",status:r.status};return j})})}
+function ping(){return fetch(API+"/api/ping",{headers:{"x-code":CODE}}).then(function(r){return r.json()})}
+function check(){ping().then(function(p){TTS=!!p.tts;if(!p.owner){$("setup").style.display="block";if(CODE)$("setupMsg").textContent="លេខកូដមិនត្រឹមត្រូវ"}else $("setup").style.display="none"}).catch(function(){msg("គ្មានអ៊ីនធឺណិត")})}
+$("saveCode").onclick=function(){CODE=$("code").value.trim();sv("tr_code",CODE);check()};
+/* audio */
+var AU=new Audio(),TQ=Promise.resolve();
+function prime(){try{AU.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";var q=AU.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}
+function sayKm(text){if(!TTS)return;TQ=TQ.then(function(){return fetch(API+"/api/tts",{method:"POST",headers:{"content-type":"application/json","x-code":CODE},body:JSON.stringify({text:text,lang:"km"})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(res){AU.src=URL.createObjectURL(b);AU.onended=res;AU.onerror=res;var q=AU.play();if(q&&q.catch)q.catch(res)})})}).catch(function(){msg("អានខ្មែរមិនបាន")})}
+function sayGuest(text){if(!window.speechSynthesis){msg("ទូរស័ព្ទមិនអានភាសានេះ");return}var u=new SpeechSynthesisUtterance(text);u.lang=BCP[GL]||"en-US";speechSynthesis.cancel();speechSynthesis.speak(u)}
+function toWav(blob){return blob.arrayBuffer().then(function(ab){var AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)}).then(function(buf){
+ var sr=16000,len=Math.ceil(buf.duration*sr),oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}).then(function(out){
+ var d=out.getChannelData(0),n=d.length,v=new DataView(new ArrayBuffer(44+n*2)),w=function(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))},peak=0;
+ w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+ for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,d[i]));peak=Math.max(peak,Math.abs(x));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
+ return{blob:new Blob([v.buffer],{type:"audio/wav"}),peak:peak}})})}
+/* guest speaks */
+var rec=false,mr=null,chunks=[],stream=null,timer=null;
+$("rec").onclick=function(){prime();if(rec){stop();return}
+ navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];mr=new MediaRecorder(s);mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};mr.onstop=done;mr.start();rec=true;$("rec").classList.add("on");$("rec").textContent="⏹ ចុចឈប់";timer=setTimeout(function(){if(rec)stop()},60000)}).catch(function(){msg("សូមអនុញ្ញាតមីក្រូហ្វូន")})};
+function stop(){clearTimeout(timer);rec=false;if(mr&&mr.state!=="inactive")mr.stop();$("rec").classList.remove("on");$("rec").textContent="🎤 ភ្ញៀវចុចនិយាយ"}
+function done(){if(stream)stream.getTracks().forEach(function(x){x.stop()});var b=new Blob(chunks,{type:(mr&&mr.mimeType)||"audio/webm"});$("gOut").textContent="…";$("gOrig").textContent="";
+ toWav(b).then(function(w){if(w.peak<0.01){$("gOut").textContent="";msg("មិនឮសំឡេង");return}
+  return api("stt",{body:w.blob}).then(function(r){var text=(r.text||"").trim();if(text.length<2){$("gOut").textContent="";msg("មិនឮច្បាស់ សូមនិយាយម្ដងទៀត");return}$("gOrig").textContent=text;
+   return api("translate",{json:{text:text,from:GL,to:"km"}}).then(function(r2){$("gOut").textContent=r2.text||"";msg("");if(r2.text)sayKm(r2.text)})})}).catch(function(e){$("gOut").textContent="";msg(e&&e.code==="bad_code"?"លេខកូដមិនត្រឹមត្រូវ":"មានបញ្ហា សូមព្យាយាមម្ដងទៀត");if(e&&e.code==="bad_code")check()})}
+/* staff types Khmer */
+$("sGo").onclick=function(){prime();var x=$("sIn").value.trim();if(!x)return;$("sOut").textContent="…";$("sSay").style.display="none";
+ api("translate",{json:{text:x,from:"km",to:GL}}).then(function(r){$("sOut").textContent=r.text||"";msg("");if(r.text){$("sSay").style.display="block"}}).catch(function(e){$("sOut").textContent="";msg(e&&e.code==="bad_code"?"លេខកូដមិនត្រឹមត្រូវ":"មានបញ្ហា សូមព្យាយាមម្ដងទៀត");if(e&&e.code==="bad_code")check()})};
+$("sSay").onclick=function(){sayGuest($("sOut").textContent)};
+check();
+})();
+</script>
+</body>
+</html>
