@@ -84,6 +84,7 @@ const DEF_FINES=[
 const DEF_NOTES=[
 'ការពិន័យ៖ រាល់ចំណុចដែលបុគ្គលិកមិនបានធ្វើ ដោយគ្មានមូលហេតុសមស្រប នឹងត្រូវពិន័យតាមតម្លៃដែលបានកំណត់ខាងលើ បន្ទាប់ពីអ្នកគ្រប់គ្រងបានត្រួតពិនិត្យ។',
 'កម្រិតហានិភ័យខ្ពស់ (High Risk $1.25 – $1.50)៖ ការបាត់បង់ Passport/ID (ចំណុច 15), មិនបានមើលរបាយការណ៍ 12AM (ចំណុច 14), ឬអវត្តមានត្រង់ទ្វារខាងក្រោយ (ចំណុច 11, 12) នឹងត្រូវកាត់ក្នុងអត្រាខ្ពស់បំផុត ដោយសារប៉ះពាល់ដល់សន្តិសុខ និងច្បាប់។',
+'ក្នុងបញ្ជីការងារប្រចាំថ្ងៃ តម្លៃពិន័យត្រូវបានចែកតាមចំនួនការងារក្នុងវេននីមួយៗ ឲ្យសរុបអតិបរមា $15 ក្នុងមួយវេន។ វេនដែលមានការងារតិច តម្លៃក្នុងមួយការងារខ្ពស់ជាង។',
 'ការត្រួតពិនិត្យប្រចាំថ្ងៃ៖ របាយការណ៍ Form នឹងត្រូវបាន Audit ជាប្រចាំដោយ Admin / Manager។',
 'ការបញ្ចប់របាយការណ៍ (Report)៖ រាល់ការងាររបាយការណ៍ទាំងអស់នឹងត្រូវបញ្ចប់នៅចុងខែ។ បើបុគ្គលិកមានការតវ៉ាពីបញ្ហាក្រុមហ៊ុនផាកពិន័យ សូមឲ្យបុគ្គលិកមានភស្តុតាងសម្រាប់ខ្លួនឯង។'];
 const TASK_RE={1:/សំអាតបរិវេណកន្លែងទទួលភ្ញៀវ/,2:/បន្ទប់ទឹកប្រុស/,3:/ឆែកមើលបន្ទប់ភ្ញៀវត្រៀមចូល/,4:/រង់ចាំភ្ញៀវចូល/,5:/កត់សម្គាល់ថា/,6:/សេរ៉េឡាន/,8:/កញ្ចក់/,9:/កុំព្យូទ័រ/,10:/រៀបមិនទាន់/,
@@ -98,6 +99,17 @@ const fullText=()=>[...rules(),MARK,...fines().map(f=>[cell(f[1]),cell(f[2]),cel
 /* used by work.js: the fine for one checklist line (a line covering several items gets the highest one, not the sum) */
 window.ajFine=(text,list)=>{ if(!/យប់/.test(list||'')||/^⚠️|^បើវេនយប់ជាប់រវល់/.test(text||'')) return null; let b=null;
   fines().forEach((f,i)=>{ const re=TASK_RE[f[0]]; if(re&&re.test(text)&&(!b||Number(f[4])>b.a)) b={id:f[0],n:i+1,a:Number(f[4])||0}; }); return b; };
+/* one shift's checklist: the items it contains share SHIFT_MAX (owner, Dec 2026) — fewer items, higher amount each.
+   Split by the page-2 amounts as weights, in $0.25 steps (at least $0.25), adding up exactly to SHIFT_MAX.
+   Returns texts → fine (same line text = same fine), or null lines for no fine. */
+const SHIFT_MAX=15, STEP=.25;
+window.ajFineList=(texts,list)=>{ const L=texts.map(t=>window.ajFine(t,list)), W=new Map(); L.forEach(f=>{ if(f) W.set(f.id,Math.max(f.a,STEP)); });
+  const tot=[...W.values()].reduce((a,b)=>a+b,0); if(!tot) return L;
+  const R=new Map(), fr=[]; let q=Math.round(SHIFT_MAX/STEP);
+  W.forEach((w,id)=>{ const x=w*SHIFT_MAX/tot/STEP, k=Math.max(1,Math.floor(x)); R.set(id,k); q-=k; fr.push([x-k,id]); });
+  fr.sort((a,b)=>b[0]-a[0]); for(let i=0;q>0;i=(i+1)%fr.length,q--) R.set(fr[i][1],R.get(fr[i][1])+1);
+  for(let i=fr.length-1;q<0;i=(i-1+fr.length)%fr.length){ const id=fr[i][1]; if(R.get(id)>1){ R.set(id,R.get(id)-1); q++; } }
+  return L.map(f=>f&&{...f,a:R.get(f.id)*STEP}); };
 /* rows = [[task,when,level,'$0.50']…]; act(i) = optional buttons */
 function finesHtml(rows,N,act,slim){ /* slim = phone: time and level go under the task so the amount stays on screen */ const sum=rows.reduce((s,r)=>s+(Number(String(r[3]).replace(/[^0-9.]/g,''))||0),0); const td='style="border:1px solid #ccc;padding:5px 7px;vertical-align:top;line-height:1.6"';
   return `<div class="tw"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th ${td}>#</th><th ${td}>ចំណុចភារកិច្ចការងារ</th>${slim?'':`<th ${td}>ម៉ោង / កាលវិភាគ</th><th ${td}>កម្រិត</th>`}<th ${td}>កាត់ប្រាក់</th></tr>
