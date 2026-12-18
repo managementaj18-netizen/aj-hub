@@ -206,7 +206,7 @@ function drawForm(box){
 }
 /* 💵 night checklists: the fine (page 2 of the work rules) next to each task, and the most this list can cost, before staff tick anything */
 function fineTags(li){ if(!window.ajFine) return; const got=new Map();
-  li.tasks.forEach(t=>{ const f=ajFine(t.t,li.group||li.name); if(!f) return; got.set(f.id,f.a); const el=document.querySelector('#wr_'+t.id+' .wk-t');
+  const FL=ajFineList(li.tasks.map(t=>t.t),li.group||li.name); li.tasks.forEach((t,i)=>{ const f=FL[i]; if(!f) return; got.set(f.id,f.a); const el=document.querySelector('#wr_'+t.id+' .wk-t');
     if(el) el.insertAdjacentHTML('beforeend',`<br><span class="wk-ftag">💵 មិនធ្វើ (គ្មានមូលហេតុ) = ពិន័យ $${f.a.toFixed(2)}</span>`); });
   if(!got.size) return; const sum=[...got.values()].reduce((a,b)=>a+b,0), first=document.querySelector('#wkBody .wk-row,.wk-row');
   if(first) first.insertAdjacentHTML('beforebegin',`<div class="alert warn" style="margin:8px 0">💵 ការងារណាមិនបានធ្វើ ដោយគ្មានមូលហេតុសមស្រប ត្រូវពិន័យតាមតម្លៃក្បែរការងារនោះ (តាម «📜 ច្បាប់ការងារ» សន្លឹកទី ២)។ បើមិនធ្វើទាំងអស់ ពិន័យអតិបរមា <b>$${sum.toFixed(2)}</b> ក្នុងមួយវេន។ ការងារមួយដែលមានច្រើនបន្ទាត់ គិតពិន័យតែម្ដង។</div>`); }
@@ -373,7 +373,8 @@ window.wkCmp=function(){
 };
 /* ---------- 💵 fines for night tasks not done (amounts: page 2 of the work rules, rules.js) ----------
    Only what the boss presses in the review is counted. One rule item counts once per report, even when several checklist lines belong to it. */
-const fineOf=(r,t)=>window.ajFine?window.ajFine(t.t,r.listName||r.shiftName||''):null;
+const FCACHE=new WeakMap();
+const fineOf=(r,t)=>{ if(!window.ajFineList) return null; let m=FCACHE.get(r); if(!m){ const T=tasksOf(r), F=ajFineList(T.map(x=>x.t),r.listName||r.shiftName||''); m=new Map(T.map((x,i)=>[x.id,F[i]])); FCACHE.set(r,m); } return m.get(t.id)||null; };
 const usd=n=>'$'+(Number(n)||0).toFixed(2);
 function fineStat(r){ const no=new Map(), yes=new Map(), mk=(REV[r._id]||{}).marks||{}; tasksOf(r).forEach(t=>{ const f=fineOf(r,t), m=mk[t.id]||{}; if(f&&((r.items||{})[t.id]||{}).v==='n') no.set(f.id,f.a); if(m.f>0) yes.set(String(m.fi),Number(m.f)); });
   const s=x=>[...x.values()].reduce((a,b)=>a+b,0); return {no:no.size,noA:s(no),yes:yes.size,yesA:s(yes)}; }
