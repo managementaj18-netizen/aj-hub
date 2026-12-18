@@ -189,11 +189,28 @@ const markSeen=n=>{ const fb=fbOf(n); if(fb.length){ const s=jget(LS_SEEN,{}); s
 const isMnt=x=>/^\s*🔧/.test(String(x&&x.t||''));
 const mntTxt=t=>String(t).replace(/^\s*🔧\s*(Maintenance\s*[:：]\s*)?/i,'');
 const wkRows=(A,p)=>A.map((x,i)=>`<div class="wk-row" id="wr_${x.id}"><div class="wk-t">${p}${i+1}. ${esc(p?mntTxt(x.t):x.t)}</div><div class="wk-b">${['y','n','na'].map(v=>`<button type="button" data-v="${v}" onclick="wkSet('${x.id}','${v}')">${ANS_LBL[v]}</button>`).join('')}</div><input class="wk-note hide" id="wn_${x.id}" placeholder="មូលហេតុ / ចំណាំ (ចាំបាច់)" oninput="wkNote('${x.id}',this.value)"></div>`).join('');
+/* ---------- ⏰ end-of-shift window (owner, Dec 2026): a daily list can be sent only from END_WIN min before the shift ends.
+   End time per list: cfg.work.ends[listId] (boss sets it in 📋 → ⏰), else END_DEF; no end time = no limit. Room checklists never limited. */
+const END_WIN=10, LATE_OK=6*60, END_DEF={d_morning:'16:30',d_n2w:'07:30',d_n3s:'08:30',d_n3t:'08:30'};
+const tMin=t=>{ const m=String(t||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1])*60+(+m[2]):null; };
+const endOf=id=>{ const e=(wcfg().ends||{})[id]; return e===''?'':(e||END_DEF[id]||''); };
+/* minutes from time t until end E (0–1439); early = more than END_WIN before, but not after the shift has ended */
+const untilEnd=(t,E)=>{ const a=tMin(t), b=tMin(E); return a==null||b==null?null:(b-a+1440)%1440; };
+const isEarly=(t,E)=>{ const d=untilEnd(t,E); return d!=null&&d>END_WIN&&d<1440-LATE_OK; };
+/* the staff member's own end time from 🕒 attendance (staff → shift, or own hours; other names linked in 💬 by alias) comes first */
+const nk=n=>String(n||'').replace(/[\u200b-\u200d]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+function staffEnd(n){ const c=AC().get()||{}, al=(c.work||{}).alias||{}, m=nk(al[nk(n)]||n); const s=(c.staff||[]).find(x=>nk(x.name)===m); if(!s) return null;
+  const sh=(c.shifts||[]).find(x=>x.id===s.shift); const e=s.end||(sh&&sh.end)||''; return e?{e,who:s.name}:null; }
+const endFor=(n,id)=>{ const s=n&&staffEnd(n); return s?s.e:endOf(id); };
+function endNote(li,n){ const el=$('wk_end'); if(!el) return; const s=n&&staffEnd(n), E=s?s.e:endOf(li.id);
+  el.innerHTML=E?`<div class="alert ok" style="margin:8px 0">⏰ ម៉ោងចេញ${s?' របស់ <b>'+esc(s.who)+'</b> (តាម 🕒 វត្តមាន)':''} <b>${esc(E)}</b> — ផ្ញើរបាយការណ៍បានចាប់ពីម៉ោង <b>${esc(openAt(E))}</b> (មុនម៉ោងចេញ ${END_WIN} នាទី)។ ធីកការងារតាមម៉ោងដែលបានធ្វើពិតប្រាកដ។</div>`:''; }
+const openAt=E=>{ const b=tMin(E)-END_WIN; const m=(b+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
 function drawForm(box){
   const li=listById(LIST); if(!li){ LIST=null; return drawMain(); } const T=li.tasks;
   box.innerHTML=`<h2 style="margin-top:6px">${esc(titleOf(li))}</h2>
   <div class="fg"><label>ឈ្មោះរបស់អ្នក *<input id="wk_name" oninput="wkMine()" autocomplete="off" value="${esc(jget(LS_LAST,''))}" placeholder="វាយឈ្មោះពេញរបស់អ្នក"></label><label>ថ្ងៃទី<input type="date" id="wk_d" value="${esc(DATE)}"></label></div><div id="wk_letters"></div>
   ${li.room?`<div class="fg"><label>លេខបន្ទប់ *<input id="wk_room" inputmode="text" placeholder="ឧ. 201"></label><label>ស្ថានភាពបន្ទប់បន្ទាប់ពីឆែក *<select id="wk_rs"><option value="">— ជ្រើស —</option>${ROOM_STATUS.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label></div><h3>⚠️ បញ្ហាដែលរកឃើញ (បើមាន)</h3><div class="row" style="gap:8px">${ROOM_ISSUES.map((x,i)=>`<label class="wk-iss"><input type="checkbox" value="${i}" style="width:auto;margin:0"> ${esc(x)}</label>`).join('')}</div><h3>បញ្ជីពិនិត្យបន្ទប់</h3>`:''}
+  ${li.room?'':'<div id="wk_end"></div>'}
   ${T.length?wkRows(T.filter(x=>!isMnt(x)),''):`<div class="alert warn">មេមិនទាន់កំណត់ការងារក្នុងបញ្ជីនេះទេ។</div>`}
   ${T.some(isMnt)?`<details class="wk-mnt" id="wk_mnt" style="margin:12px 0;border:2px solid #c9a227;border-radius:12px;padding:8px 10px;background:#fffbea"><summary style="font-weight:700;font-size:17px;cursor:pointer;padding:6px 0">🔧 Maintenance — ចុចទីនេះ ដើម្បីមើលការងារ (${T.filter(isMnt).length})</summary><div class="note" style="margin:6px 0">ការងារ Maintenance ធ្វើរួមជាមួយការងារវេនខាងលើ។ ត្រូវឆ្លើយគ្រប់ចំណុច — ថ្ងៃដែលមិនមែនជាថ្ងៃកំណត់ ចុច “— មិនពាក់ព័ន្ធ”។</div>${wkRows(T.filter(isMnt),'M')}</details>`:''}
   <label>ចំណាំបន្ថែម (បើមាន)<textarea id="wk_notes" rows="3" placeholder="បញ្ហា ឬអ្វីដែលមេគួរដឹង"></textarea></label>
@@ -212,7 +229,7 @@ function fineTags(li){ if(!window.ajFine) return; const got=new Map();
   if(first) first.insertAdjacentHTML('beforebegin',`<div class="alert warn" style="margin:8px 0">💵 ការងារណាមិនបានធ្វើ ដោយគ្មានមូលហេតុសមស្រប ត្រូវពិន័យតាមតម្លៃក្បែរការងារនោះ (តាម «📜 ច្បាប់ការងារ» សន្លឹកទី ២)។ បើមិនធ្វើទាំងអស់ ពិន័យអតិបរមា <b>$${sum.toFixed(2)}</b> ក្នុងមួយវេន។ ការងារមួយដែលមានច្រើនបន្ទាត់ គិតពិន័យតែម្ដង។</div>`); }
 const nmKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9\u1780-\u17ff]/g,'');
 const sameName=(a,b)=>{ const x=nmKey(canon(a)), y=nmKey(canon(b)); return x.length>=3&&y.length>=3&&(x===y||x.includes(y)||y.includes(x)); };
-window.wkMine=()=>{ const box=$('wk_letters'), li=listById(LIST); if(!box||!li) return; const n=($('wk_name')||{}).value||'';
+window.wkMine=()=>{ const box=$('wk_letters'), li=listById(LIST); if(!box||!li) return; const n=($('wk_name')||{}).value||''; if(!li.room) endNote(li,n.trim());
   document.querySelectorAll('.wk-wtag').forEach(e=>e.remove()); document.querySelectorAll('.wk-warnrow').forEach(e=>e.classList.remove('wk-warnrow'));
   const W=activeWarns(li.id).filter(x=>sameName(n,x.staff));
   box.innerHTML=W.map(warnLetter).join('');
@@ -233,11 +250,12 @@ window.wkSubmit=async()=>{
   if(first){ const fr=$('wr_'+first), dt=fr.closest('details'); if(dt) dt.open=true; fr.scrollIntoView({behavior:'smooth',block:'center'}); return alert('សូមឆ្លើយគ្រប់ការងារ (បើ ✖ មិនបាន សូមសរសេរមូលហេតុ)'); }
   if(!li.room&&!$('wk_agree').checked) return alert('សូមធីកយល់ព្រម');
   if(!sigs['wk_sig']||!sigs['wk_sig'].dirty) return alert('សូមស៊ីញ៉េ / Please sign');
+  const E=li.room?'':endFor(n,li.id), tn=pp(new Date()).time; if(E&&isEarly(tn,E)) return alert(`⏰ មិនទាន់ដល់ម៉ោងផ្ញើទេ។\nម៉ោងចេញ ${E} — ផ្ញើបានចាប់ពីម៉ោង ${openAt(E)}។\nឥឡូវម៉ោង ${tn}។ ការងារដែលបានធីករួច នៅរក្សាទុកនៅលើទំព័រនេះ — កុំបិទទំព័រ។`);
   const dup=logGet().find(x=>x.staff===n&&x.date===date&&x.list===LIST&&(x.room||'')===room);
   if(dup&&!confirm(`${n} បានបំពេញបញ្ជីនេះរួចហើយ (${fmtD(date)}) ម៉ោង ${dup.time}។\nចង់ផ្ញើម្ដងទៀតមែនទេ?`)) return;
   const now=new Date(), p=pp(now); const id=device()+'-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6);
   const items={}; T.forEach(x=>{ const a=ANS[x.id]; items[x.id]={v:a.v,...(a.n&&a.v==='n'?{n:String(a.n).trim().slice(0,300)}:{})}; });
-  const rec={type:'work',staff:n,list:LIST,listName:titleOf(li),...(li.room?{room,roomStatus:rs,issues}:{}),...(li.leave&&$('wk_leave').value?{leave:$('wk_leave').value}:{}),date,time:p.time,at:now.toISOString(),ci:date,ciAt:now.toISOString(),device:device(),tasks:T,items,notes:($('wk_notes').value||'').trim().slice(0,600),sig:sigData('wk_sig')};
+  const rec={type:'work',staff:n,list:LIST,listName:titleOf(li),...(li.room?{room,roomStatus:rs,issues}:{}),...(li.leave&&$('wk_leave').value?{leave:$('wk_leave').value}:{}),date,time:p.time,...(E?{endT:E}:{}),at:now.toISOString(),ci:date,ciAt:now.toISOString(),device:device(),tasks:T,items,notes:($('wk_notes').value||'').trim().slice(0,600),sig:sigData('wk_sig')};
   const L=logGet(); L.push({id,staff:n,list:LIST,room,date,time:p.time,sent:false}); jset(LS_LOG,L);
   const Q=jget(LS_Q,{}); Q[id]=rec; jset(LS_Q,Q);
   jset(LS_LAST,n); const me=myNames().filter(x=>x!==n); me.unshift(n); jset(LS_ME,me.slice(0,3));
@@ -288,6 +306,8 @@ function injectBoss(){
       <h2 style="margin-top:6px">🟢 ថ្ងៃនេះ <span class="muted" id="wkTodayD" style="font-size:14px;font-weight:400"></span></h2><div id="wkWho" class="att-who"></div>
       <h2 id="wkSumH">📊 សង្ខេបប្រចាំខែ</h2><div class="tw"><table id="wkSum"></table></div>
       <p class="muted" style="font-size:13px">ខុសគ្នា = បុគ្គលិកថា «ធ្វើរួច» តែមេឃើញថាមិនត្រឹមត្រូវ ឬបុគ្គលិកថា «មិនបាន» តែមេឃើញថាត្រឹមត្រូវ · ភាពត្រឹមត្រូវ = ការងារដែលមេត្រួតហើយ ហើយចម្លើយដូចគ្នា</p>
+      <div id="wkEarly"></div>
+      <details style="margin:10px 0"><summary style="cursor:pointer;font-weight:700">⏰ ម៉ោងចេញនៃបញ្ជីនីមួយៗ (ប្រើពេលឈ្មោះបុគ្គលិកមិនមានក្នុង 🕒 វត្តមាន)</summary><div id="wkEnds"></div></details>
       <h2>💵 ពិន័យការងារមិនបានធ្វើ (វេនយប់)</h2><div class="tw"><table id="wkFine"></table></div>
       <p class="muted" style="font-size:13px">តម្លៃតាម «📜 ច្បាប់ការងារ» សន្លឹកទី ២។ «បើពិន័យទាំងអស់» គ្រាន់តែជាការប៉ាន់ស្មានពី ✖ ទាំងអស់ រួមទាំងអ្នកដែលមានមូលហេតុ។ «ប្រាក់ពិន័យ» រាប់តែអ្វីដែលមេចុច 💵 ក្នុង 🔎 ត្រួតពិនិត្យ — មិនកាត់ប្រាក់ខែដោយស្វ័យប្រវត្តិទេ។</p>
       <h2>📑 របាយការណ៍បុគ្គលិក</h2><div class="tw"><table id="wkList"></table></div>
@@ -351,13 +371,24 @@ window.wkBoss=function(){
   const pct=o=>o.chk?Math.round((o.chk-o.diff)/o.chk*100):null;
   $('wkSum').innerHTML=`<tr><th>បុគ្គលិក</th><th>របាយការណ៍</th><th>ថ្ងៃ</th><th>ធ្វើរួច</th><th>មិនបាន</th><th>មេត្រួតហើយ</th><th>ខុសគ្នា</th><th>ភាពត្រឹមត្រូវ</th></tr>`+
     (Object.keys(sum).length?Object.entries(sum).map(([n,o])=>{ const p=pct(o); return `<tr><td><b>${esc(n)}</b></td><td>${o.rep}</td><td>${o.days.size}</td><td class="wk-ok">${o.y}</td><td class="${o.n?'wk-warn':''}">${o.n||'—'}</td><td>${o.rev}/${o.rep}</td><td class="${o.diff?'wk-bad':''}">${o.diff?o.diff+(o.fals?' (មិនពិត '+o.fals+')':''):(o.chk?'0':'—')}</td><td class="${p==null?'':(p>=90?'wk-ok':p>=70?'wk-warn':'wk-bad')}">${p==null?'—':p+'%'}</td></tr>`; }).join(''):'<tr><td colspan="8" class="muted">មិនទាន់មានទិន្នន័យ</td></tr>');
-  drawFineSum(MS);
+  drawFineSum(MS); drawEarly(MS); drawEnds();
   ROWS=[]; $('wkList').innerHTML=`<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>វេន</th><th>ធ្វើរួច/សរុប</th><th>មិនបាន</th><th>ការត្រួតពិនិត្យ</th><th class="wk-noprint"></th></tr>`+
     (MS.length?MS.map(r=>{ const s=stat(r), tot=tasksOf(r).length; const ri=ROWS.push(r)-1;
       const rv=!s.rv?'<td class="wk-warn">⏳ មិនទាន់ត្រួត</td>':s.diff?`<td class="wk-bad">⚠️ ខុសគ្នា ${s.diff}/${s.chk}</td>`:`<td class="wk-ok">✅ ត្រឹមត្រូវ${s.chk?' '+s.chk+'/'+s.chk:''}</td>`;
-      return `<tr class="${s.diff?'wk-diff':''}"><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}<br><small class="muted">${esc(r.time||'')}</small></td><td><b>${esc(r.staff)}</b></td><td class="muted">${esc(lnOf(r))}</td><td>${s.y}/${tot}${s.na?' <small class="muted">(+'+s.na+' —)</small>':''}</td><td class="${s.n?'wk-warn':''}">${s.n||'—'}</td>${rv}<td class="wk-noprint" style="white-space:nowrap"><button class="btn sm" onclick="wkReview(${ri})">🔎 ${s.rv?'មើល/កែ':'ត្រួតពិនិត្យ'}</button> <button class="btn alt sm" onclick="wkDel(${ri})">🗑</button></td></tr>`; }).join(''):'<tr><td colspan="7" class="muted">មិនទាន់មានរបាយការណ៍</td></tr>');
+      const ea=earlyOf(r); return `<tr class="${s.diff?'wk-diff':''}"><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}<br><small class="muted">${esc(r.time||'')}</small>${ea?`<br><b style="color:var(--bad)">⏰ ផ្ញើមុនម៉ោង ${ea} ន.</b>`:''}</td><td><b>${esc(r.staff)}</b></td><td class="muted">${esc(lnOf(r))}</td><td>${s.y}/${tot}${s.na?' <small class="muted">(+'+s.na+' —)</small>':''}</td><td class="${s.n?'wk-warn':''}">${s.n||'—'}</td>${rv}<td class="wk-noprint" style="white-space:nowrap"><button class="btn sm" onclick="wkReview(${ri})">🔎 ${s.rv?'មើល/កែ':'ត្រួតពិនិត្យ'}</button> <button class="btn alt sm" onclick="wkDel(${ri})">🗑</button></td></tr>`; }).join(''):'<tr><td colspan="7" class="muted">មិនទាន់មានរបាយការណ៍</td></tr>');
   wkCmp();
 };
+const earlyOf=r=>{ if(r.room||!r.time) return 0; const E=r.endT||endFor(r.staff,r.list); return E&&isEarly(r.time,E)?untilEnd(r.time,E):0; };
+function drawEarly(MS){ const el=$('wkEarly'); if(!el) return; const E=MS.filter(earlyOf);
+  el.innerHTML=E.length?`<div class="alert warn" style="margin:10px 0"><b>⏰ បុគ្គលិកផ្ញើរបាយការណ៍មុនម៉ោងចេញ (${E.length} ដង ក្នុងខែនេះ)</b><br>${E.map(r=>`• ${esc(r.staff)} — ${esc(fmtD(r.date))} ផ្ញើម៉ោង ${esc(r.time)} មុនម៉ោងចេញ ${esc(r.endT||endFor(r.staff,r.list))} <b>${earlyOf(r)} នាទី</b> (${esc(lnOf(r))})`).join('<br>')}</div>`:''; }
+function drawEnds(){ const el=$('wkEnds'); if(!el) return; const L=lists().filter(l=>!l.room);
+  el.innerHTML=`<div class="tw"><table>${L.map(l=>`<tr><td>${esc(titleOf(l))}</td><td><input type="time" id="we_${esc(l.id)}" value="${esc(endOf(l.id))}" style="max-width:140px"></td></tr>`).join('')}</table></div><p class="muted" style="font-size:13px">ទុកទទេ = មិនកំណត់ (ផ្ញើបានគ្រប់ពេល)។</p><button class="btn sm" id="weSave" onclick="wkEndsSave()">💾 រក្សាទុកម៉ោងចេញ</button> <span id="weMsg"></span>`; }
+window.wkEndsSave=async()=>{ const b=$('weSave'), m=$('weMsg'); b.disabled=true; m.textContent='⏳';
+  try{ if(!await AC().load(bossKey())) throw new Error('ទាក់ទងម៉ាស៊ីនមេមិនបាន'); const w=wcfg(), o={};
+    lists().filter(l=>!l.room).forEach(l=>{ const v=($('we_'+l.id)||{}).value; if(v==null) return; if(v!==(END_DEF[l.id]||'')) o[l.id]=v; }); w.ends=o; AC().set(AC().get());
+    await api('setAttCfg',{key:bossKey(),cfg:AC().get()}); const j=await api('attCfg',{key:bossKey()}); if(j&&j.cfg) AC().set(j.cfg);
+    if(JSON.stringify((wcfg().ends)||{})!==JSON.stringify(o)) throw new Error('ម៉ាស៊ីនមេមិនបានរក្សាទុក'); m.textContent='✅ រក្សាទុករួច'; renderAll(); }
+  catch(e){ m.textContent='⚠️ '+e.message; } b.disabled=false; };
 /* ---------- compare staff on the same day ---------- */
 window.wkCmp=function(){
   const el=$('wkCmp'); if(!el) return; const d=$('wkCmpD').value||today(); const day=WORK.filter(r=>r.date===d);
