@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#1d4ed8">
 <title>A&amp;J Translate</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="../icon-192.png">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Khmer",sans-serif;background:#f1f5f9;color:#0f172a}
@@ -31,7 +31,7 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
 </style>
 </head>
 <body>
-<header><b>A&amp;J Translate</b><span style="font-size:13px">ភ្ញៀវ៖</span><select id="gl"></select></header>
+<header><img src="logo.png" alt="" style="height:34px;width:34px;object-fit:contain;background:#fff;border-radius:8px;padding:2px"><b>A&amp;J Translate</b><span style="font-size:13px">ភ្ញៀវ៖</span><select id="gl"></select></header>
 <main>
 <div class="card" id="setup">
   <div class="lab">បញ្ចូលលេខកូដម្ចាស់ (ម្ដងគត់)</div>
@@ -59,11 +59,11 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var LG=[["en","English"],["zh","中文"],["ko","한국어"],["ja","日本語"],["th","ไทย"],["vi","Tiếng Việt"],["fr","Français"],["de","Deutsch"],["es","Español"],["it","Italiano"],["ru","Русский"],["pt","Português"],["id","Indonesia"],["ms","Melayu"],["hi","हिन्दी"],["ar","العربية"],["tl","Filipino"]];
+var LG=[["en","English"],["zh","中文"],["ko","한국어"],["fr","Français"],["it","Italiano"]];
 var BCP={en:"en-US",zh:"zh-CN",ko:"ko-KR",ja:"ja-JP",th:"th-TH",vi:"vi-VN",fr:"fr-FR",de:"de-DE",es:"es-ES",it:"it-IT",ru:"ru-RU",pt:"pt-PT",id:"id-ID",ms:"ms-MY",hi:"hi-IN",ar:"ar-SA",tl:"fil-PH"};
 function ld(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-var CODE=ld("tr_code",""),GL=ld("talk_gl","en"),TTS=false;
+var CODE=ld("tr_code",""),GL=ld("talk_gl","en");if(!/^(en|zh|ko|fr|it)$/.test(GL))GL="en",TTS=false;
 var API=(window.API_BASE||"");
 $("gl").innerHTML=LG.map(function(x){return'<option value="'+x[0]+'">'+x[1]+'</option>'}).join("");$("gl").value=GL;
 $("gl").onchange=function(){GL=this.value;sv("talk_gl",GL)};
