@@ -28,26 +28,35 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
 #setup{display:none}
 #setup input{width:100%;padding:12px;font-size:18px;border:1px solid #cbd5e1;border-radius:10px;margin:8px 0}
 .guest .big{font-size:34px}
+.dv{display:flex;gap:6px;align-items:center;border-top:1px solid #e2e8f0;padding:8px 0;font-size:14px;color:#0f172a}
+.dv span{flex:1;word-break:break-all}
+.dv button{border:0;border-radius:8px;padding:8px 10px;color:#fff;font-size:14px}
+.ok{background:#16a34a}.no{background:#dc2626}.gr{background:#64748b}
 </style>
 </head>
 <body>
 <header><img src="logo.png" alt="" style="height:34px;width:34px;object-fit:contain;background:#fff;border-radius:8px;padding:2px"><b>A&amp;J Translate</b><span style="font-size:13px">ភ្ញៀវ៖</span><select id="gl"></select></header>
 <main>
 <div class="card" id="setup">
-  <div class="lab">បញ្ចូលលេខកូដម្ចាស់ (ម្ដងគត់)</div>
+  <div class="lab">បញ្ចូលលេខកូដបុគ្គលិក ឬម្ចាស់ (ម្ដងគត់)</div>
   <input id="code" type="password" autocomplete="off" placeholder="code">
   <button class="btn blue" id="saveCode">រក្សាទុក</button>
   <div class="muted" id="setupMsg"></div>
 </div>
 
-<div class="card guest">
+<div class="card" id="devs" style="display:none">
+  <div class="lab">ឧបករណ៍បុគ្គលិក (ម្ចាស់ប៉ុណ្ណោះ)</div>
+  <div id="devList" class="muted">…</div>
+</div>
+
+<div class="card guest" id="gCard">
   <div class="lab">ភ្ញៀវនិយាយ → ខ្មែរ</div>
   <button class="btn" id="rec">🎤 ភ្ញៀវចុចនិយាយ</button>
   <div class="big" id="gOut" style="margin-top:10px"></div>
   <div class="o" id="gOrig"></div>
 </div>
 
-<div class="card">
+<div class="card" id="sCard">
   <div class="lab">បុគ្គលិកវាយខ្មែរ → ភ្ញៀវ</div>
   <textarea id="sIn" placeholder="វាយអក្សរខ្មែរនៅទីនេះ"></textarea>
   <button class="btn blue" id="sGo" style="margin-top:8px">បកប្រែ</button>
@@ -63,20 +72,36 @@ var LG=[["en","English"],["zh","中文"],["ko","한국어"],["fr","Français"],[
 var BCP={en:"en-US",zh:"zh-CN",ko:"ko-KR",ja:"ja-JP",th:"th-TH",vi:"vi-VN",fr:"fr-FR",de:"de-DE",es:"es-ES",it:"it-IT",ru:"ru-RU",pt:"pt-PT",id:"id-ID",ms:"ms-MY",hi:"hi-IN",ar:"ar-SA",tl:"fil-PH"};
 function ld(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function rid(){var a="",i;try{var u=new Uint8Array(16);crypto.getRandomValues(u);for(i=0;i<16;i++)a+=("0"+u[i].toString(16)).slice(-2)}catch(e){for(i=0;i<32;i++)a+=Math.floor(Math.random()*16).toString(16)}return a}
+var DID=ld("talk_did","");if(!/^[a-f0-9]{16,64}$/.test(DID)){DID=rid();sv("talk_did",DID)}
 var CODE=ld("tr_code",""),GL=ld("talk_gl","en");if(!/^(en|zh|ko|fr|it)$/.test(GL))GL="en",TTS=false;
 var API=(window.API_BASE||"");
 $("gl").innerHTML=LG.map(function(x){return'<option value="'+x[0]+'">'+x[1]+'</option>'}).join("");$("gl").value=GL;
 $("gl").onchange=function(){GL=this.value;sv("talk_gl",GL)};
 function msg(s){$("msg").textContent=s||""}
-function api(path,opt){opt=opt||{};var h={"x-code":CODE};if(opt.json)h["content-type"]="application/json";
+function api(path,opt){opt=opt||{};var h={"x-code":CODE,"x-dev":DID};if(opt.json)h["content-type"]="application/json";
  return fetch(API+"/api/"+path,{method:"POST",headers:h,body:opt.json?JSON.stringify(opt.json):opt.body}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw{code:j.error||"err",status:r.status};return j})})}
-function ping(){return fetch(API+"/api/ping",{headers:{"x-code":CODE}}).then(function(r){return r.json()})}
-function check(){ping().then(function(p){TTS=!!p.tts;if(!p.owner){$("setup").style.display="block";if(CODE)$("setupMsg").textContent="លេខកូដមិនត្រឹមត្រូវ"}else $("setup").style.display="none"}).catch(function(){msg("គ្មានអ៊ីនធឺណិត")})}
-$("saveCode").onclick=function(){CODE=$("code").value.trim();sv("tr_code",CODE);check()};
+function ping(){return fetch(API+"/api/ping",{headers:{"x-code":CODE,"x-dev":DID}}).then(function(r){return r.json()})}
+var pollT=null,REGD=0;
+function lock(on,text){$("gCard").style.opacity=on?".4":"1";$("sCard").style.opacity=on?".4":"1";$("rec").disabled=on;$("sGo").disabled=on;$("setupMsg").textContent=text||""}
+function check(){clearTimeout(pollT);ping().then(function(p){TTS=!!p.tts;
+ if(p.owner){$("setup").style.display="none";lock(false);$("devs").style.display="block";devs();return}
+ $("devs").style.display="none";
+ if(p.staff){
+  if(p.device==="ok"){$("setup").style.display="none";lock(false);return}
+  $("setup").style.display="block";
+  if(p.device==="no_kv"){lock(true,"ប្រព័ន្ធឧបករណ៍មិនទាន់រៀបចំ (KV)");return}
+  if(p.device==="no"){lock(true,"ម្ចាស់បានបដិសេធឧបករណ៍នេះ");return}
+  if(p.device==="new"){if(REGD){lock(true,"មានបញ្ហា សូម Refresh ទំព័រ");return}REGD=1;api("register",{json:{}}).then(function(){check()}).catch(function(){lock(true,"មានបញ្ហា សូមព្យាយាមម្ដងទៀត")});return}
+  lock(true,"កំពុងរង់ចាំការអនុម័តពីម្ចាស់ (ប្រាប់ម្ចាស់ឲ្យអនុម័តឧបករណ៍នេះ)");pollT=setTimeout(check,8000);return}
+ $("setup").style.display="block";lock(true,CODE?"លេខកូដមិនត្រឹមត្រូវ":"")}).catch(function(){msg("គ្មានអ៊ីនធឺណិត")})}
+function devs(){api("devices",{json:{action:"list"}}).then(function(r){var L=r.devices||[];$("devList").innerHTML=L.length?L.map(function(d){var st=d.s==="ok"?"✅ អនុម័ត":d.s==="pending"?"⏳ រង់ចាំ":"⛔ បដិសេធ";return'<div class="dv"><span>'+st+" · "+new Date(d.t).toLocaleString()+"<br>"+String(d.ua||"").replace(/[<>&]/g,"")+'</span>'+(d.s!=="ok"?'<button class="ok" data-a="approve" data-i="'+d.id+'">អនុម័ត</button>':"")+(d.s==="pending"?'<button class="gr" data-a="deny" data-i="'+d.id+'">បដិសេធ</button>':"")+'<button class="no" data-a="remove" data-i="'+d.id+'">លុប</button></div>'}).join("")+'<div class="o">អតិបរមា '+r.max+' ឧបករណ៍</div>':"មិនទាន់មានឧបករណ៍"}).catch(function(e){$("devList").textContent=e&&e.code==="no_kv"?"មិនទាន់ភ្ជាប់ KV (binding DEV)":"មានបញ្ហា"})}
+$("devList").onclick=function(e){var b=e.target;if(!b||!b.getAttribute||!b.getAttribute("data-a"))return;api("devices",{json:{action:b.getAttribute("data-a"),id:b.getAttribute("data-i")}}).then(devs).catch(function(er){msg(er&&er.code==="max_devices"?"ដល់ចំនួនឧបករណ៍អតិបរមាហើយ សូមលុបឧបករណ៍មួយសិន":"មានបញ្ហា");devs()})};
+$("saveCode").onclick=function(){CODE=$("code").value.trim();$("code").value="";sv("tr_code",CODE);check()};
 /* audio */
 var AU=new Audio(),TQ=Promise.resolve();
 function prime(){try{AU.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";var q=AU.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}
-function sayKm(text){if(!TTS)return;TQ=TQ.then(function(){return fetch(API+"/api/tts",{method:"POST",headers:{"content-type":"application/json","x-code":CODE},body:JSON.stringify({text:text,lang:"km"})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(res){AU.src=URL.createObjectURL(b);AU.onended=res;AU.onerror=res;var q=AU.play();if(q&&q.catch)q.catch(res)})})}).catch(function(){msg("អានខ្មែរមិនបាន")})}
+function sayKm(text){if(!TTS)return;TQ=TQ.then(function(){return fetch(API+"/api/tts",{method:"POST",headers:{"content-type":"application/json","x-code":CODE,"x-dev":DID},body:JSON.stringify({text:text,lang:"km"})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(res){AU.src=URL.createObjectURL(b);AU.onended=res;AU.onerror=res;var q=AU.play();if(q&&q.catch)q.catch(res)})})}).catch(function(){msg("អានខ្មែរមិនបាន")})}
 function sayGuest(text){if(!window.speechSynthesis){msg("ទូរស័ព្ទមិនអានភាសានេះ");return}var u=new SpeechSynthesisUtterance(text);u.lang=BCP[GL]||"en-US";speechSynthesis.cancel();speechSynthesis.speak(u)}
 function toWav(blob){return blob.arrayBuffer().then(function(ab){var AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)}).then(function(buf){
  var sr=16000,len=Math.ceil(buf.duration*sr),oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}).then(function(out){
