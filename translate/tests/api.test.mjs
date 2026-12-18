@@ -65,3 +65,40 @@ r=await call('ping',{method:'GET',env});ok(r.j.tts===true&&!JSON.stringify(r.j).
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'k'}});ok(r.j.claude===true,'ping tells the page that Claude is available');
 r=await call('ping',{method:'GET',env:{AI,PUBLIC:'1',ANTHROPIC_API_KEY:'SECRETKEY123',ACCESS_CODE:'CODE456'}});ok(!JSON.stringify(r.j).includes('SECRETKEY123')&&!JSON.stringify(r.j).includes('CODE456'),'ping never leaks the key or code');
 globalThis.fetch=realFetch;
+
+// staff access: separate code + owner-approved devices (KV binding DEV)
+{const store=new Map();const DEV={async get(k){return store.get(k)??null},async put(k,v){store.set(k,v)},async delete(k){store.delete(k)},async list({prefix}){return{keys:[...store.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name}))}}};
+const env={AI,ACCESS_CODE:'owner-code',STAFF_CODE:'staff-code',DEV,STAFF_MAX:'2'};
+const D1='a'.repeat(32),D2='b'.repeat(32),D3='c'.repeat(32);
+const st=async(path,id,body,code='staff-code',method='POST')=>{const h={'cf-connecting-ip':'2.2.2.2','x-code':code,'x-dev':id,'content-type':'application/json'};const rr=await onRequest({request:new Request('http://x/api/'+path,{method,headers:h,body:method==='POST'?JSON.stringify(body||{}):undefined}),env});return{s:rr.status,j:await rr.json().catch(()=>({}))}};
+const ow=(b)=>call('devices',{json:b,env,code:'owner-code'});
+let q=await st('ping',D1,null,'staff-code','GET');ok(q.j.staff===true&&q.j.device==='new'&&q.j.owner===false,'ping: staff code recognised, device is new');
+q=await st('translate',D1,{text:'hi',from:'en',to:'km'});ok(q.s===403&&q.j.error==='device_new','unregistered device cannot translate');
+q=await st('register',D1);ok(q.s===200&&q.j.status==='pending','new device registers as pending');
+q=await st('translate',D1,{text:'hi',from:'en',to:'km'});ok(q.s===403&&q.j.error==='device_pending','pending device cannot translate');
+let l=await ow({action:'list'});ok(l.s===200&&l.j.devices.length===1&&l.j.devices[0].s==='pending'&&l.j.max===2,'owner sees the pending device');
+l=await call('devices',{json:{action:'list'},env,code:'staff-code'});ok(l.s>=400&&!l.j.devices,'staff code cannot manage devices');
+l=await call('devices',{json:{action:'approve',id:D1},env,code:'staff-code'});ok(l.s>=400,'staff cannot approve itself');
+l=await ow({action:'approve',id:D1});ok(l.s===200,'owner approves the device');
+q=await st('translate',D1,{text:'hi',from:'en',to:'km',engine:'claude'});ok(q.s===200&&q.j.text&&!/claude/.test(q.j.engine||''),'approved device translates (Claude engine not allowed for staff)');
+q=await st('stt',D1,null);ok(q.s!==401&&q.s!==403,'approved device may use speech-to-text');
+q=await st('devices',D1,{action:'list'});ok(q.s===401,'approved staff device still cannot use owner routes');
+await st('register',D2);await st('register',D3);
+l=await ow({action:'approve',id:D2});ok(l.s===200,'second device approved');
+l=await ow({action:'approve',id:D3});ok(l.s===409&&l.j.error==='max_devices','third device refused: limit reached');
+q=await st('translate',D3,{text:'hi',from:'en',to:'km'});ok(q.s===403,'refused device stays blocked');
+l=await ow({action:'remove',id:D1});ok(l.s===200,'owner removes a device');
+q=await st('translate',D1,{text:'hi',from:'en',to:'km'});ok(q.s===403,'removed device is blocked again');
+q=await st('translate',D2,{text:'hi',from:'en',to:'km'},'wrong-code');ok(q.s===401,'wrong staff code rejected');
+q=await st('translate',D2,{text:'hi',from:'en',to:'km'});ok(q.s===200,'device approved and code right works');
+q=await st('translate','zz',{text:'hi',from:'en',to:'km'});ok(q.s===400,'malformed device id rejected');
+l=await call('translate',{json:{text:'hi',from:'en',to:'km'},env:{AI,ACCESS_CODE:'owner-code',STAFF_CODE:'staff-code'},code:'staff-code'});ok(l.s===503&&l.j.error==='no_kv','staff access reports missing KV binding');
+l=await call('translate',{json:{text:'hi',from:'en',to:'km'},env,code:'owner-code'});ok(l.s===200,'owner needs no device approval');
+r=await call('ping',{method:'GET',env});ok(!JSON.stringify(r.j).includes('staff-code')&&!JSON.stringify(r.j).includes('owner-code'),'ping leaks no codes')}
+
+{const store=new Map(),DEV={async get(k){return store.get(k)??null},async put(k,v){store.set(k,v)},async delete(k){store.delete(k)},async list(){return{keys:[]}}};
+const id='d'.repeat(32);store.set('d:'+id,JSON.stringify({s:'ok',t:1}));const real=globalThis.fetch;let used=0;
+globalThis.fetch=async(u)=>{if(String(u).includes('anthropic')){used++;return{ok:true,status:200,async json(){return{content:[{text:'ok-claude'}]}}}}return real(u)};
+const env={AI,ACCESS_CODE:'o',STAFF_CODE:'s',DEV,ANTHROPIC_API_KEY:'k'};let out;
+for(let i=0;i<5;i++){const rr=await onRequest({request:new Request('http://x/api/translate',{method:'POST',headers:{'cf-connecting-ip':'4.4.4.4','x-code':'s','x-dev':id,'content-type':'application/json'},body:JSON.stringify({text:'hi',from:'en',to:'km'})}),env});out=await rr.json()}
+ok(out.text==='ok-claude'&&used===5,'staff devices get Claude quality every time (not limited to 3/day like visitors)');globalThis.fetch=real}

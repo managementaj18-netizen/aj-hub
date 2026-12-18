@@ -30,22 +30,56 @@ function dayLimited(ip){const k=ip+"|"+new Date().toISOString().slice(0,10);cons
 const cday=new Map(),CLAUDE_PUB_CAP=3;
 function claudeLimited(ip){const k=ip+"|"+new Date().toISOString().slice(0,10);const n=(cday.get(k)||0)+1;cday.set(k,n);if(cday.size>2000)cday.clear();return n>CLAUDE_PUB_CAP}
 function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);if(hits.size>500)hits.clear();return a.length>60}
+// Staff access (hotel): a separate STAFF_CODE plus owner-approved devices stored in KV binding DEV (key d:<id>).
+// A leaked code is useless: every new device waits for the owner to approve it, and the number of approved devices is capped (STAFF_MAX, default 2).
+const sday=new Map(),STAFF_DAY_CAP=300;
+function staffLimited(id){const k=id+"|"+new Date().toISOString().slice(0,10);const n=(sday.get(k)||0)+1;sday.set(k,n);if(sday.size>2000)sday.clear();return n>STAFF_DAY_CAP}
+const okId=x=>/^[a-f0-9]{16,64}$/.test(String(x||""));
+async function devGet(env,id){try{const v=await env.DEV.get("d:"+id);return v?JSON.parse(v):null}catch(e){return null}}
+async function devList(env){const l=await env.DEV.list({prefix:"d:",limit:100}),out=[];for(const k of l.keys){const v=await devGet(env,k.name.slice(2));if(v)out.push(Object.assign({id:k.name.slice(2)},v))}return out.sort((a,b)=>(b.t||0)-(a.t||0))}
 async function handle(ctx){
   const {request:req,env}=ctx,url=new URL(req.url),route=url.pathname.replace(/^\/api\/?/,"").split("/")[0],m=req.method;
   try{
     if(route==="ping"&&m==="GET"&&url.searchParams.get("models")==="1"){let list=[],err="";try{if(env.AI&&typeof env.AI.models==="function"){const r=await env.AI.models({task:"Text Generation"});list=(Array.isArray(r)?r:(r&&r.result)||[]).map(x=>x&&(x.name||x.id)).filter(Boolean).slice(0,80)}else err="models() not available"}catch(e){err=String(e&&e.message||e).slice(0,140)}return J({models:list,err})}
-    if(route==="ping"&&m==="GET")return J({ok:true,claude:!!env.ANTHROPIC_API_KEY,ai:!!env.AI,locked:!env.ACCESS_CODE&&env.PUBLIC!=="1",public:env.PUBLIC==="1",tts:!!(env.AZURE_SPEECH_KEY&&env.AZURE_SPEECH_REGION),hasCode:!!env.ACCESS_CODE,owner:!!env.ACCESS_CODE&&same(req.headers.get("x-code"),env.ACCESS_CODE)});
+    if(route==="ping"&&m==="GET"){const xc=req.headers.get("x-code"),xd=req.headers.get("x-dev"),isStaff=!!env.STAFF_CODE&&same(xc,env.STAFF_CODE);let device="";if(isStaff){device=!env.DEV?"no_kv":!okId(xd)?"new":((await devGet(env,xd))||{s:"new"}).s}
+      return J({ok:true,staff:isStaff,device,hasStaff:!!env.STAFF_CODE,claude:!!env.ANTHROPIC_API_KEY,ai:!!env.AI,locked:!env.ACCESS_CODE&&env.PUBLIC!=="1",public:env.PUBLIC==="1",tts:!!(env.AZURE_SPEECH_KEY&&env.AZURE_SPEECH_REGION),hasCode:!!env.ACCESS_CODE,owner:!!env.ACCESS_CODE&&same(req.headers.get("x-code"),env.ACCESS_CODE)})}
     if(m!=="POST")return J({error:"not_found"},404);
     const ip=req.headers.get("cf-connecting-ip")||"x",code=req.headers.get("x-code");
     const owner=!!env.ACCESS_CODE&&same(code,env.ACCESS_CODE);
-    if(!owner){
+    const staff=!owner&&!!env.STAFF_CODE&&same(code,env.STAFF_CODE);
+    if(staff){
+      if(!env.DEV)return J({error:"no_kv"},503);
+      const did=req.headers.get("x-dev");if(!okId(did))return J({error:"bad_device"},400);
+      if(route==="register"){
+        let d=await devGet(env,did);
+        if(!d){const all=await devList(env);if(all.filter(x=>x.s==="pending").length>=10)return J({error:"too_many_pending"},429);
+          let ua="";try{ua=String(req.headers.get("user-agent")||"").slice(0,90)}catch(e){}
+          d={s:"pending",t:Date.now(),ua};await env.DEV.put("d:"+did,JSON.stringify(d))}
+        return J({status:d.s})}
+      if(!["stt","translate","tts"].includes(route))return J({error:"bad_code"},401);
+      const d=await devGet(env,did);
+      if(!d)return J({error:"device_new"},403);
+      if(d.s!=="ok")return J({error:"device_"+d.s},403);
+      if(staffLimited(did))return J({error:"daily_limit"},429)}
+    if(route==="devices"){
+      if(!owner)return J({error:"bad_code"},401);
+      if(!env.DEV)return J({error:"no_kv"},503);
+      let b={};try{b=await req.json()}catch(e){}
+      if(b.action==="list")return J({devices:await devList(env),max:parseInt(env.STAFF_MAX||"2",10)});
+      if(!okId(b.id))return J({error:"bad_input"},400);
+      const d=await devGet(env,b.id);if(!d)return J({error:"not_found"},404);
+      if(b.action==="approve"){const max=parseInt(env.STAFF_MAX||"2",10),all=await devList(env);if(d.s!=="ok"&&all.filter(x=>x.s==="ok").length>=max)return J({error:"max_devices"},409);d.s="ok";d.t=Date.now();await env.DEV.put("d:"+b.id,JSON.stringify(d));return J({ok:true})}
+      if(b.action==="deny"){d.s="no";await env.DEV.put("d:"+b.id,JSON.stringify(d));return J({ok:true})}
+      if(b.action==="remove"){await env.DEV.delete("d:"+b.id);return J({ok:true})}
+      return J({error:"bad_input"},400)}
+    if(!owner&&!staff){
       if(env.PUBLIC==="1"&&route==="translate"){if(dayLimited(ip))return J({error:"daily_limit"},429)}
       else if(!env.ACCESS_CODE&&env.PUBLIC!=="1")return J({error:"not_configured"},503);
       else return J({error:"bad_code"},401)}
     if(limited(ip))return J({error:"too_many"},429);
     if(!env.AI)return J({error:"no_ai"},503);
     if(route==="tts"){
-      if(!owner)return J({error:"bad_code"},401);
+      if(!owner&&!staff)return J({error:"bad_code"},401);
       if(!env.AZURE_SPEECH_KEY||!env.AZURE_SPEECH_REGION)return J({error:"no_tts"},503);
       let b={};try{b=await req.json()}catch(e){}
       const text=collapse(b.text||"").slice(0,600);if(!text)return J({error:"bad_input"},400);
@@ -62,7 +96,7 @@ async function handle(ctx){
       let b={};try{b=await req.json()}catch(e){}
       const text=collapse(b.text||"").slice(0,MAX_TEXT),from=LANGS[b.from],to=LANGS[b.to];
       if(!text||!from||!to||from===to)return J({error:"bad_input"},400);
-      let reqEng=b.engine;if(reqEng==="claude"&&!owner&&claudeLimited(ip))reqEng="llama";
+      let reqEng=staff?(env.ANTHROPIC_API_KEY?"claude":"llama"):b.engine;if(reqEng==="claude"&&!owner&&!staff&&claudeLimited(ip))reqEng="llama";
       const eng=ENGINES[reqEng],useClaude=reqEng==="claude"&&!!env.ANTHROPIC_API_KEY;
       let out="",used=eng?reqEng:"m2m";if(reqEng==="claude"&&!env.ANTHROPIC_API_KEY){used="m2m";}
       let why="";
@@ -75,7 +109,7 @@ async function handle(ctx){
 }
 
 // The iPhone app (Capacitor) loads from capacitor://localhost and calls this API cross-origin.
-const CORS={"access-control-allow-origin":"*","access-control-allow-headers":"content-type,x-code","access-control-allow-methods":"GET,POST,OPTIONS","access-control-max-age":"86400"};
+const CORS={"access-control-allow-origin":"*","access-control-allow-headers":"content-type,x-code,x-dev","access-control-allow-methods":"GET,POST,OPTIONS","access-control-max-age":"86400"};
 export async function onRequest(ctx){
   if(ctx.request.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
   const r=await handle(ctx),h=new Headers(r.headers);for(const k in CORS)h.set(k,CORS[k]);
