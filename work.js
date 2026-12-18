@@ -218,7 +218,7 @@ function drawForm(box){
   ${li.room?'':`<div class="note">${esc(DUTY_NOTE)}</div><label class="check" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="wk_agree" style="width:auto;margin:0"><span>ខ្ញុំបានអាន និងយល់ព្រមទទួលស្គាល់លក្ខខណ្ឌខាងលើ *</span></label>`}
   <h3>✍️ ហត្ថលេខា / Signature *</h3><div class="sigwrap"><canvas id="wk_sig"></canvas><div class="ph">✍️ ស៊ីញ៉េនៅទីនេះ / Sign here</div></div>
   <div class="row" style="margin-top:8px"><button class="btn alt sm" onclick="sigClear('wk_sig')">លុប / Clear</button></div>
-  <div class="nav2"><button class="btn alt" onclick="wkBack()">← ត្រលប់ក្រោយ</button><button class="btn big" id="wkSend" onclick="wkSubmit()">✅ ផ្ញើរបាយការណ៍</button></div>`;
+  <div class="nav2"><button class="btn alt" onclick="wkBack()">← ត្រលប់ក្រោយ</button><button class="btn big" id="wkSend" onclick="wkSubmit()">✅ ផ្ញើរបាយការណ៍</button></div><div id="wk_early"></div>`;
   initSig('wk_sig'); setTimeout(()=>sigResize('wk_sig'),30); wkMine(); fineTags(li);
 }
 /* 💵 night checklists: the fine (page 2 of the work rules) next to each task, and the most this list can cost, before staff tick anything */
@@ -240,6 +240,9 @@ window.wkSet=(id,v)=>{ const o=ANS[id]||(ANS[id]={v:'',n:''}); o.v=v; const row=
 window.wkNote=(id,v)=>{ (ANS[id]||(ANS[id]={v:'',n:''})).n=v; };
 window.wkSubmit=async()=>{
   const li=listById(LIST), T=li?li.tasks:[], date=($('wk_d').value||DATE||today()), n=canon($('wk_name').value);
+  { const E0=li&&!li.room?endFor(n,li.id):'', t0=pp(new Date()).time, box=$('wk_early');
+    if(box) box.innerHTML=''; if(E0&&isEarly(t0,E0)){ const msg=`⏰ មិនទាន់ដល់ម៉ោងចុចផ្ញើទេ — ម៉ោងចេញ ${E0} · ផ្ញើបានចាប់ពីម៉ោង ${openAt(E0)} (ឥឡូវម៉ោង ${t0})។ ការងារដែលធីករួច នៅដដែល — កុំបិទទំព័រ។`;
+      if(box){ box.innerHTML=`<div class="alert warn" style="margin:8px 0;border:2px solid var(--bad);color:var(--bad);font-weight:700">${esc(msg)}</div>`; box.scrollIntoView({block:'center'}); } return alert(msg); } }
   if(!n){ $('wk_name').focus(); return alert('សូមវាយឈ្មោះរបស់អ្នក'); }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return alert('សូមដាក់ថ្ងៃ');
   if(!T.length) return alert('មេមិនទាន់កំណត់ការងារក្នុងបញ្ជីនេះ');
