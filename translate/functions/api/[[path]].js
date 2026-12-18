@@ -96,7 +96,7 @@ async function handle(ctx){
       let b={};try{b=await req.json()}catch(e){}
       const text=collapse(b.text||"").slice(0,MAX_TEXT),from=LANGS[b.from],to=LANGS[b.to];
       if(!text||!from||!to||from===to)return J({error:"bad_input"},400);
-      let reqEng=staff?"llama":b.engine;if(reqEng==="claude"&&!owner&&claudeLimited(ip))reqEng="llama";
+      let reqEng=staff?(env.ANTHROPIC_API_KEY?"claude":"llama"):b.engine;if(reqEng==="claude"&&!owner&&!staff&&claudeLimited(ip))reqEng="llama";
       const eng=ENGINES[reqEng],useClaude=reqEng==="claude"&&!!env.ANTHROPIC_API_KEY;
       let out="",used=eng?reqEng:"m2m";if(reqEng==="claude"&&!env.ANTHROPIC_API_KEY){used="m2m";}
       let why="";

@@ -68,13 +68,13 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var LG=[["en","English"],["zh","中文"],["ko","한국어"],["fr","Français"],["it","Italiano"]];
+var LG=[["en","English"],["zh","中文"],["ko","한국어"],["ja","日本語"],["fr","Français"],["it","Italiano"]];
 var BCP={en:"en-US",zh:"zh-CN",ko:"ko-KR",ja:"ja-JP",th:"th-TH",vi:"vi-VN",fr:"fr-FR",de:"de-DE",es:"es-ES",it:"it-IT",ru:"ru-RU",pt:"pt-PT",id:"id-ID",ms:"ms-MY",hi:"hi-IN",ar:"ar-SA",tl:"fil-PH"};
 function ld(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function rid(){var a="",i;try{var u=new Uint8Array(16);crypto.getRandomValues(u);for(i=0;i<16;i++)a+=("0"+u[i].toString(16)).slice(-2)}catch(e){for(i=0;i<32;i++)a+=Math.floor(Math.random()*16).toString(16)}return a}
 var DID=ld("talk_did","");if(!/^[a-f0-9]{16,64}$/.test(DID)){DID=rid();sv("talk_did",DID)}
-var CODE=ld("tr_code",""),GL=ld("talk_gl","en");if(!/^(en|zh|ko|fr|it)$/.test(GL))GL="en",TTS=false;
+var CODE=ld("tr_code",""),GL=ld("talk_gl","en");if(!/^(en|zh|ko|ja|fr|it)$/.test(GL))GL="en",TTS=false;
 var API=(window.API_BASE||"");
 $("gl").innerHTML=LG.map(function(x){return'<option value="'+x[0]+'">'+x[1]+'</option>'}).join("");$("gl").value=GL;
 $("gl").onchange=function(){GL=this.value;sv("talk_gl",GL)};

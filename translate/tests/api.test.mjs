@@ -95,3 +95,10 @@ q=await st('translate','zz',{text:'hi',from:'en',to:'km'});ok(q.s===400,'malform
 l=await call('translate',{json:{text:'hi',from:'en',to:'km'},env:{AI,ACCESS_CODE:'owner-code',STAFF_CODE:'staff-code'},code:'staff-code'});ok(l.s===503&&l.j.error==='no_kv','staff access reports missing KV binding');
 l=await call('translate',{json:{text:'hi',from:'en',to:'km'},env,code:'owner-code'});ok(l.s===200,'owner needs no device approval');
 r=await call('ping',{method:'GET',env});ok(!JSON.stringify(r.j).includes('staff-code')&&!JSON.stringify(r.j).includes('owner-code'),'ping leaks no codes')}
+
+{const store=new Map(),DEV={async get(k){return store.get(k)??null},async put(k,v){store.set(k,v)},async delete(k){store.delete(k)},async list(){return{keys:[]}}};
+const id='d'.repeat(32);store.set('d:'+id,JSON.stringify({s:'ok',t:1}));const real=globalThis.fetch;let used=0;
+globalThis.fetch=async(u)=>{if(String(u).includes('anthropic')){used++;return{ok:true,status:200,async json(){return{content:[{text:'ok-claude'}]}}}}return real(u)};
+const env={AI,ACCESS_CODE:'o',STAFF_CODE:'s',DEV,ANTHROPIC_API_KEY:'k'};let out;
+for(let i=0;i<5;i++){const rr=await onRequest({request:new Request('http://x/api/translate',{method:'POST',headers:{'cf-connecting-ip':'4.4.4.4','x-code':'s','x-dev':id,'content-type':'application/json'},body:JSON.stringify({text:'hi',from:'en',to:'km'})}),env});out=await rr.json()}
+ok(out.text==='ok-claude'&&used===5,'staff devices get Claude quality every time (not limited to 3/day like visitors)');globalThis.fetch=real}
