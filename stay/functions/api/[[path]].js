@@ -11,6 +11,7 @@ const SCHEMA=[
 "CREATE TABLE IF NOT EXISTS stay_bookings(id TEXT PRIMARY KEY,pid TEXT NOT NULL,room_id TEXT NOT NULL,type_id TEXT,ci TEXT NOT NULL,co TEXT NOT NULL,guest TEXT,phone TEXT,email TEXT,adults INTEGER DEFAULT 1,source TEXT DEFAULT 'direct',status TEXT DEFAULT 'confirmed',total REAL DEFAULT 0,paid REAL DEFAULT 0,notes TEXT,created INTEGER,upd INTEGER)",
 "CREATE TABLE IF NOT EXISTS stay_feeds(id TEXT PRIMARY KEY,pid TEXT NOT NULL,type_id TEXT NOT NULL,name TEXT,url TEXT NOT NULL,source TEXT DEFAULT 'other',last INTEGER,status TEXT,err TEXT)",
 "CREATE TABLE IF NOT EXISTS stay_feed_map(feed_id TEXT NOT NULL,uid TEXT NOT NULL,booking_id TEXT,ci TEXT,co TEXT,PRIMARY KEY(feed_id,uid))",
+"CREATE TABLE IF NOT EXISTS stay_photos(id TEXT PRIMARY KEY,pid TEXT NOT NULL,type_id TEXT NOT NULL,data TEXT NOT NULL,sort INTEGER DEFAULT 0,created INTEGER)",
 "CREATE INDEX IF NOT EXISTS stay_bk_room ON stay_bookings(room_id,ci,co)",
 "CREATE INDEX IF NOT EXISTS stay_bk_pid ON stay_bookings(pid,ci,co)",
 ];
@@ -147,8 +148,11 @@ export async function onRequest(ctx){
     // ---- public (no login): property page data, availability, direct-booking request ----
     if(route==="public"&&parts[1]){
       const p=await db.prepare("SELECT * FROM stay_props WHERE slug=?").bind(parts[1]).first();if(!p)return J({error:"not_found"},404);
+      if(parts[2]==="photo"&&parts[3]&&m==="GET"){const ph=await db.prepare("SELECT data FROM stay_photos WHERE id=? AND pid=?").bind(parts[3],p.id).first();if(!ph)return new Response("not found",{status:404});
+        const bin=Uint8Array.from(atob(ph.data.split(",")[1]||""),c=>c.charCodeAt(0));return new Response(bin,{headers:{"content-type":"image/jpeg","cache-control":"public, max-age=31536000, immutable"}})}
       if(!parts[2]&&m==="GET"){const ts=await db.prepare("SELECT id,name,price,max_guests,descr FROM stay_room_types WHERE pid=? AND active=1 ORDER BY sort,name").bind(p.id).all();
-        return J({prop:{name:p.name,currency:p.currency,info:parseInfo(p)},types:(ts.results||[]).map(t=>({id:t.id,name:t.name,price:t.price,max:t.max_guests,desc:t.descr||""}))})}
+        const pr=(await db.prepare("SELECT id,type_id FROM stay_photos WHERE pid=? ORDER BY sort,created").bind(p.id).all()).results||[];
+        return J({prop:{name:p.name,currency:p.currency,info:parseInfo(p)},hero:(pr.find(x=>x.type_id==="hero")||{}).id||null,types:(ts.results||[]).map(t=>({id:t.id,name:t.name,price:t.price,max:t.max_guests,desc:t.descr||"",photos:pr.filter(x=>x.type_id===t.id).map(x=>x.id)}))})}
       if(parts[2]==="avail"&&m==="GET"){const ci=url.searchParams.get("ci"),co=url.searchParams.get("co"),g=Math.max(0,Math.floor(num(url.searchParams.get("guests"))));
         if(!isDate(ci)||!isDate(co)||co<=ci||nightsBetween(ci,co)>60||ci<today())return J({error:"bad_dates"},400);
         return J({ci,co,types:await availability(db,p,ci,co,g)})}
@@ -220,8 +224,28 @@ export async function onRequest(ctx){
       const series=[];for(let d=from;d<end&&series.length<400;d=addDays(d,1))series.push({d,occ:perDay[d]||0});
       const unpaid=(await db.prepare("SELECT COALESCE(SUM(total-paid),0) v,COUNT(*) c FROM stay_bookings WHERE pid=? AND status IN ('confirmed','checked_in','checked_out') AND total>paid AND ci<=?").bind(pid,t0).first());
       const created=(await db.prepare("SELECT COUNT(*) c FROM stay_bookings WHERE pid=? AND created>=? AND status<>'block'").bind(pid,Date.now()-7*864e5).first()).c;
-      return J({from,to,days,rooms:rc,nights,revenue:Math.round(rev*100)/100,occupancy:rc&&days?Math.round(nights/(rc*days)*1000)/10:0,adr:nights?Math.round(rev/nights*100)/100:0,
+      const tps=(await db.prepare("SELECT id,name FROM stay_room_types WHERE pid=? ORDER BY sort,name").bind(pid).all()).results||[],tcount={},tstat={};
+      for(const r of (await db.prepare("SELECT type_id,COUNT(*) c FROM stay_rooms WHERE pid=? AND active=1 GROUP BY type_id").bind(pid).all()).results||[])tcount[r.type_id]=r.c;
+      for(const b of bs){const n=nightsBetween(b.ci,b.co),a=b.ci>from?b.ci:from,z=b.co<end?b.co:end,k=nightsBetween(a,z),x=tstat[b.type_id]||(tstat[b.type_id]={nights:0,revenue:0});x.nights+=k;x.revenue+=n>0?(b.total||0)*k/n:0}
+      const typesOut=tps.map(t=>{const x=tstat[t.id]||{nights:0,revenue:0},rn=(tcount[t.id]||0)*days;return{id:t.id,name:t.name,rooms:tcount[t.id]||0,nights:x.nights,revenue:Math.round(x.revenue*100)/100,occupancy:rn?Math.round(x.nights/rn*1000)/10:0,adr:x.nights?Math.round(x.revenue/x.nights*100)/100:0}}).filter(x=>x.rooms).sort((a,b)=>b.revenue-a.revenue);
+      const t1=t0.slice(0,7),m0=new Date(t1+"-01T00:00:00Z");m0.setUTCMonth(m0.getUTCMonth()-11);const mFrom=m0.toISOString().slice(0,10),mEnd=(()=>{const d=new Date(t1+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)})();
+      const months=[];{const d=new Date(mFrom+"T00:00:00Z");for(let i=0;i<12;i++){months.push({m:d.toISOString().slice(0,7),src:{}});d.setUTCMonth(d.getUTCMonth()+1)}}
+      for(const b of (await db.prepare("SELECT ci,co,source FROM stay_bookings WHERE pid=? AND status IN ('confirmed','checked_in','checked_out') AND ci<? AND co>?").bind(pid,mEnd,mFrom).all()).results||[])
+        for(let d=b.ci<mFrom?mFrom:b.ci;d<b.co&&d<mEnd;d=addDays(d,1)){const mo=months.find(x=>x.m===d.slice(0,7));if(mo)mo.src[b.source]=(mo.src[b.source]||0)+1}
+      return J({types:typesOut,months,from,to,days,rooms:rc,nights,revenue:Math.round(rev*100)/100,occupancy:rc&&days?Math.round(nights/(rc*days)*1000)/10:0,adr:nights?Math.round(rev/nights*100)/100:0,
         sources:Object.entries(src).map(([k,v])=>({source:k,bookings:v.bookings,nights:v.nights,revenue:Math.round(v.revenue*100)/100})).sort((a,b)=>b.revenue-a.revenue),series,unpaid:Math.round(unpaid.v*100)/100,unpaidCount:unpaid.c,newThisWeek:created})}
+
+    if(route==="photos"){
+      if(m==="GET"){const r=await db.prepare("SELECT id,type_id FROM stay_photos WHERE pid=? ORDER BY sort,created").bind(pid).all();return J({photos:(r.results||[]).map(x=>({id:x.id,type:x.type_id}))})}
+      if(!owner)return J({error:"forbidden"},403);
+      if(m==="POST"){const type=clip(body.type,40),data=String(body.data||"");
+        if(!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(data)||data.length>350000)return J({error:"bad_image"},400);
+        if(type!=="hero"&&!await db.prepare("SELECT 1 x FROM stay_room_types WHERE id=? AND pid=?").bind(type,pid).first())return J({error:"bad_type"},400);
+        const c=(await db.prepare("SELECT COUNT(*) c FROM stay_photos WHERE pid=? AND type_id=?").bind(pid,type).first()).c,tot=(await db.prepare("SELECT COUNT(*) c FROM stay_photos WHERE pid=?").bind(pid).first()).c;
+        if(type==="hero")await db.prepare("DELETE FROM stay_photos WHERE pid=? AND type_id='hero'").bind(pid).run();
+        else if(c>=5||tot>=40)return J({error:"photo_limit"},409);
+        const id=rid(8);await db.prepare("INSERT INTO stay_photos(id,pid,type_id,data,sort,created) VALUES(?,?,?,?,?,?)").bind(id,pid,type,data,c,now()).run();return J({ok:true,id})}
+      if(m==="DELETE"&&parts[1]){await db.prepare("DELETE FROM stay_photos WHERE id=? AND pid=?").bind(parts[1],pid).run();return J({ok:true})}}
 
     if(route==="bookings"){
       const mk=async(b,id,old)=>{ // validate + write a booking (create or update)
