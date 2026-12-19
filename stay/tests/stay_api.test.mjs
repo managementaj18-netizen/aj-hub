@@ -51,4 +51,33 @@ r=await call('POST','/api/types',{name:'x',price:1},ST);ok(r.s===403,'staff cann
 r=await call('DELETE','/api/bookings/'+arr.id,null,ST);ok(r.s===403,'staff cannot delete bookings');
 r=await call('GET','/api/state',null);ok(r.s===401,'no login: 401');
 r=await call('PUT','/api/prop',{phone:'012 000 111',address:'Kampot'},T);ok(r.j.ok,'owner edits property info');
+
+// ---- iCal import + report
+{const real=globalThis.fetch,sup=S.types.find(t=>t.name==='Superior Room'),fam2=S.types.find(t=>t.name==='Family Suite');
+const d1=D(30).replace(/-/g,''),d2=D(32).replace(/-/g,''),d3=D(40).replace(/-/g,''),d4=D(42).replace(/-/g,'');
+let feedBody=(evs)=>'BEGIN:VCALENDAR\r\nVERSION:2.0\r\n'+evs.map(e=>'BEGIN:VEVENT\r\nUID:'+e[0]+'\r\nDTSTART;VALUE=DATE:'+e[1]+'\r\nDTEND;VALUE=DATE:'+e[2]+'\r\nSUMMARY:'+(e[3]||'CLOSED - Not available')+'\r\nEND:VEVENT\r\n').join('')+'END:VCALENDAR\r\n';
+let cur=feedBody([['a1',d1,d2],['a2',d3,d4]]);globalThis.fetch=async(u)=>({ok:true,status:200,async text(){return cur}});
+r=await call('POST','/api/feeds',{type:sup.id,url:'http://insecure.example/x.ics',name:'bad',source:'booking'},T);ok(r.s===400,'feed must be https');
+r=await call('POST','/api/feeds',{type:sup.id,url:'https://localhost/x.ics',source:'booking'},T);ok(r.s===400,'feed cannot point to localhost');
+r=await call('POST','/api/feeds',{type:sup.id,url:'https://ical.booking.com/v1/export?t=abc',name:'Booking Superior',source:'booking'},ST);ok(r.s===403,'staff cannot add feeds');
+r=await call('POST','/api/feeds',{type:sup.id,url:'https://ical.booking.com/v1/export?t=abc',name:'Booking Superior',source:'booking'},T);ok(r.j.ok,'owner adds an iCal feed');const FID=r.j.id;
+r=await call('POST','/api/icalsync',{id:FID},T);ok(r.j.results[0].added===2&&!r.j.results[0].error,'sync imports 2 bookings');
+r=await call('GET','/api/state?from='+D(28)+'&days=20',null,T);ok(r.j.bookings.filter(b=>b.source==='booking').length===2,'imported bookings appear in calendar (source booking)');
+r=await call('POST','/api/icalsync',{id:FID},T);ok(r.j.results[0].added===0&&r.j.results[0].updated===0,'second sync adds no duplicates');
+cur=feedBody([['a1',d1,d3]]);r=await call('POST','/api/icalsync',{id:FID},T);ok(r.j.results[0].updated===1&&r.j.results[0].cancelled===1,'changed dates updated, removed event cancelled');
+r=await call('GET','/api/feeds',null,T);ok(r.j.feeds[0].status==='ok'&&r.j.feeds[0].last>0,'feed shows last sync status');
+r=await call('POST','/api/icalsync',{auto:true},T);ok(r.j.results.length===0,'auto sync skips feeds synced in the last 15 minutes');
+globalThis.fetch=async()=>({ok:false,status:403,async text(){return''}});r=await call('POST','/api/icalsync',{id:FID},T);ok(r.j.results[0].error==='http 403','feed errors are reported, not thrown');
+r=await call('GET','/api/feeds',null,T);ok(r.j.feeds[0].status==='error','feed status becomes error');
+globalThis.fetch=async()=>({ok:true,status:200,async text(){return'<html>nope</html>'}});r=await call('POST','/api/icalsync',{id:FID},T);ok(/not an iCal/.test(r.j.results[0].error),'non-iCal response rejected');
+// full house: Family Suite has 2 rooms, feed brings 3 overlapping events -> third is a conflict, nothing double-booked
+const f2=(await call('POST','/api/feeds',{type:fam2.id,url:'https://example.com/f.ics',name:'Agoda Family',source:'agoda'},T)).j.id;
+cur=feedBody([['f1',d1,d2],['f2',d1,d2],['f3',d1,d2]]);globalThis.fetch=async()=>({ok:true,status:200,async text(){return cur}});
+r=await call('POST','/api/icalsync',{id:f2},T);ok(r.j.results[0].added===2&&r.j.results[0].conflicts.length===1,'third overlapping event reported as conflict, no double booking');
+r=await call('DELETE','/api/feeds/'+f2,null,T);ok(r.j.ok,'owner removes a feed');
+globalThis.fetch=real;
+r=await call('GET','/api/report',null,ST);ok(r.s===403,'staff cannot see reports');
+r=await call('GET','/api/report?from='+D(0)+'&to='+D(60),null,T);ok(r.s===200&&r.j.rooms===17&&r.j.series.length===61&&r.j.nights>0&&r.j.occupancy>0&&Array.isArray(r.j.sources),'report returns occupancy, nights, revenue by source');
+ok(r.j.sources.some(x=>x.source==='booking'),'report lists the Booking.com source');
+r=await call('GET','/api/report',null,T);ok(r.s===200&&r.j.days>=28,'report defaults to the current month')}
 console.log(process.exitCode?'SOME FAILED':'ALL PASSED');

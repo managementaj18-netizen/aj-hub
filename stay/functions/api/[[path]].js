@@ -9,6 +9,8 @@ const SCHEMA=[
 "CREATE TABLE IF NOT EXISTS stay_rooms(id TEXT PRIMARY KEY,pid TEXT NOT NULL,type_id TEXT NOT NULL,name TEXT NOT NULL,sort INTEGER DEFAULT 0,active INTEGER DEFAULT 1)",
 "CREATE TABLE IF NOT EXISTS stay_rates(pid TEXT NOT NULL,type_id TEXT NOT NULL,d TEXT NOT NULL,price REAL,PRIMARY KEY(type_id,d))",
 "CREATE TABLE IF NOT EXISTS stay_bookings(id TEXT PRIMARY KEY,pid TEXT NOT NULL,room_id TEXT NOT NULL,type_id TEXT,ci TEXT NOT NULL,co TEXT NOT NULL,guest TEXT,phone TEXT,email TEXT,adults INTEGER DEFAULT 1,source TEXT DEFAULT 'direct',status TEXT DEFAULT 'confirmed',total REAL DEFAULT 0,paid REAL DEFAULT 0,notes TEXT,created INTEGER,upd INTEGER)",
+"CREATE TABLE IF NOT EXISTS stay_feeds(id TEXT PRIMARY KEY,pid TEXT NOT NULL,type_id TEXT NOT NULL,name TEXT,url TEXT NOT NULL,source TEXT DEFAULT 'other',last INTEGER,status TEXT,err TEXT)",
+"CREATE TABLE IF NOT EXISTS stay_feed_map(feed_id TEXT NOT NULL,uid TEXT NOT NULL,booking_id TEXT,ci TEXT,co TEXT,PRIMARY KEY(feed_id,uid))",
 "CREATE INDEX IF NOT EXISTS stay_bk_room ON stay_bookings(room_id,ci,co)",
 "CREATE INDEX IF NOT EXISTS stay_bk_pid ON stay_bookings(pid,ci,co)",
 ];
@@ -66,6 +68,46 @@ async function availability(db,p,ci,co,guests){
     const rs=await db.prepare("SELECT id FROM stay_rooms WHERE pid=? AND type_id=? AND active=1").bind(p.id,t.id).all();let free=0;
     for(const r of rs.results||[])if(!await conflict(db,r.id,ci,co))free++;
     out.push({id:t.id,name:t.name,desc:t.descr||"",max:t.max_guests,free,total:await rateFor(db,p.id,t.id,ci,co),nights:nightsBetween(ci,co),ok:free>0&&(!guests||guests<=t.max_guests)})}
+  return out}
+
+// ---- iCal import: read-only feeds from OTAs (Booking.com, Agoda, Airbnb...) become bookings; a feed is tied to a room TYPE and each event gets any free room of that type.
+function parseIcs(txt){
+  const lines=String(txt).replace(/\r/g,"").replace(/\n[ \t]/g,"").split("\n"),ev=[];let cur=null;
+  for(const ln of lines){
+    if(ln.startsWith("BEGIN:VEVENT")){cur={};continue}
+    if(ln.startsWith("END:VEVENT")){if(cur&&cur.uid&&cur.ci&&cur.co)ev.push(cur);cur=null;continue}
+    if(!cur)continue;const i=ln.indexOf(":");if(i<0)continue;const key=ln.slice(0,i).split(";")[0].toUpperCase(),val=ln.slice(i+1).trim();
+    const dt=v=>{const m=/^(\d{4})(\d{2})(\d{2})/.exec(v);return m?m[1]+"-"+m[2]+"-"+m[3]:""};
+    if(key==="UID")cur.uid=val.slice(0,200);else if(key==="DTSTART")cur.ci=dt(val);else if(key==="DTEND")cur.co=dt(val);
+    else if(key==="SUMMARY")cur.sum=val.replace(/\\([,;n])/g,(m,c)=>c==="n"?" ":c).slice(0,100);else if(key==="STATUS")cur.st=val.toUpperCase()}
+  return ev.filter(e=>isDate(e.ci)&&isDate(e.co)&&e.co>e.ci&&e.st!=="CANCELLED"&&nightsBetween(e.ci,e.co)<=365).slice(0,600)}
+function okFeedUrl(u){try{const x=new URL(u);if(x.protocol!=="https:")return false;const h=x.hostname.toLowerCase();return !(h==="localhost"||/^[\d.]+$/.test(h)||h.includes(":")||h.endsWith(".local")||h.endsWith(".internal"))}catch(e){return false}}
+async function syncFeed(db,pid,f){
+  const out={added:0,updated:0,cancelled:0,conflicts:[]};
+  try{
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);let txt;
+    try{const r=await fetch(f.url,{signal:ctl.signal,headers:{"user-agent":"SoraStay-iCal"}});if(!r.ok)throw new Error("http "+r.status);txt=(await r.text()).slice(0,2000000)}finally{clearTimeout(tm)}
+    if(!/BEGIN:VCALENDAR/.test(txt))throw new Error("not an iCal feed");
+    const ev=parseIcs(txt),t0=today(),maps=(await db.prepare("SELECT * FROM stay_feed_map WHERE feed_id=?").bind(f.id).all()).results||[],mm={};maps.forEach(x=>{mm[x.uid]=x});const seen=new Set();
+    for(const e of ev){
+      if(e.co<=addDays(t0,-1))continue;seen.add(e.uid);const old=mm[e.uid];
+      if(old){
+        if(old.ci===e.ci&&old.co===e.co)continue;
+        const b=await db.prepare("SELECT * FROM stay_bookings WHERE id=?").bind(old.booking_id).first();if(!b){delete mm[e.uid];}
+        else{let room=b.room_id;if(await conflict(db,room,e.ci,e.co,b.id)){room=await freeRoom(db,pid,f.type_id,e.ci,e.co)}
+          if(!room){out.conflicts.push({uid:e.uid,ci:e.ci,co:e.co,sum:e.sum||""});continue}
+          await db.batch([db.prepare("UPDATE stay_bookings SET room_id=?,ci=?,co=?,upd=? WHERE id=?").bind(room,e.ci,e.co,now(),b.id),db.prepare("UPDATE stay_feed_map SET ci=?,co=? WHERE feed_id=? AND uid=?").bind(e.ci,e.co,f.id,e.uid)]);out.updated++;continue}}
+      const room=await freeRoom(db,pid,f.type_id,e.ci,e.co);if(!room){out.conflicts.push({uid:e.uid,ci:e.ci,co:e.co,sum:e.sum||""});continue}
+      const id=rid(8),total=await rateFor(db,pid,f.type_id,e.ci,e.co)||0;
+      await db.batch([db.prepare("INSERT INTO stay_bookings(room_id,type_id,ci,co,guest,phone,email,adults,source,status,total,paid,notes,id,pid,created,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(room,f.type_id,e.ci,e.co,clip(e.sum||f.name||f.source,100),"","",1,f.source,"confirmed",total,0,"iCal import (price estimated from our rates)",id,pid,now(),now()),
+        db.prepare("INSERT OR REPLACE INTO stay_feed_map(feed_id,uid,booking_id,ci,co) VALUES(?,?,?,?,?)").bind(f.id,e.uid,id,e.ci,e.co)]);out.added++}
+    for(const x of maps){if(seen.has(x.uid)||x.co<=t0)continue; // gone from the OTA feed: cancel future bookings that are still untouched
+      const b=await db.prepare("SELECT status FROM stay_bookings WHERE id=?").bind(x.booking_id).first();
+      const st=[db.prepare("DELETE FROM stay_feed_map WHERE feed_id=? AND uid=?").bind(f.id,x.uid)];
+      if(b&&["pending","confirmed"].includes(b.status)&&x.ci>t0){st.push(db.prepare("UPDATE stay_bookings SET status='cancelled',upd=? WHERE id=?").bind(now(),x.booking_id));out.cancelled++}
+      await db.batch(st)}
+    await db.prepare("UPDATE stay_feeds SET last=?,status=?,err=? WHERE id=?").bind(now(),out.conflicts.length?"conflict":"ok",out.conflicts.length?out.conflicts.length+" event(s) found no free room":"",f.id).run()
+  }catch(e){await db.prepare("UPDATE stay_feeds SET last=?,status='error',err=? WHERE id=?").bind(now(),clip(e&&e.message||e,160),f.id).run();out.error=clip(e&&e.message||e,160)}
   return out}
 function ical(p,room,list){
   const esc=s=>String(s).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n"),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Soramma Stay//EN","CALSCALE:GREGORIAN","X-WR-CALNAME:"+esc(p.name+" "+room.name)];
@@ -150,6 +192,36 @@ export async function onRequest(ctx){
         pend=await db.prepare("SELECT * FROM stay_bookings WHERE pid=? AND status='pending' ORDER BY created").bind(pid).all(),rc=await db.prepare("SELECT COUNT(*) c FROM stay_rooms WHERE pid=? AND active=1").bind(pid).first(),
         occ=await db.prepare("SELECT COUNT(DISTINCT room_id) c FROM stay_bookings WHERE pid=? AND "+ACTIVE+" AND status<>'block' AND ci<=? AND co>?").bind(pid,t,t).first();
       return J({today:t,arrivals:(arr.results||[]).map(bk),departures:(dep.results||[]).map(bk),inhouse:(inh.results||[]).map(bk),pending:(pend.results||[]).map(bk),rooms:rc.c,occupied:occ.c})}
+
+
+    if(route==="feeds"){
+      if(m==="GET"){if(!owner)return J({error:"forbidden"},403);const r=await db.prepare("SELECT * FROM stay_feeds WHERE pid=? ORDER BY name").bind(pid).all();return J({feeds:(r.results||[]).map(f=>({id:f.id,type:f.type_id,name:f.name||"",url:f.url,source:f.source,last:f.last||0,status:f.status||"",err:f.err||""}))})}
+      if(!owner)return J({error:"forbidden"},403);
+      if(m==="POST"){const url2=clip(body.url,500).trim();if(!okFeedUrl(url2))return J({error:"bad_url"},400);
+        if(!await db.prepare("SELECT 1 x FROM stay_room_types WHERE id=? AND pid=?").bind(body.type,pid).first())return J({error:"bad_type"},400);
+        const source=SOURCES.includes(body.source)?body.source:"other",id=rid(8);
+        await db.prepare("INSERT INTO stay_feeds(id,pid,type_id,name,url,source) VALUES(?,?,?,?,?,?)").bind(id,pid,body.type,clip(body.name,60),url2,source).run();return J({ok:true,id})}
+      if(m==="DELETE"&&parts[1]){await db.batch([db.prepare("DELETE FROM stay_feed_map WHERE feed_id=?").bind(parts[1]),db.prepare("DELETE FROM stay_feeds WHERE id=? AND pid=?").bind(parts[1],pid)]);return J({ok:true})}}
+    if(route==="icalsync"&&m==="POST"){ // any signed-in user may trigger; "auto" only touches feeds not synced in the last 15 minutes
+      const r=await db.prepare("SELECT * FROM stay_feeds WHERE pid=?").bind(pid).all();let list=r.results||[];
+      if(body.id)list=list.filter(f=>f.id===body.id);else if(body.auto)list=list.filter(f=>!f.last||now()-f.last>15*60000);
+      const res=[];for(const f of list)res.push(Object.assign({id:f.id,name:f.name},await syncFeed(db,pid,f)));return J({results:res})}
+    if(route==="report"&&m==="GET"){
+      if(!owner)return J({error:"forbidden"},403);
+      let from=url.searchParams.get("from"),to=url.searchParams.get("to");const t0=today();
+      if(!isDate(from)||!isDate(to)||to<from||nightsBetween(from,to)>400){from=t0.slice(0,8)+"01";const d=new Date(Date.parse(from+"T00:00:00Z"));d.setUTCMonth(d.getUTCMonth()+1);to=addDays(d.toISOString().slice(0,10),-1)}
+      const end=addDays(to,1),days=nightsBetween(from,end);
+      const rc=(await db.prepare("SELECT COUNT(*) c FROM stay_rooms WHERE pid=? AND active=1").bind(pid).first()).c;
+      const bs=(await db.prepare("SELECT * FROM stay_bookings WHERE pid=? AND status IN ('confirmed','checked_in','checked_out') AND ci<? AND co>?").bind(pid,end,from).all()).results||[];
+      const perDay={},src={};let nights=0,rev=0;
+      for(const b of bs){const n=nightsBetween(b.ci,b.co),a=b.ci>from?b.ci:from,z=b.co<end?b.co:end,k=nightsBetween(a,z),share=n>0?(b.total||0)*k/n:0;
+        nights+=k;rev+=share;const s=src[b.source]||(src[b.source]={nights:0,revenue:0,bookings:0});s.nights+=k;s.revenue+=share;s.bookings++;
+        for(let d=a;d<z;d=addDays(d,1))perDay[d]=(perDay[d]||0)+1}
+      const series=[];for(let d=from;d<end&&series.length<400;d=addDays(d,1))series.push({d,occ:perDay[d]||0});
+      const unpaid=(await db.prepare("SELECT COALESCE(SUM(total-paid),0) v,COUNT(*) c FROM stay_bookings WHERE pid=? AND status IN ('confirmed','checked_in','checked_out') AND total>paid AND ci<=?").bind(pid,t0).first());
+      const created=(await db.prepare("SELECT COUNT(*) c FROM stay_bookings WHERE pid=? AND created>=? AND status<>'block'").bind(pid,Date.now()-7*864e5).first()).c;
+      return J({from,to,days,rooms:rc,nights,revenue:Math.round(rev*100)/100,occupancy:rc&&days?Math.round(nights/(rc*days)*1000)/10:0,adr:nights?Math.round(rev/nights*100)/100:0,
+        sources:Object.entries(src).map(([k,v])=>({source:k,bookings:v.bookings,nights:v.nights,revenue:Math.round(v.revenue*100)/100})).sort((a,b)=>b.revenue-a.revenue),series,unpaid:Math.round(unpaid.v*100)/100,unpaidCount:unpaid.c,newThisWeek:created})}
 
     if(route==="bookings"){
       const mk=async(b,id,old)=>{ // validate + write a booking (create or update)
