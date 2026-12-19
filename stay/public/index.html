@@ -26,14 +26,26 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}.grid2{disp
 dialog{border:0;border-radius:14px;padding:18px;width:min(460px,94vw);background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.45)}
 .err{color:var(--bad);font-size:13px;min-height:18px}.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
 #login{max-width:340px;margin:12vh auto;padding:0 14px}
-@media(max-width:600px){main{padding:8px}.nm{flex-basis:84px}}
+.rg{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);max-height:74vh}
+.rr{display:flex;border-top:1px solid var(--line);align-items:stretch}.rr.hd{position:sticky;top:0;z-index:6;background:var(--card);border-top:0}
+.rn{flex:0 0 132px;position:sticky;left:0;z-index:5;background:var(--card);padding:10px 10px;font-size:13px;font-weight:600;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.rn small{font-weight:400;color:var(--mut)}
+.rc{flex:0 0 66px;border-right:1px solid var(--line);text-align:center;font-size:12px;display:flex;align-items:center;justify-content:center;padding:6px 2px}
+.rc.we{background:rgba(59,91,219,.06)}.rc.td{box-shadow:inset 0 -3px var(--pri)}.rc b{font-size:15px;display:block}
+.rp input{width:60px;text-align:center;font-weight:600;border:1px solid transparent;background:transparent;padding:8px 2px;border-radius:8px;color:var(--ink)}
+.rp input:hover{border-color:var(--line)}.rp input:focus{border-color:var(--pri);background:var(--bg);outline:0}
+.rp input.sp{background:rgba(232,137,12,.16);color:var(--warn);border-color:rgba(232,137,12,.4)}.rp input.ok{background:rgba(47,158,68,.2)}
+.rf{font-size:12px;color:var(--mut)}.rf.z{color:var(--bad);font-weight:700}.rf.l{color:var(--warn);font-weight:600}
+.rtl{flex:1;background:var(--bg);padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut);position:sticky;left:0}
+.wd{display:flex;gap:6px;flex-wrap:wrap}.wd label{display:flex;align-items:center;gap:4px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--ink);cursor:pointer}
+@media(max-width:600px){main{padding:8px}.rn{flex-basis:96px}.nm{flex-basis:84px}}
 </style></head><body>
 <div id="app"></div>
 <dialog id="dlg"></dialog>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const I18={en:{today:"Today",cal:"Calendar",set:"Settings",arr:"Arrivals",dep:"Departures",inh:"In house",pend:"Web requests",occ:"Occupied",none:"Nothing",confirm:"Confirm",reject:"Reject",ci:"Check-in",co:"Check-out",out:"Check out",in:"Check in",new:"New booking",edit:"Booking",guest:"Guest",phone:"Phone",room:"Room",nights:"nights",night:"night",src:"Source",status:"Status",total:"Total",paid:"Paid",notes:"Notes",save:"Save",cancel:"Close",cancelb:"Cancel booking",del:"Delete",block:"Block room",login:"Sign in",user:"Phone or username",code:"Password",bad:"Wrong phone or password",conflict:"This room is already booked on those dates",bd:"Check the dates",balance:"Balance",logout:"Sign out",prop:"Property",types:"Room types & prices",rooms:"Rooms",staff:"Staff",rates:"Special prices",from:"From",to:"To (night before)",price:"Price / night",clear:"Clear price",add:"Add",link:"Booking link",ical:"Calendar links (iCal) per room",setup:"First setup",pname:"Property name",yname:"Your name",preset:"Start with A&J Kampot rooms",create:"Create",name:"Name",max:"Max guests"},
-km:{today:"ថ្ងៃនេះ",cal:"ប្រតិទិន",set:"ការកំណត់",arr:"មកដល់",dep:"ចេញ",inh:"កំពុងស្នាក់",pend:"សំណើពីវែបសាយ",occ:"បន្ទប់មានភ្ញៀវ",none:"គ្មាន",confirm:"បញ្ជាក់",reject:"បដិសេធ",ci:"ចូល",co:"ចេញ",out:"Check out",in:"Check in",new:"កក់ថ្មី",edit:"ការកក់",guest:"ភ្ញៀវ",phone:"ទូរស័ព្ទ",room:"បន្ទប់",nights:"យប់",night:"យប់",src:"ប្រភព",status:"ស្ថានភាព",total:"សរុប",paid:"បានបង់",notes:"កំណត់ចំណាំ",save:"រក្សាទុក",cancel:"បិទ",cancelb:"បោះបង់ការកក់",del:"លុប",block:"បិទបន្ទប់",login:"ចូល",user:"លេខទូរស័ព្ទ ឬឈ្មោះ",code:"លេខសម្ងាត់",bad:"លេខទូរស័ព្ទ ឬលេខសម្ងាត់ខុស",conflict:"បន្ទប់នេះមានគេកក់រួចហើយក្នុងថ្ងៃទាំងនោះ",bd:"ពិនិត្យថ្ងៃ",balance:"នៅខ្វះ",logout:"ចាកចេញ",prop:"ព័ត៌មានកន្លែង",types:"ប្រភេទបន្ទប់ និងតម្លៃ",rooms:"បន្ទប់",staff:"បុគ្គលិក",rates:"តម្លៃពិសេស",from:"ចាប់ពី",to:"ដល់ (យប់ចុងក្រោយ)",price:"តម្លៃ/យប់",clear:"លុបតម្លៃ",add:"បន្ថែម",link:"តំណកក់ផ្ទាល់",ical:"តំណប្រតិទិន (iCal) តាមបន្ទប់",setup:"ការកំណត់ដំបូង",pname:"ឈ្មោះកន្លែង",yname:"ឈ្មោះអ្នក",preset:"ចាប់ផ្តើមជាមួយបន្ទប់ A&J Kampot",create:"បង្កើត",name:"ឈ្មោះ",max:"ភ្ញៀវអតិបរមា"}};
+const I18={en:{today:"Today",tabRates:"Rates",rBulk:"Change many days",rTo:"to",rApply:"Apply",rClear:"Reset to base",rAll:"All room types",rFree:"Free rooms",rPrice:"Price",rBase:"Base price",rHint:"Tap a price to edit. Orange = special price. Empty = back to base price.",rDays:"Days",rSaved:"Saved",rPick:"Enter a price and dates",cal:"Calendar",set:"Settings",arr:"Arrivals",dep:"Departures",inh:"In house",pend:"Web requests",occ:"Occupied",none:"Nothing",confirm:"Confirm",reject:"Reject",ci:"Check-in",co:"Check-out",out:"Check out",in:"Check in",new:"New booking",edit:"Booking",guest:"Guest",phone:"Phone",room:"Room",nights:"nights",night:"night",src:"Source",status:"Status",total:"Total",paid:"Paid",notes:"Notes",save:"Save",cancel:"Close",cancelb:"Cancel booking",del:"Delete",block:"Block room",login:"Sign in",user:"Phone or username",code:"Password",bad:"Wrong phone or password",conflict:"This room is already booked on those dates",bd:"Check the dates",balance:"Balance",logout:"Sign out",prop:"Property",types:"Room types & prices",rooms:"Rooms",staff:"Staff",rates:"Special prices",from:"From",to:"To (night before)",price:"Price / night",clear:"Clear price",add:"Add",link:"Booking link",ical:"Calendar links (iCal) per room",setup:"First setup",pname:"Property name",yname:"Your name",preset:"Start with A&J Kampot rooms",create:"Create",name:"Name",max:"Max guests"},
+km:{today:"ថ្ងៃនេះ",tabRates:"តម្លៃ",rBulk:"ប្ដូរច្រើនថ្ងៃ",rTo:"ដល់",rApply:"អនុវត្ត",rClear:"ត្រឡប់ទៅតម្លៃដើម",rAll:"គ្រប់ប្រភេទបន្ទប់",rFree:"បន្ទប់ទំនេរ",rPrice:"តម្លៃ",rBase:"តម្លៃដើម",rHint:"ចុចលើតម្លៃដើម្បីកែ។ ពណ៌ទឹកក្រូច = តម្លៃពិសេស។ ទទេ = ត្រឡប់ទៅតម្លៃដើម។",rDays:"ថ្ងៃ",rSaved:"បានរក្សាទុក",rPick:"បញ្ចូលតម្លៃ និងកាលបរិច្ឆេទ",cal:"ប្រតិទិន",set:"ការកំណត់",arr:"មកដល់",dep:"ចេញ",inh:"កំពុងស្នាក់",pend:"សំណើពីវែបសាយ",occ:"បន្ទប់មានភ្ញៀវ",none:"គ្មាន",confirm:"បញ្ជាក់",reject:"បដិសេធ",ci:"ចូល",co:"ចេញ",out:"Check out",in:"Check in",new:"កក់ថ្មី",edit:"ការកក់",guest:"ភ្ញៀវ",phone:"ទូរស័ព្ទ",room:"បន្ទប់",nights:"យប់",night:"យប់",src:"ប្រភព",status:"ស្ថានភាព",total:"សរុប",paid:"បានបង់",notes:"កំណត់ចំណាំ",save:"រក្សាទុក",cancel:"បិទ",cancelb:"បោះបង់ការកក់",del:"លុប",block:"បិទបន្ទប់",login:"ចូល",user:"លេខទូរស័ព្ទ ឬឈ្មោះ",code:"លេខសម្ងាត់",bad:"លេខទូរស័ព្ទ ឬលេខសម្ងាត់ខុស",conflict:"បន្ទប់នេះមានគេកក់រួចហើយក្នុងថ្ងៃទាំងនោះ",bd:"ពិនិត្យថ្ងៃ",balance:"នៅខ្វះ",logout:"ចាកចេញ",prop:"ព័ត៌មានកន្លែង",types:"ប្រភេទបន្ទប់ និងតម្លៃ",rooms:"បន្ទប់",staff:"បុគ្គលិក",rates:"តម្លៃពិសេស",from:"ចាប់ពី",to:"ដល់ (យប់ចុងក្រោយ)",price:"តម្លៃ/យប់",clear:"លុបតម្លៃ",add:"បន្ថែម",link:"តំណកក់ផ្ទាល់",ical:"តំណប្រតិទិន (iCal) តាមបន្ទប់",setup:"ការកំណត់ដំបូង",pname:"ឈ្មោះកន្លែង",yname:"ឈ្មោះអ្នក",preset:"ចាប់ផ្តើមជាមួយបន្ទប់ A&J Kampot",create:"បង្កើត",name:"ឈ្មោះ",max:"ភ្ញៀវអតិបរមា"}};
 let LG=localStorage.getItem("stayLg")||"en";const t=k=>(I18[LG]||I18.en)[k]||I18.en[k]||k;
 let TOK=localStorage.getItem("stayTok")||"",ME=null,ST=null,TAB="today",FROM=null,DAYS=14,TD=null;
 async function api(m,p,b){const r=await fetch("/api/"+p,{method:m,headers:{"content-type":"application/json",...(TOK?{authorization:"Bearer "+TOK}:{})},body:b?JSON.stringify(b):undefined});
@@ -62,12 +74,12 @@ function loginView(setup){
   $("#lb").onclick=go;$("#lc").onkeydown=e=>{if(e.key==="Enter")go()}}
 async function load(){ST=await api("GET","state?from="+FROM+"&days="+DAYS)}
 function render(){
-  $("#app").innerHTML=`<header><b>${E(ME.prop.name)}</b><nav>${["today","cal","set"].map(k=>`<button class="${TAB===k?"on":""}" data-t="${k}">${t(k==="cal"?"cal":k==="set"?"set":"today")}</button>`).join("")}</nav>
+  $("#app").innerHTML=`<header><b>${E(ME.prop.name)}</b><nav>${["today","cal",...(ME.user.role==="owner"?["rates"]:[]),"set"].map(k=>`<button class="${TAB===k?"on":""}" data-t="${k}">${t(k==="cal"?"cal":k==="set"?"set":k==="rates"?"tabRates":"today")}</button>`).join("")}</nav>
   <button class="btn sm" id="lg">${LG==="en"?"ខ្មែរ":"EN"}</button><button class="btn sm" id="lo">${t("logout")}</button></header><main id="m"></main>`;
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
   $("#lg").onclick=()=>{LG=LG==="en"?"km":"en";localStorage.setItem("stayLg",LG);render()};
   $("#lo").onclick=async()=>{await api("POST","logout");TOK="";localStorage.removeItem("stayTok");boot()};
-  (TAB==="today"?todayView:TAB==="cal"?calView:setView)()}
+  (TAB==="today"?todayView:TAB==="cal"?calView:TAB==="rates"?ratesView:setView)()}
 
 async function todayView(){
   const d=await api("GET","today"),li=(b,acts)=>`<div class="item"><div><b>${E(b.guest||"—")}</b> <span class="tag">${E(b.source)}</span><br><span class="mut">${E(roomName(b.room))} · ${dm(b.ci)} → ${dm(b.co)} (${nts(b.ci,b.co)} ${nts(b.ci,b.co)===1?t("night"):t("nights")}) ${b.phone?"· "+E(b.phone):""}${b.total-b.paid>0?` · ${t("balance")} ${money(b.total-b.paid)}`:""}</span></div><div class="row">${acts}</div></div>`;
@@ -82,6 +94,40 @@ async function todayView(){
     if(a==="open"){await load();return openBooking(b)}
     const st={confirm:"confirmed",reject:"cancelled",in:"checked_in",out:"checked_out"}[a];if(a==="reject"&&!confirm("?"))return;
     const r=await api("PUT","bookings/"+id,{status:st});if(r.error)alert(t("conflict"));todayView()})}
+
+let RFROM=null,RS=null;
+async function ratesView(){
+  if(!RFROM)RFROM=TD;const N=28;RS=await api("GET","state?from="+RFROM+"&days="+N);
+  const days=[...Array(N)].map((_,i)=>addD(RFROM,i)),wk=d=>[0,6].includes(new Date(d+"T00:00:00Z").getUTCDay()),types=RS.types.filter(x=>x.active);
+  const ov={};RS.rates.forEach(r=>{ov[r.type_id+"|"+r.d]=r.price});
+  const free=(ty,d)=>{const rooms=RS.rooms.filter(r=>r.type===ty.id&&r.active);return rooms.length-rooms.filter(r=>RS.bookings.some(b=>b.room===r.id&&b.ci<=d&&b.co>d)).length};
+  const wdn=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  let h=`<div class="card"><h2>${t("rBulk")}</h2><div class="row"><select id="bt"><option value="">${t("rAll")}</option>${types.map(x=>`<option value="${x.id}">${E(x.name)}</option>`).join("")}</select>
+    <input type="date" id="bf" value="${RFROM}"><span class="mut">${t("rTo")}</span><input type="date" id="bto" value="${addD(RFROM,6)}"><input type="number" id="bp" min="0" step="0.5" placeholder="${t("rPrice")}" style="width:100px"></div>
+    <div class="wd" style="margin:10px 0">${wdn.map((n,i)=>`<label><input type="checkbox" class="bw" value="${(i+1)%7}" checked>${n}</label>`).join("")}</div>
+    <div class="row"><button class="btn pri" id="ba">${t("rApply")}</button><button class="btn bad" id="bc">${t("rClear")}</button><span class="mut" id="bm"></span></div></div>
+  <div class="row" style="margin-bottom:10px"><button class="btn sm" id="rpv">‹ 7</button><button class="btn sm" id="rtd">${t("today")}</button><button class="btn sm" id="rnx">7 ›</button><input type="date" id="rjd" value="${RFROM}"><span class="mut" style="font-size:13px">${t("rHint")}</span></div>
+  <div class="rg"><div class="rr hd"><div class="rn"></div>${days.map(d=>{const D=new Date(d+"T00:00:00Z");return`<div class="rc ${wk(d)?"we":""} ${d===TD?"td":""}"><div><b>${D.getUTCDate()}</b>${D.toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"})}<br><span class="mut">${D.toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"})}</span></div></div>`}).join("")}</div>`;
+  for(const ty of types){
+    h+=`<div class="rr"><div class="rtl">${E(ty.name)}</div></div>
+    <div class="rr"><div class="rn">${t("rPrice")}<small>${t("rBase")} ${money(ty.price)}</small></div>${days.map(d=>{const o=ov[ty.id+"|"+d];return`<div class="rc rp ${wk(d)?"we":""}"><input type="number" min="0" step="0.5" inputmode="decimal" data-t="${ty.id}" data-d="${d}" data-b="${ty.price}" class="${o!=null?"sp":""}" value="${o!=null?o:ty.price}"></div>`}).join("")}</div>
+    <div class="rr"><div class="rn"><small>${t("rFree")}</small></div>${days.map(d=>{const f=free(ty,d);return`<div class="rc rf ${f<=0?"z":f===1?"l":""} ${wk(d)?"we":""}">${f}</div>`}).join("")}</div>`}
+  $("#m").innerHTML=h+`</div>`;
+  const go=async d=>{RFROM=d;ratesView()};
+  $("#rpv").onclick=()=>go(addD(RFROM,-7));$("#rnx").onclick=()=>go(addD(RFROM,7));$("#rtd").onclick=()=>go(TD);$("#rjd").onchange=e=>{if(e.target.value)go(e.target.value)};
+  document.querySelectorAll(".rp input").forEach(inp=>inp.onchange=async()=>{
+    const v=inp.value.trim(),base=+inp.dataset.b,price=v===""||+v===base?null:Math.max(0,+v);
+    const r=await api("PUT","rates",{type:inp.dataset.t,from:inp.dataset.d,to:addD(inp.dataset.d,1),price});
+    if(r.error){alert(r.error);return}
+    inp.classList.toggle("sp",price!=null);if(price==null)inp.value=base;inp.classList.add("ok");setTimeout(()=>inp.classList.remove("ok"),700)});
+  const bulk=async clear=>{
+    const f=$("#bf").value,to=$("#bto").value,p=$("#bp").value,msg=$("#bm");if(!f||!to||to<f||(!clear&&p==="")){msg.textContent=t("rPick");return}
+    const wds=[...document.querySelectorAll(".bw:checked")].map(x=>+x.value),dates=[];for(let d=f;d<=to;d=addD(d,1))if(wds.includes(new Date(d+"T00:00:00Z").getUTCDay()))dates.push(d);
+    const runs=[];for(const d of dates){const l=runs[runs.length-1];if(l&&addD(l[1],1)===d)l[1]=d;else runs.push([d,d])}
+    const ids=$("#bt").value?[$("#bt").value]:types.map(x=>x.id);msg.textContent="…";
+    for(const id of ids)for(const [a,b] of runs){const r=await api("PUT","rates",{type:id,from:a,to:addD(b,1),price:clear?null:+p});if(r.error){msg.textContent=r.error;return}}
+    msg.textContent=t("rSaved");await ratesView()};
+  $("#ba").onclick=()=>bulk(false);$("#bc").onclick=()=>bulk(true)}
 
 function calView(){
   const days=[...Array(DAYS)].map((_,i)=>addD(FROM,i)),W=54,NM=window.innerWidth<=600?84:118,wk=s=>[0,6].includes(new Date(s+"T00:00:00Z").getUTCDay());
