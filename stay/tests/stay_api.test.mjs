@@ -80,4 +80,21 @@ r=await call('GET','/api/report',null,ST);ok(r.s===403,'staff cannot see reports
 r=await call('GET','/api/report?from='+D(0)+'&to='+D(60),null,T);ok(r.s===200&&r.j.rooms===17&&r.j.series.length===61&&r.j.nights>0&&r.j.occupancy>0&&Array.isArray(r.j.sources),'report returns occupancy, nights, revenue by source');
 ok(r.j.sources.some(x=>x.source==='booking'),'report lists the Booking.com source');
 r=await call('GET','/api/report',null,T);ok(r.s===200&&r.j.days>=28,'report defaults to the current month')}
+
+// ---- photos + report extras
+{const fam=S.types.find(t=>t.name==='Family Suite'),img='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBD';
+let r=await call('POST','/api/photos',{type:fam.id,data:img},T);ok(r.j.ok,'owner uploads a room photo');const pid1=r.j.id;
+r=await call('POST','/api/photos',{type:fam.id,data:img},ST);ok(r.s===403,'staff cannot upload photos');
+r=await call('POST','/api/photos',{type:fam.id,data:'data:text/html;base64,AAAA'},T);ok(r.s===400,'non-jpeg rejected');
+r=await call('POST','/api/photos',{type:fam.id,data:'data:image/jpeg;base64,'+'A'.repeat(360000)},T);ok(r.s===400,'oversized photo rejected');
+r=await call('POST','/api/photos',{type:'nope',data:img},T);ok(r.s===400,'unknown room type rejected');
+for(let i=0;i<4;i++)await call('POST','/api/photos',{type:fam.id,data:img},T);
+r=await call('POST','/api/photos',{type:fam.id,data:img},T);ok(r.s===409&&r.j.error==='photo_limit','max 5 photos per room type');
+r=await call('POST','/api/photos',{type:'hero',data:img},T);const h1=r.j.id;r=await call('POST','/api/photos',{type:'hero',data:img},T);const h2=r.j.id;
+r=await call('GET','/api/public/a-j-kampot-boutique');ok(r.j.hero===h2&&r.j.types.find(t=>t.id===fam.id).photos.length===5,'public page lists hero (replaced) and 5 room photos');
+const pr=await onRequest({request:new Request('http://x/api/public/a-j-kampot-boutique/photo/'+pid1),env:{DB},waitUntil(){}});ok(pr.status===200&&pr.headers.get('content-type')==='image/jpeg','public photo served as jpeg');
+r=await call('GET','/api/public/a-j-kampot-boutique/photo/'+h1);ok(r.s===404,'replaced hero removed');
+r=await call('DELETE','/api/photos/'+pid1,null,T);ok(r.j.ok,'owner deletes a photo');
+r=await call('GET','/api/report?from='+D(0)+'&to='+D(60),null,T);ok(Array.isArray(r.j.types)&&r.j.types.length>0&&r.j.months.length===12&&r.j.types[0].occupancy>=0,'report has room-type ranking and 12 months');
+ok(r.j.months.some(m=>Object.keys(m.src).length>0),'12-month channel data has bookings')}
 console.log(process.exitCode?'SOME FAILED':'ALL PASSED');

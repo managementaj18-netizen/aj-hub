@@ -12,13 +12,14 @@ main{padding:0}h1{margin:0 0 4px;font-size:30px;line-height:1.15;letter-spacing:
 .wrap{max-width:760px;margin:-52px auto 0;padding:0 16px 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 6px 24px rgba(20,30,70,.08)}
 #res>.card:has(.rt){background:none;border:0;box-shadow:none;padding:0}
-#res .rt{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 6px 24px rgba(20,30,70,.08)}#res .rt:first-child{border-top:4px solid var(--pri)}
+#res .rt>div:not(.gal):first-of-type{flex:1 1 220px}#res .rt>div:last-child{margin-left:auto}#res .rt{flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 6px 24px rgba(20,30,70,.08)}#res .rt:first-child{border-top:4px solid var(--pri)}
 #res .rt b{font-size:18px}.btn{box-shadow:0 4px 12px rgba(59,91,219,.3)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:130px}label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
 input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .btn{border:0;background:var(--pri);color:#fff;font:inherit;font-weight:600;padding:11px 20px;border-radius:10px;cursor:pointer}.btn:disabled{opacity:.5}
 .rt{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.rt:first-child{border-top:0}
 .pr{font-size:22px;font-weight:700;text-align:right}.sold{color:var(--bad);font-weight:600}.ok{color:var(--ok)}.err{color:var(--bad);min-height:20px}
+.hero.ph{background-size:cover;background-position:center}.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:6px;margin:-16px -16px 12px;border-radius:12px 12px 0 0;flex-basis:calc(100% + 32px)}.gal img{flex:0 0 100%;width:100%;height:200px;object-fit:cover;scroll-snap-align:start}
 .lang{float:right;font-size:14px}
 </style></head><body><main id="m"><div class="hero"><div class="hi"><p>Loading…</p></div></div></main>
 <script>
@@ -34,7 +35,7 @@ async function init(){
 function view(res){
   const i=P.prop.info||{};
   const ph=String(i.phone||"").replace(/[^\d+]/g,""),wa=ph.replace(/^\+/,"").replace(/^0/,"855");
-  $("#m").innerHTML=`<div class="hero"><div class="hi"><div style="text-align:right"><a href="#" class="lang" id="lg">${LG==="en"?"ខ្មែរ":"English"}</a></div><h1>${E(P.prop.name)}</h1><div class="sub">${E(i.address||"")}</div>${i.about?`<p>${E(i.about)}</p>`:""}${ph?`<div class="ct"><a href="tel:${E(ph)}">📞 ${E(i.phone)}</a><a href="https://wa.me/${E(wa)}">💬 WhatsApp</a></div>`:""}</div></div><div class="wrap">
+  $("#m").innerHTML=`<div class="hero ${P.hero?"ph":""}" ${P.hero?`style="background-image:linear-gradient(rgba(10,20,60,.55),rgba(10,20,60,.55)),url(/api/public/${encodeURIComponent(H)}/photo/${P.hero})"`:""}><div class="hi"><div style="text-align:right"><a href="#" class="lang" id="lg">${LG==="en"?"ខ្មែរ":"English"}</a></div><h1>${E(P.prop.name)}</h1><div class="sub">${E(i.address||"")}</div>${i.about?`<p>${E(i.about)}</p>`:""}${ph?`<div class="ct"><a href="tel:${E(ph)}">📞 ${E(i.phone)}</a><a href="https://wa.me/${E(wa)}">💬 WhatsApp</a></div>`:""}</div></div><div class="wrap">
   <div class="card"><div class="row"><div><label>${t("ci")}</label><input type="date" id="ci" min="${td()}" value="${q.get("ci")||addD(td(),1)}"></div><div><label>${t("co")}</label><input type="date" id="co" min="${addD(td(),1)}" value="${q.get("co")||addD(td(),2)}"></div>
   <div><label>${t("g")}</label><select id="g">${[1,2,3,4,5,6].map(n=>`<option ${n===2?"selected":""}>${n}</option>`).join("")}</select></div><div><button class="btn" id="go" style="width:100%">${t("s")}</button></div></div></div><div id="res"></div></div>`;
   $("#lg").onclick=e=>{e.preventDefault();LG=LG==="en"?"km":"en";localStorage.setItem("bookLg",LG);view()};
@@ -44,7 +45,7 @@ async function search(){
   const ci=$("#ci").value,co=$("#co").value,g=$("#g").value;if(!ci||!co||co<=ci)return $("#res").innerHTML=`<p class="err">${t("bd")}</p>`;
   const r=await fetch(`/api/public/${encodeURIComponent(H)}/avail?ci=${ci}&co=${co}&guests=${g}`),j=await r.json();if(!r.ok)return $("#res").innerHTML=`<p class="err">${t("bd")}</p>`;
   SEL={ci,co,g};const list=j.types;
-  $("#res").innerHTML=`<div class="card">${list.some(x=>x.ok)?"":`<p class="mut">${t("none")}</p>`}${list.map(x=>`<div class="rt"><div><b>${E(x.name)}</b><br><span class="mut">${E(x.desc)} · ${t("max")} ${x.max}</span><br>${x.free>0?`<span class="ok">${x.free} ${t("free")}</span>`:`<span class="sold">${t("sold")}</span>`}</div>
+  $("#res").innerHTML=`<div class="card">${list.some(x=>x.ok)?"":`<p class="mut">${t("none")}</p>`}${list.map(x=>`<div class="rt">${(P.types.find(y=>y.id===x.id)||{photos:[]}).photos.length?`<div class="gal">${P.types.find(y=>y.id===x.id).photos.map(id=>`<img loading="lazy" src="/api/public/${encodeURIComponent(H)}/photo/${id}" alt="${E(x.name)}">`).join("")}</div>`:""}<div><b>${E(x.name)}</b><br><span class="mut">${E(x.desc)} · ${t("max")} ${x.max}</span><br>${x.free>0?`<span class="ok">${x.free} ${t("free")}</span>`:`<span class="sold">${t("sold")}</span>`}</div>
    <div><div class="pr">${cur()}${x.total}</div><div class="mut" style="text-align:right;font-size:13px">${x.nights} ${x.nights===1?t("night"):t("nights")}</div>${x.ok?`<button class="btn" data-b="${x.id}" style="margin-top:6px;width:100%">${t("book")}</button>`:""}</div></div>`).join("")}</div>`;
   document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>form(list.find(x=>x.id===b.dataset.b)))}
 function form(x){
