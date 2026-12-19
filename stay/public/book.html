@@ -5,15 +5,22 @@
 :root{--bg:#f6f7fb;--card:#fff;--ink:#1c2130;--mut:#6b7280;--line:#e5e7ef;--pri:#3b5bdb;--ok:#2f9e44;--bad:#d6336c}
 @media(prefers-color-scheme:dark){:root{--bg:#12151d;--card:#1b2030;--ink:#eef0f6;--mut:#98a0b3;--line:#2a3045}}
 *{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Noto Sans Khmer",sans-serif;background:var(--bg);color:var(--ink)}
-main{max-width:760px;margin:auto;padding:16px}h1{margin:6px 0 2px;font-size:26px}.mut{color:var(--mut)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+main{padding:0}h1{margin:0 0 4px;font-size:30px;line-height:1.15;letter-spacing:-.3px}.mut{color:var(--mut)}
+.hero{background:linear-gradient(135deg,#1e3a8a 0%,#3b5bdb 55%,#7c3aed 100%);color:#fff;padding:22px 16px 78px}.hi{max-width:760px;margin:auto}
+.hero .lang{color:#fff;opacity:.9;text-decoration:none;border:1px solid rgba(255,255,255,.4);border-radius:99px;padding:4px 12px;font-size:13px}.hero p{margin:8px 0 0;opacity:.92}.hero .sub{opacity:.85;font-size:14px;margin-top:2px}
+.ct{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.ct a{background:rgba(255,255,255,.16);color:#fff;text-decoration:none;border-radius:99px;padding:7px 14px;font-size:14px;font-weight:600}
+.wrap{max-width:760px;margin:-52px auto 0;padding:0 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 6px 24px rgba(20,30,70,.08)}
+#res>.card:has(.rt){background:none;border:0;box-shadow:none;padding:0}
+#res .rt{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 6px 24px rgba(20,30,70,.08)}#res .rt:first-child{border-top:4px solid var(--pri)}
+#res .rt b{font-size:18px}.btn{box-shadow:0 4px 12px rgba(59,91,219,.3)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:130px}label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
 input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .btn{border:0;background:var(--pri);color:#fff;font:inherit;font-weight:600;padding:11px 20px;border-radius:10px;cursor:pointer}.btn:disabled{opacity:.5}
 .rt{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.rt:first-child{border-top:0}
 .pr{font-size:22px;font-weight:700;text-align:right}.sold{color:var(--bad);font-weight:600}.ok{color:var(--ok)}.err{color:var(--bad);min-height:20px}
 .lang{float:right;font-size:14px}
-</style></head><body><main id="m"><p class="mut">Loading…</p></main>
+</style></head><body><main id="m"><div class="hero"><div class="hi"><p>Loading…</p></div></div></main>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const q=new URLSearchParams(location.search),H=q.get("h")||"";let LG=localStorage.getItem("bookLg")||"en";
@@ -26,9 +33,10 @@ async function init(){
   const r=await fetch("/api/public/"+encodeURIComponent(H));if(!r.ok){$("#m").innerHTML="<p>Property not found.</p>";return}P=await r.json();document.title=P.prop.name;view()}
 function view(res){
   const i=P.prop.info||{};
-  $("#m").innerHTML=`<a href="#" class="lang" id="lg">${LG==="en"?"ខ្មែរ":"English"}</a><h1>${E(P.prop.name)}</h1><div class="mut">${E(i.address||"")} ${i.phone?"· "+E(i.phone):""}</div>${i.about?`<p>${E(i.about)}</p>`:""}
+  const ph=String(i.phone||"").replace(/[^\d+]/g,""),wa=ph.replace(/^\+/,"").replace(/^0/,"855");
+  $("#m").innerHTML=`<div class="hero"><div class="hi"><div style="text-align:right"><a href="#" class="lang" id="lg">${LG==="en"?"ខ្មែរ":"English"}</a></div><h1>${E(P.prop.name)}</h1><div class="sub">${E(i.address||"")}</div>${i.about?`<p>${E(i.about)}</p>`:""}${ph?`<div class="ct"><a href="tel:${E(ph)}">📞 ${E(i.phone)}</a><a href="https://wa.me/${E(wa)}">💬 WhatsApp</a></div>`:""}</div></div><div class="wrap">
   <div class="card"><div class="row"><div><label>${t("ci")}</label><input type="date" id="ci" min="${td()}" value="${q.get("ci")||addD(td(),1)}"></div><div><label>${t("co")}</label><input type="date" id="co" min="${addD(td(),1)}" value="${q.get("co")||addD(td(),2)}"></div>
-  <div><label>${t("g")}</label><select id="g">${[1,2,3,4,5,6].map(n=>`<option ${n===2?"selected":""}>${n}</option>`).join("")}</select></div><div><button class="btn" id="go" style="width:100%">${t("s")}</button></div></div></div><div id="res"></div>`;
+  <div><label>${t("g")}</label><select id="g">${[1,2,3,4,5,6].map(n=>`<option ${n===2?"selected":""}>${n}</option>`).join("")}</select></div><div><button class="btn" id="go" style="width:100%">${t("s")}</button></div></div></div><div id="res"></div></div>`;
   $("#lg").onclick=e=>{e.preventDefault();LG=LG==="en"?"km":"en";localStorage.setItem("bookLg",LG);view()};
   $("#ci").onchange=()=>{if($("#co").value<=$("#ci").value)$("#co").value=addD($("#ci").value,1)};
   $("#go").onclick=search;if(q.get("ci")&&q.get("co"))search()}
