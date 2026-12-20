@@ -24,6 +24,7 @@ main{padding:12px;display:flex;flex-direction:column;gap:12px;max-width:640px;ma
 .btn.blue{background:#1d4ed8;padding:14px;font-size:18px}
 textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:20px}
 .o{font-size:14px;color:#64748b;margin-top:6px}
+#gOrig.o{font-size:22px;color:#0f172a;font-weight:600;line-height:1.35}
 .muted{color:#64748b}
 #setup{display:none}
 #setup input{width:100%;padding:12px;font-size:18px;border:1px solid #cbd5e1;border-radius:10px;margin:8px 0}
@@ -63,6 +64,7 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
   <button class="btn blue" id="sGo" style="margin-top:8px">បកប្រែ</button>
   <div class="big" id="sOut" style="margin-top:10px"></div>
   <button class="btn blue" id="sSay" style="display:none;margin-top:8px">🔊 អានឲ្យភ្ញៀវ</button>
+  <select id="sSpd" style="margin-top:8px;padding:8px;border-radius:8px;font-size:15px"><option value="0.6">🐢 យឺតខ្លាំង</option><option value="0.8">យឺត</option><option value="1">ធម្មតា</option><option value="1.2">លឿន</option></select>
 </div>
 <div class="muted" id="msg" style="text-align:center;min-height:20px"></div>
 </main>
@@ -110,7 +112,7 @@ $("saveCode").onclick=function(){CODE=$("code").value.trim();$("code").value="";
 var AU=new Audio(),TQ=Promise.resolve();
 function prime(){try{AU.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";var q=AU.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}
 function sayKm(text){if(!TTS)return;TQ=TQ.then(function(){return fetch(API+"/api/tts",{method:"POST",headers:{"content-type":"application/json","x-code":CODE,"x-dev":DID},body:JSON.stringify({text:text,lang:"km"})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(res){AU.src=URL.createObjectURL(b);AU.onended=res;AU.onerror=res;var q=AU.play();if(q&&q.catch)q.catch(res)})})}).catch(function(){msg("អានខ្មែរមិនបាន")})}
-function sayGuest(text){if(!window.speechSynthesis){msg("ទូរស័ព្ទមិនអានភាសានេះ");return}var u=new SpeechSynthesisUtterance(text);u.lang=BCP[GL]||"en-US";speechSynthesis.cancel();speechSynthesis.speak(u)}
+function sayGuest(text){if(!window.speechSynthesis){msg("ទូរស័ព្ទមិនអានភាសានេះ");return}var u=new SpeechSynthesisUtterance(text);u.lang=BCP[GL]||"en-US";u.rate=parseFloat($("sSpd").value)||0.8;speechSynthesis.cancel();speechSynthesis.speak(u)}
 function toWav(blob){return blob.arrayBuffer().then(function(ab){var AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)}).then(function(buf){
  var sr=16000,len=Math.ceil(buf.duration*sr),oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}).then(function(out){
  var d=out.getChannelData(0),n=d.length,v=new DataView(new ArrayBuffer(44+n*2)),w=function(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))},peak=0;
@@ -129,6 +131,7 @@ function done(){if(stream)stream.getTracks().forEach(function(x){x.stop()});var 
 /* staff types Khmer */
 $("sGo").onclick=function(){prime();var x=$("sIn").value.trim();if(!x)return;$("sOut").textContent="…";$("sSay").style.display="none";
  api("translate",{json:{text:x,from:"km",to:GL}}).then(function(r){$("sOut").textContent=r.text||"";msg("");if(r.text){$("sSay").style.display="block"}}).catch(function(e){$("sOut").textContent="";msg(e&&e.code==="bad_code"?"លេខកូដមិនត្រឹមត្រូវ":"មានបញ្ហា សូមព្យាយាមម្ដងទៀត");if(e&&e.code==="bad_code")check()})};
+(function(){var v="0.8";try{v=localStorage.getItem("talk_spd")||v}catch(e){}$("sSpd").value=v;$("sSpd").onchange=function(){try{localStorage.setItem("talk_spd",this.value)}catch(e){}}})();
 $("sSay").onclick=function(){sayGuest($("sOut").textContent)};
 check();
 })();
