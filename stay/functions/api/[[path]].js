@@ -12,6 +12,7 @@ const SCHEMA=[
 "CREATE TABLE IF NOT EXISTS stay_feeds(id TEXT PRIMARY KEY,pid TEXT NOT NULL,type_id TEXT NOT NULL,name TEXT,url TEXT NOT NULL,source TEXT DEFAULT 'other',last INTEGER,status TEXT,err TEXT)",
 "CREATE TABLE IF NOT EXISTS stay_feed_map(feed_id TEXT NOT NULL,uid TEXT NOT NULL,booking_id TEXT,ci TEXT,co TEXT,PRIMARY KEY(feed_id,uid))",
 "CREATE TABLE IF NOT EXISTS stay_photos(id TEXT PRIMARY KEY,pid TEXT NOT NULL,type_id TEXT NOT NULL,data TEXT NOT NULL,sort INTEGER DEFAULT 0,created INTEGER)",
+"CREATE TABLE IF NOT EXISTS stay_bcountry(booking_id TEXT PRIMARY KEY,pid TEXT NOT NULL,c TEXT)",
 "CREATE INDEX IF NOT EXISTS stay_bk_room ON stay_bookings(room_id,ci,co)",
 "CREATE INDEX IF NOT EXISTS stay_bk_pid ON stay_bookings(pid,ci,co)",
 ];
@@ -54,6 +55,9 @@ const parseInfo=p=>{try{return JSON.parse(p.info||"{}")}catch(e){return{}}};
 const pubProp=p=>({id:p.id,name:p.name,slug:p.slug,currency:p.currency,info:parseInfo(p)});
 const bk=b=>({id:b.id,room:b.room_id,type:b.type_id,ci:b.ci,co:b.co,guest:b.guest||"",phone:b.phone||"",email:b.email||"",adults:b.adults,source:b.source,status:b.status,total:b.total,paid:b.paid,notes:b.notes||"",created:b.created});
 
+const okCc=c=>/^[A-Z]{2}$/.test(c);
+async function cmap(db,pid){const r=await db.prepare("SELECT booking_id,c FROM stay_bcountry WHERE pid=?").bind(pid).all(),m={};(r.results||[]).forEach(x=>m[x.booking_id]=x.c);return m}
+async function setCc(db,pid,id,c){c=String(c||"").toUpperCase();if(!c)await db.prepare("DELETE FROM stay_bcountry WHERE booking_id=? AND pid=?").bind(id,pid).run();else if(okCc(c))await db.prepare("INSERT INTO stay_bcountry(booking_id,pid,c) VALUES(?,?,?) ON CONFLICT(booking_id) DO UPDATE SET c=excluded.c").bind(id,pid,c).run()}
 async function rateFor(db,pid,type,ci,co){ // total price for [ci,co) using base price + per-date overrides
   const t=await db.prepare("SELECT price FROM stay_room_types WHERE id=? AND pid=?").bind(type,pid).first();if(!t)return null;
   const r=await db.prepare("SELECT d,price FROM stay_rates WHERE type_id=? AND d>=? AND d<?").bind(type,ci,co).all(),ov={};(r.results||[]).forEach(x=>{if(x.price!=null)ov[x.d]=x.price});
@@ -165,6 +169,7 @@ export async function onRequest(ctx){
         const room=await freeRoom(db,p.id,type,ci,co);if(!room)return J({error:"sold_out"},409);
         const id=rid(8),total=await rateFor(db,p.id,type,ci,co);
         await db.prepare("INSERT INTO stay_bookings(id,pid,room_id,type_id,ci,co,guest,phone,email,adults,source,status,total,paid,notes,created,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,p.id,room,type,ci,co,name,phone,email,g,"direct","pending",total,0,clip(body.notes,500),now(),now()).run();
+        if(body.country)await setCc(db,p.id,id,body.country);
         return J({ok:true,ref:id.slice(0,6).toUpperCase(),total,nights:nightsBetween(ci,co),status:"pending"})}
       return J({error:"not_found"},404)}
 
@@ -183,19 +188,19 @@ export async function onRequest(ctx){
     if(route==="logout"&&m==="POST"){await db.prepare("DELETE FROM stay_sessions WHERE token=?").bind((req.headers.get("authorization")||"").slice(7)).run();return J({ok:true})}
     if(route==="me"&&m==="GET")return J({user:pubUser(me),prop:pubProp(prop),secret:owner?prop.secret:undefined,today:today()});
 
-    if(route==="state"&&m==="GET"){
+    if(route==="state"&&m==="GET"){const cm=await cmap(db,pid);
       let from=url.searchParams.get("from");if(!isDate(from))from=today();const days=Math.max(1,Math.min(62,Math.floor(num(url.searchParams.get("days")))||14)),to=addDays(from,days);
       const ts=await db.prepare("SELECT * FROM stay_room_types WHERE pid=? ORDER BY sort,name").bind(pid).all(),rs=await db.prepare("SELECT * FROM stay_rooms WHERE pid=? ORDER BY sort,name").bind(pid).all();
       const bs=await db.prepare("SELECT * FROM stay_bookings WHERE pid=? AND status<>'cancelled' AND ci<? AND co>? ORDER BY ci").bind(pid,to,from).all();
       const ra=await db.prepare("SELECT type_id,d,price FROM stay_rates WHERE pid=? AND d>=? AND d<?").bind(pid,from,to).all();
       return J({from,days,types:(ts.results||[]).map(t=>({id:t.id,name:t.name,price:t.price,max:t.max_guests,desc:t.descr||"",active:!!t.active})),
-        rooms:(rs.results||[]).map(r=>({id:r.id,type:r.type_id,name:r.name,active:!!r.active})),bookings:(bs.results||[]).map(bk),rates:ra.results||[]})}
+        rooms:(rs.results||[]).map(r=>({id:r.id,type:r.type_id,name:r.name,active:!!r.active})),bookings:(bs.results||[]).map(b=>({...bk(b),country:cm[b.id]||""})),rates:ra.results||[]})}
 
-    if(route==="today"&&m==="GET"){const t=today(),sel=s=>db.prepare("SELECT * FROM stay_bookings WHERE pid=? AND "+s+" ORDER BY ci").bind(pid,t).all();
+    if(route==="today"&&m==="GET"){const cm=await cmap(db,pid);const t=today(),sel=s=>db.prepare("SELECT * FROM stay_bookings WHERE pid=? AND "+s+" ORDER BY ci").bind(pid,t).all();
       const arr=await sel("ci=? AND status IN ('pending','confirmed')"),dep=await sel("co=? AND status IN ('checked_in','confirmed')"),inh=await db.prepare("SELECT * FROM stay_bookings WHERE pid=? AND ci<=? AND co>? AND status='checked_in' ORDER BY ci").bind(pid,t,t).all(),
         pend=await db.prepare("SELECT * FROM stay_bookings WHERE pid=? AND status='pending' ORDER BY created").bind(pid).all(),rc=await db.prepare("SELECT COUNT(*) c FROM stay_rooms WHERE pid=? AND active=1").bind(pid).first(),
         occ=await db.prepare("SELECT COUNT(DISTINCT room_id) c FROM stay_bookings WHERE pid=? AND "+ACTIVE+" AND status<>'block' AND ci<=? AND co>?").bind(pid,t,t).first();
-      return J({today:t,arrivals:(arr.results||[]).map(bk),departures:(dep.results||[]).map(bk),inhouse:(inh.results||[]).map(bk),pending:(pend.results||[]).map(bk),rooms:rc.c,occupied:occ.c})}
+      const bkc=b=>({...bk(b),country:cm[b.id]||""});return J({today:t,arrivals:(arr.results||[]).map(bkc),departures:(dep.results||[]).map(bkc),inhouse:(inh.results||[]).map(bkc),pending:(pend.results||[]).map(bkc),rooms:rc.c,occupied:occ.c})}
 
 
     if(route==="feeds"){
@@ -224,6 +229,9 @@ export async function onRequest(ctx){
       const series=[];for(let d=from;d<end&&series.length<400;d=addDays(d,1))series.push({d,occ:perDay[d]||0});
       const unpaid=(await db.prepare("SELECT COALESCE(SUM(total-paid),0) v,COUNT(*) c FROM stay_bookings WHERE pid=? AND status IN ('confirmed','checked_in','checked_out') AND total>paid AND ci<=?").bind(pid,t0).first());
       const created=(await db.prepare("SELECT COUNT(*) c FROM stay_bookings WHERE pid=? AND created>=? AND status<>'block'").bind(pid,Date.now()-7*864e5).first()).c;
+      const cm=await cmap(db,pid),cn={};let cTot=0;
+      for(const b of bs){const a=b.ci>from?b.ci:from,z=b.co<end?b.co:end,k=nightsBetween(a,z),c=cm[b.id]||"??";cn[c]=(cn[c]||0)+k;cTot+=k}
+      const countries=Object.entries(cn).map(([c,n])=>({c,nights:n,pct:cTot?Math.round(n/cTot*100):0})).sort((a,b)=>b.nights-a.nights);
       const tps=(await db.prepare("SELECT id,name FROM stay_room_types WHERE pid=? ORDER BY sort,name").bind(pid).all()).results||[],tcount={},tstat={};
       for(const r of (await db.prepare("SELECT type_id,COUNT(*) c FROM stay_rooms WHERE pid=? AND active=1 GROUP BY type_id").bind(pid).all()).results||[])tcount[r.type_id]=r.c;
       for(const b of bs){const n=nightsBetween(b.ci,b.co),a=b.ci>from?b.ci:from,z=b.co<end?b.co:end,k=nightsBetween(a,z),x=tstat[b.type_id]||(tstat[b.type_id]={nights:0,revenue:0});x.nights+=k;x.revenue+=n>0?(b.total||0)*k/n:0}
@@ -232,7 +240,7 @@ export async function onRequest(ctx){
       const months=[];{const d=new Date(mFrom+"T00:00:00Z");for(let i=0;i<12;i++){months.push({m:d.toISOString().slice(0,7),src:{}});d.setUTCMonth(d.getUTCMonth()+1)}}
       for(const b of (await db.prepare("SELECT ci,co,source FROM stay_bookings WHERE pid=? AND status IN ('confirmed','checked_in','checked_out') AND ci<? AND co>?").bind(pid,mEnd,mFrom).all()).results||[])
         for(let d=b.ci<mFrom?mFrom:b.ci;d<b.co&&d<mEnd;d=addDays(d,1)){const mo=months.find(x=>x.m===d.slice(0,7));if(mo)mo.src[b.source]=(mo.src[b.source]||0)+1}
-      return J({types:typesOut,months,from,to,days,rooms:rc,nights,revenue:Math.round(rev*100)/100,occupancy:rc&&days?Math.round(nights/(rc*days)*1000)/10:0,adr:nights?Math.round(rev/nights*100)/100:0,
+      return J({countries,types:typesOut,months,from,to,days,rooms:rc,nights,revenue:Math.round(rev*100)/100,occupancy:rc&&days?Math.round(nights/(rc*days)*1000)/10:0,adr:nights?Math.round(rev/nights*100)/100:0,
         sources:Object.entries(src).map(([k,v])=>({source:k,bookings:v.bookings,nights:v.nights,revenue:Math.round(v.revenue*100)/100})).sort((a,b)=>b.revenue-a.revenue),series,unpaid:Math.round(unpaid.v*100)/100,unpaidCount:unpaid.c,newThisWeek:created})}
 
     if(route==="photos"){
@@ -260,6 +268,7 @@ export async function onRequest(ctx){
         const row=[room,rm.type_id,ci,co,v("guest",100),v("phone",30),v("email",120),Math.max(1,Math.min(30,Math.floor(num(b.adults!=null?b.adults:old?old.adults:1))||1)),source,status,total,Math.max(0,num(b.paid!=null?b.paid:old?old.paid:0)),v("notes",500)];
         if(old)await db.prepare("UPDATE stay_bookings SET room_id=?,type_id=?,ci=?,co=?,guest=?,phone=?,email=?,adults=?,source=?,status=?,total=?,paid=?,notes=?,upd=? WHERE id=? AND pid=?").bind(...row,now(),id,pid).run();
         else await db.prepare("INSERT INTO stay_bookings(room_id,type_id,ci,co,guest,phone,email,adults,source,status,total,paid,notes,id,pid,created,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(...row,id,pid,now(),now()).run();
+        if(b.country!==undefined)await setCc(db,pid,id,b.country);
         return J({ok:true,id,total})};
       if(m==="POST")return mk(body,rid(8),null);
       if(parts[1]){const old=await db.prepare("SELECT * FROM stay_bookings WHERE id=? AND pid=?").bind(parts[1],pid).first();if(!old)return J({error:"not_found"},404);
