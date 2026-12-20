@@ -149,11 +149,22 @@ function drawCode(g,i){ const box=$('wkMain'); GROUP=g.k;
 window.wkCodeGo=i=>{ const g=groupsOf()[i]; if(!g) return; const v=$('wk_code').value;
   if(normCode(v)!==normCode(groupCode(g))){ $('wk_cerr').textContent='លេខកូដមិនត្រឹមត្រូវ'; $('wk_code').select(); return; }
   const u=jget(LS_UNL,{})||{}; u[g.k]=groupCode(g); jset(LS_UNL,u); GROUP=g.k; if(g.lists.length===1) LIST=g.lists[0].id; drawMain(); window.scrollTo(0,0); };
-window.wkPickList=id=>{ LIST=id; ANS={}; DATE=today(); drawMain(); window.scrollTo(0,0); };
+/* 🌙 night 3 "alone" list only when night 2 is off (owner, Dec 2026).
+   Staff side: the attendance log kept on this tablet (🕒, last 3 days) shows a night-2 check-in in the last 14 h → refuse; otherwise ask.
+   Boss side: an "alone" report on a date that also has a night-2 report is flagged. */
+const ALONE='d_n3s', N2='d_n2w';
+function night2Here(){ let L=[]; try{ L=JSON.parse(localStorage.getItem('ajatt_log')||'[]'); }catch(e){}
+  const E2=endOf(N2)||'07:30', since=Date.now()-14*36e5; const last={};
+  L.filter(x=>x&&x.at&&Date.parse(x.at)>=since).sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(x=>{ last[x.staff]=x.act; });
+  return Object.keys(last).find(n=>last[n]==='in'&&(staffEnd(n)||{}).e===E2)||''; }
+function aloneOk(){ const n2=night2Here();
+  if(n2){ alert(`🌙 យប់នេះវេនយប់ ២ (${n2}) មានវេន បាន Check In រួចហើយ។\nសូមជ្រើស «ជាក្រុម» — មិនអាចប្រើបញ្ជី «ម្នាក់ឯង» បានទេ។`); return false; }
+  return confirm('🌙 បញ្ជី «ម្នាក់ឯង» ប្រើតែយប់ដែលវេនយប់ ២ ឈប់ប៉ុណ្ណោះ។\n\nយប់នេះវេនយប់ ២ ឈប់មែនទេ?\n(បើវេនយប់ ២ ធ្វើការ សូមចុច Cancel ហើយជ្រើស «ជាក្រុម»)'); }
+window.wkPickList=id=>{ if(id===ALONE&&!aloneOk()) return; LIST=id; ANS={}; DATE=today(); drawMain(); window.scrollTo(0,0); };
 function drawVariants(box){
   const g=groupsOf().find(x=>x.k===GROUP); if(!g){ GROUP=null; return drawMain(); }
   box.innerHTML=`<h2 style="margin-top:6px">${esc(g.k)}</h2><div style="text-align:center;font-weight:600;margin-bottom:8px">👇 ជ្រើសបែបទម្រង់</div>
-  <div class="wk-names">${g.lists.map(l=>`<button class="wk-n" onclick="wkPickList('${esc(l.id)}')"><b>${esc(l.name)}</b><small>${l.tasks.length} ការងារ</small></button>`).join('')}</div>
+  <div class="wk-names">${g.lists.map(l=>`<button class="wk-n" onclick="wkPickList('${esc(l.id)}')"><b>${esc(l.name)}</b><small>${l.id===ALONE?'ប្រើតែយប់ដែលវេនយប់ ២ ឈប់':l.id==='d_n3t'?'ពេលវេនយប់ ២ ធ្វើការ':l.tasks.length+' ការងារ'}</small></button>`).join('')}</div>
   <div class="nav2"><button class="btn alt" onclick="wkBack()">← ត្រលប់ក្រោយ</button></div>`;
 }
 window.wkBack=()=>{ const g=groupsOf().find(x=>x.k===GROUP); if(LIST&&g&&g.lists.length>1){ LIST=null; } else { LIST=null; GROUP=null; } ANS={}; drawMain(); window.scrollTo(0,0); };
@@ -253,6 +264,7 @@ window.wkSubmit=async()=>{
   if(first){ const fr=$('wr_'+first), dt=fr.closest('details'); if(dt) dt.open=true; fr.scrollIntoView({behavior:'smooth',block:'center'}); return alert('សូមឆ្លើយគ្រប់ការងារ (បើ ✖ មិនបាន សូមសរសេរមូលហេតុ)'); }
   if(!li.room&&!$('wk_agree').checked) return alert('សូមធីកយល់ព្រម');
   if(!sigs['wk_sig']||!sigs['wk_sig'].dirty) return alert('សូមស៊ីញ៉េ / Please sign');
+  if(li.id===ALONE){ const n2=night2Here(); if(n2) return alert(`🌙 យប់នេះវេនយប់ ២ (${n2}) មានវេន — សូមចុច «← ត្រលប់ក្រោយ» ហើយជ្រើស «ជាក្រុម»។`); }
   const E=li.room?'':endFor(n,li.id), tn=pp(new Date()).time; if(E&&isEarly(tn,E)) return alert(`⏰ មិនទាន់ដល់ម៉ោងផ្ញើទេ។\nម៉ោងចេញ ${E} — ផ្ញើបានចាប់ពីម៉ោង ${openAt(E)}។\nឥឡូវម៉ោង ${tn}។ ការងារដែលបានធីករួច នៅរក្សាទុកនៅលើទំព័រនេះ — កុំបិទទំព័រ។`);
   const dup=logGet().find(x=>x.staff===n&&x.date===date&&x.list===LIST&&(x.room||'')===room);
   if(dup&&!confirm(`${n} បានបំពេញបញ្ជីនេះរួចហើយ (${fmtD(date)}) ម៉ោង ${dup.time}។\nចង់ផ្ញើម្ដងទៀតមែនទេ?`)) return;
@@ -381,9 +393,11 @@ window.wkBoss=function(){
       const ea=earlyOf(r); return `<tr class="${s.diff?'wk-diff':''}"><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}<br><small class="muted">${esc(r.time||'')}</small>${ea?`<br><b style="color:var(--bad)">⏰ ផ្ញើមុនម៉ោង ${ea} ន.</b>`:''}</td><td><b>${esc(r.staff)}</b></td><td class="muted">${esc(lnOf(r))}</td><td>${s.y}/${tot}${s.na?' <small class="muted">(+'+s.na+' —)</small>':''}</td><td class="${s.n?'wk-warn':''}">${s.n||'—'}</td>${rv}<td class="wk-noprint" style="white-space:nowrap"><button class="btn sm" onclick="wkReview(${ri})">🔎 ${s.rv?'មើល/កែ':'ត្រួតពិនិត្យ'}</button> <button class="btn alt sm" onclick="wkDel(${ri})">🗑</button></td></tr>`; }).join(''):'<tr><td colspan="7" class="muted">មិនទាន់មានរបាយការណ៍</td></tr>');
   wkCmp();
 };
+const wrongAlone=(r,MS)=>r.list===ALONE&&MS.some(x=>x.list===N2&&x.date===r.date);
 const earlyOf=r=>{ if(r.room||!r.time) return 0; const E=r.endT||endFor(r.staff,r.list); return E&&isEarly(r.time,E)?untilEnd(r.time,E):0; };
 function drawEarly(MS){ const el=$('wkEarly'); if(!el) return; const E=MS.filter(earlyOf);
-  el.innerHTML=E.length?`<div class="alert warn" style="margin:10px 0"><b>⏰ បុគ្គលិកផ្ញើរបាយការណ៍មុនម៉ោងចេញ (${E.length} ដង ក្នុងខែនេះ)</b><br>${E.map(r=>`• ${esc(r.staff)} — ${esc(fmtD(r.date))} ផ្ញើម៉ោង ${esc(r.time)} មុនម៉ោងចេញ ${esc(r.endT||endFor(r.staff,r.list))} <b>${earlyOf(r)} នាទី</b> (${esc(lnOf(r))})`).join('<br>')}</div>`:''; }
+  const A=MS.filter(r=>wrongAlone(r,MS));
+  el.innerHTML=(A.length?`<div class="alert warn" style="margin:10px 0"><b>🌙 វេនយប់ ៣ ជ្រើស «ម្នាក់ឯង» ពេលវេនយប់ ២ មានវេន (${A.length} ដង)</b> — ត្រូវប្រើ «ជាក្រុម» (យាម 9:15–10:30 និង 11:30–1:00)<br>${A.map(r=>`• ${esc(r.staff)} — ${esc(fmtD(r.date))}`).join('<br>')}</div>`:'')+(E.length?`<div class="alert warn" style="margin:10px 0"><b>⏰ បុគ្គលិកផ្ញើរបាយការណ៍មុនម៉ោងចេញ (${E.length} ដង ក្នុងខែនេះ)</b><br>${E.map(r=>`• ${esc(r.staff)} — ${esc(fmtD(r.date))} ផ្ញើម៉ោង ${esc(r.time)} មុនម៉ោងចេញ ${esc(r.endT||endFor(r.staff,r.list))} <b>${earlyOf(r)} នាទី</b> (${esc(lnOf(r))})`).join('<br>')}</div>`:''); }
 function drawEnds(){ const el=$('wkEnds'); if(!el) return; const L=lists().filter(l=>!l.room);
   el.innerHTML=`<div class="tw"><table>${L.map(l=>`<tr><td>${esc(titleOf(l))}</td><td><input type="time" id="we_${esc(l.id)}" value="${esc(endOf(l.id))}" style="max-width:140px"></td></tr>`).join('')}</table></div><p class="muted" style="font-size:13px">ទុកទទេ = មិនកំណត់ (ផ្ញើបានគ្រប់ពេល)។</p><button class="btn sm" id="weSave" onclick="wkEndsSave()">💾 រក្សាទុកម៉ោងចេញ</button> <span id="weMsg"></span>`; }
 window.wkEndsSave=async()=>{ const b=$('weSave'), m=$('weMsg'); b.disabled=true; m.textContent='⏳';
