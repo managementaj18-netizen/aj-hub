@@ -97,4 +97,14 @@ r=await call('GET','/api/public/a-j-kampot-boutique/photo/'+h1);ok(r.s===404,'re
 r=await call('DELETE','/api/photos/'+pid1,null,T);ok(r.j.ok,'owner deletes a photo');
 r=await call('GET','/api/report?from='+D(0)+'&to='+D(60),null,T);ok(Array.isArray(r.j.types)&&r.j.types.length>0&&r.j.months.length===12&&r.j.types[0].occupancy>=0,'report has room-type ranking and 12 months');
 ok(r.j.months.some(m=>Object.keys(m.src).length>0),'12-month channel data has bookings')}
+
+// ---- guest country
+{let r=await call('GET','/api/state?days=7',null,T);const rm=r.j.rooms[10];
+r=await call('POST','/api/bookings',{room:rm.id,ci:D(5),co:D(7),guest:'Pierre',source:'booking',country:'fr'},T);ok(r.j.ok,'booking with country saved');const bid=r.j.id;
+r=await call('GET','/api/state?from='+D(0)+'&days=14',null,T);ok(r.j.bookings.find(b=>b.id===bid).country==='FR','country returned upper-case in state');
+r=await call('PUT','/api/bookings/'+bid,{country:'not valid'},T);ok(r.j.ok,'invalid country ignored, not an error');
+r=await call('GET','/api/report?from='+D(0)+'&to='+D(30),null,T);ok(r.j.countries.some(x=>x.c==='FR'&&x.nights===2)&&r.j.countries.every(x=>x.pct>=0),'report lists France with 2 nights');
+const rt=S.types[0];r=await call('POST','/api/public/a-j-kampot-boutique/book',{type:rt.id,ci:D(20),co:D(21),guests:1,name:'AU Guest',phone:'0412345678',country:'AU'});ok(r.j.ok,'public booking with country');
+r=await call('GET','/api/state?from='+D(15)+'&days=14',null,T);const au=r.j.bookings.find(b=>b.guest==='AU Guest');ok(au&&au.country==='AU','web booking stores country');await call('PUT','/api/bookings/'+au.id,{status:'confirmed'},T);
+r=await call('GET','/api/report?from='+D(0)+'&to='+D(30),null,T);ok(r.j.countries.some(x=>x.c==='AU'),'report lists Australia once confirmed')}
 console.log(process.exitCode?'SOME FAILED':'ALL PASSED');
