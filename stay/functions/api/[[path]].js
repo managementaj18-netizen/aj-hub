@@ -274,7 +274,7 @@ export async function onRequest(ctx){
 
     // ---- owner-only setup: property, room types, rooms, staff ----
     if(route==="prop"&&m==="PUT"){if(!owner)return J({error:"forbidden"},403);
-      const info={...parseInfo(prop)};for(const k of["phone","email","address","checkin","checkout","about","policy"])if(body[k]!=null)info[k]=clip(body[k],1000);
+      const info={...parseInfo(prop)};for(const k of["phone","email","address","checkin","checkout","about","policy","messenger","map"])if(body[k]!=null)info[k]=clip(body[k],1000);
       if(body.heroPos!=null)info.heroPos=Math.max(0,Math.min(100,Math.round(num(body.heroPos))));
       let slug=prop.slug;if(body.slug!=null){slug=slugify(body.slug);const dup=await db.prepare("SELECT 1 x FROM stay_props WHERE slug=? AND id<>?").bind(slug,pid).first();if(dup)return J({error:"slug_dup"},409)}
       await db.prepare("UPDATE stay_props SET name=COALESCE(NULLIF(?,''),name),slug=?,currency=COALESCE(NULLIF(?,''),currency),info=? WHERE id=?").bind(clip(body.name,100).trim(),slug,clip(body.currency,5).trim(),JSON.stringify(info),pid).run();return J({ok:true})}
