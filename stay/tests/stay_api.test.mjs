@@ -74,6 +74,7 @@ globalThis.fetch=async()=>({ok:true,status:200,async text(){return'<html>nope</h
 const f2=(await call('POST','/api/feeds',{type:fam2.id,url:'https://example.com/f.ics',name:'Agoda Family',source:'agoda'},T)).j.id;
 cur=feedBody([['f1',d1,d2],['f2',d1,d2],['f3',d1,d2]]);globalThis.fetch=async()=>({ok:true,status:200,async text(){return cur}});
 r=await call('POST','/api/icalsync',{id:f2},T);ok(r.j.results[0].added===2&&r.j.results[0].conflicts.length===1,'third overlapping event reported as conflict, no double booking');
+r=await call('GET','/api/feeds',null,T);const ff=r.j.feeds.find(x=>x.id===f2);ok(ff&&/no free room: .+\d{4}-\d\d-\d\d → \d{4}-\d\d-\d\d/.test(ff.err),'conflict warning names the event and its dates');
 r=await call('DELETE','/api/feeds/'+f2,null,T);ok(r.j.ok,'owner removes a feed');
 globalThis.fetch=real;
 r=await call('GET','/api/report',null,ST);ok(r.s===403,'staff cannot see reports');
