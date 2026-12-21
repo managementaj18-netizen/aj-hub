@@ -85,6 +85,14 @@ r=await call('POST','/api/icalsync',{id:f3},T);ok(r.j.results[0].added===0&&r.j.
 st1=await call('GET','/api/state?from=2027-06-01&days=40',null,T);ok(roomOf(st1,'Kilian')===k1&&roomOf(st1,'Pierre')===p1&&st1.j.bookings.filter(b=>b.guest==='Kilian').length===1,'rooms stay put and no duplicate booking');
 cur=feedBody([['b1','20270610','20270612','Kilian']]);
 r=await call('POST','/api/icalsync',{id:f3},T);ok(r.j.results[0].cancelled===1,'event that really disappeared is cancelled');
+// two rooms, first-fit leaves a gap: A[1,3) B[5,7) C[2,4) are placed, then D[3,6) only fits if one imported booking is moved to the other room
+const f4=(await call('POST','/api/feeds',{type:fam2.id,url:'https://example.com/h.ics',name:'Pack',source:'other'},T)).j.id;
+cur=feedBody([['p1','20270801','20270803','A'],['p2','20270805','20270807','B'],['p3','20270802','20270804','C']]);
+r=await call('POST','/api/icalsync',{id:f4},T);ok(r.j.results[0].added===3&&r.j.results[0].conflicts.length===0,'three events fit in two rooms');
+cur=feedBody([['p1','20270801','20270803','A'],['p2','20270805','20270807','B'],['p3','20270802','20270804','C'],['p4','20270803','20270806','D']]);
+r=await call('POST','/api/icalsync',{id:f4},T);ok(r.j.results[0].added===1&&r.j.results[0].conflicts.length===0,'fourth event placed by moving one imported booking to the other room');
+let sp=await call('GET','/api/state?from=2027-07-25&days=20',null,T);const pk=sp.j.bookings.filter(b=>['A','B','C','D'].includes(b.guest));const clash=pk.some((x,i)=>pk.some((y,j)=>i<j&&x.room===y.room&&x.ci<y.co&&y.ci<x.co));ok(pk.length===4&&!clash,'no two bookings share a room on the same night');
+r=await call('DELETE','/api/feeds/'+f4,null,T);
 r=await call('DELETE','/api/feeds/'+f3,null,T);
 r=await call('DELETE','/api/feeds/'+f2,null,T);ok(r.j.ok,'owner removes a feed');
 globalThis.fetch=real;
