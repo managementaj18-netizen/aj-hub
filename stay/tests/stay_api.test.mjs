@@ -106,5 +106,10 @@ r=await call('PUT','/api/bookings/'+bid,{country:'not valid'},T);ok(r.j.ok,'inva
 r=await call('GET','/api/report?from='+D(0)+'&to='+D(30),null,T);ok(r.j.countries.some(x=>x.c==='FR'&&x.nights===2)&&r.j.countries.every(x=>x.pct>=0),'report lists France with 2 nights');
 const rt=S.types[0];r=await call('POST','/api/public/a-j-kampot-boutique/book',{type:rt.id,ci:D(20),co:D(21),guests:1,name:'AU Guest',phone:'0412345678',country:'AU'});ok(r.j.ok,'public booking with country');
 r=await call('GET','/api/state?from='+D(15)+'&days=14',null,T);const au=r.j.bookings.find(b=>b.guest==='AU Guest');ok(au&&au.country==='AU','web booking stores country');await call('PUT','/api/bookings/'+au.id,{status:'confirmed'},T);
-r=await call('GET','/api/report?from='+D(0)+'&to='+D(30),null,T);ok(r.j.countries.some(x=>x.c==='AU'),'report lists Australia once confirmed')}
+r=await call('GET','/api/report?from='+D(0)+'&to='+D(30),null,T);ok(r.j.countries.some(x=>x.c==='AU'),'report lists Australia once confirmed');
+r=await call('PUT','/api/prop',{closed:true},T);ok(r.j.ok!==false,'owner closes online booking');
+r=await call('GET','/api/public/a-j-kampot-boutique');ok(r.j.prop.info.closed==='1','public page reports closed');
+r=await call('GET','/api/public/a-j-kampot-boutique/avail?ci='+D(2)+'&co='+D(4)+'&guests=2');ok(r.s===403&&r.j.error==='closed','availability refused while closed');
+r=await call('POST','/api/public/a-j-kampot-boutique/book',{type:rt.id,ci:D(25),co:D(26),guests:1,name:'Late',phone:'0412345679'});ok(r.s===403,'booking refused while closed');
+r=await call('PUT','/api/prop',{closed:false},T);r=await call('GET','/api/public/a-j-kampot-boutique/avail?ci='+D(2)+'&co='+D(4)+'&guests=2');ok(r.s===200,'reopened online booking works');}
 console.log(process.exitCode?'SOME FAILED':'ALL PASSED');

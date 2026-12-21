@@ -157,6 +157,7 @@ export async function onRequest(ctx){
       if(!parts[2]&&m==="GET"){const ts=await db.prepare("SELECT id,name,price,max_guests,descr FROM stay_room_types WHERE pid=? AND active=1 ORDER BY sort,name").bind(p.id).all();
         const pr=(await db.prepare("SELECT id,type_id FROM stay_photos WHERE pid=? ORDER BY sort,created").bind(p.id).all()).results||[];
         return J({prop:{name:p.name,currency:p.currency,info:parseInfo(p)},hero:(pr.find(x=>x.type_id==="hero")||{}).id||null,types:(ts.results||[]).map(t=>({id:t.id,name:t.name,price:t.price,max:t.max_guests,desc:t.descr||"",photos:pr.filter(x=>x.type_id===t.id).map(x=>x.id)}))})}
+      if((parts[2]==="avail"||parts[2]==="book")&&parseInfo(p).closed==="1")return J({error:"closed"},403);
       if(parts[2]==="avail"&&m==="GET"){const ci=url.searchParams.get("ci"),co=url.searchParams.get("co"),g=Math.max(0,Math.floor(num(url.searchParams.get("guests"))));
         if(!isDate(ci)||!isDate(co)||co<=ci||nightsBetween(ci,co)>60||ci<today())return J({error:"bad_dates"},400);
         return J({ci,co,types:await availability(db,p,ci,co,g)})}
@@ -284,6 +285,7 @@ export async function onRequest(ctx){
     // ---- owner-only setup: property, room types, rooms, staff ----
     if(route==="prop"&&m==="PUT"){if(!owner)return J({error:"forbidden"},403);
       const info={...parseInfo(prop)};for(const k of["phone","email","address","checkin","checkout","about","policy","messenger","map"])if(body[k]!=null)info[k]=clip(body[k],1000);
+      if(body.closed!=null)info.closed=(body.closed===true||body.closed==="1")?"1":"";
       if(body.heroPos!=null)info.heroPos=Math.max(0,Math.min(100,Math.round(num(body.heroPos))));
       let slug=prop.slug;if(body.slug!=null){slug=slugify(body.slug);const dup=await db.prepare("SELECT 1 x FROM stay_props WHERE slug=? AND id<>?").bind(slug,pid).first();if(dup)return J({error:"slug_dup"},409)}
       await db.prepare("UPDATE stay_props SET name=COALESCE(NULLIF(?,''),name),slug=?,currency=COALESCE(NULLIF(?,''),currency),info=? WHERE id=?").bind(clip(body.name,100).trim(),slug,clip(body.currency,5).trim(),JSON.stringify(info),pid).run();return J({ok:true})}
