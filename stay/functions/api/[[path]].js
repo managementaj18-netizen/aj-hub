@@ -67,6 +67,17 @@ async function conflict(db,room,ci,co,exceptId){ // true when the room already h
 async function freeRoom(db,pid,type,ci,co){ // first active room of that type with no overlap
   const rs=await db.prepare("SELECT id FROM stay_rooms WHERE pid=? AND type_id=? AND active=1 ORDER BY sort,name").bind(pid,type).all();
   for(const r of rs.results||[])if(!await conflict(db,r.id,ci,co))return r.id;return null}
+// Imported (iCal) bookings of one room type are interchangeable. When no room is free for a new event, move ONE imported booking to another free room of that type to make space. Manual bookings and guests already in house are never moved.
+async function placeRoom(db,pid,type,ci,co){
+  const r=await freeRoom(db,pid,type,ci,co);if(r)return r;
+  const rs=(await db.prepare("SELECT id FROM stay_rooms WHERE pid=? AND type_id=? AND active=1 ORDER BY sort,name").bind(pid,type).all()).results||[];
+  for(const room of rs){
+    const bs=(await db.prepare("SELECT id,ci,co,status FROM stay_bookings WHERE room_id=? AND "+ACTIVE+" AND ci<? AND co>?").bind(room.id,co,ci).all()).results||[];
+    if(bs.length!==1||!["pending","confirmed","block"].includes(bs[0].status))continue;const b=bs[0];
+    if(!await db.prepare("SELECT 1 x FROM stay_feed_map WHERE booking_id=?").bind(b.id).first())continue;
+    for(const o of rs){if(o.id===room.id||await conflict(db,o.id,b.ci,b.co))continue;
+      await db.prepare("UPDATE stay_bookings SET room_id=?,upd=? WHERE id=?").bind(o.id,now(),b.id).run();return room.id}}
+  return null}
 async function availability(db,p,ci,co,guests){
   const ts=await db.prepare("SELECT * FROM stay_room_types WHERE pid=? AND active=1 ORDER BY sort,name").bind(p.id).all(),out=[];
   for(const t of ts.results||[]){
@@ -107,7 +118,7 @@ async function syncFeed(db,pid,f){
       const st=[db.prepare("DELETE FROM stay_feed_map WHERE feed_id=? AND uid=?").bind(f.id,x.uid)];
       if(b&&["pending","confirmed"].includes(b.status)&&x.ci>t0){st.push(db.prepare("UPDATE stay_bookings SET status='cancelled',upd=? WHERE id=?").bind(now(),x.booking_id));out.cancelled++}
       await db.batch(st)}
-    for(const e of ev){
+    for(const e of [...ev].sort((x,y)=>x.ci<y.ci?-1:x.ci>y.ci?1:x.co<y.co?1:x.co>y.co?-1:0)){
       if(e.co<=addDays(t0,-1))continue;const old=mm[e.uid];
       if(old){
         if(old.ci===e.ci&&old.co===e.co)continue;
@@ -115,7 +126,7 @@ async function syncFeed(db,pid,f){
         else{let room=b.room_id;if(await conflict(db,room,e.ci,e.co,b.id)){room=await freeRoom(db,pid,f.type_id,e.ci,e.co)}
           if(!room){out.conflicts.push({uid:e.uid,ci:e.ci,co:e.co,sum:e.sum||""});continue}
           await db.batch([db.prepare("UPDATE stay_bookings SET room_id=?,ci=?,co=?,upd=? WHERE id=?").bind(room,e.ci,e.co,now(),b.id),db.prepare("UPDATE stay_feed_map SET ci=?,co=? WHERE feed_id=? AND uid=?").bind(e.ci,e.co,f.id,e.uid)]);out.updated++;continue}}
-      const room=await freeRoom(db,pid,f.type_id,e.ci,e.co);if(!room){out.conflicts.push({uid:e.uid,ci:e.ci,co:e.co,sum:e.sum||""});continue}
+      const room=await placeRoom(db,pid,f.type_id,e.ci,e.co);if(!room){out.conflicts.push({uid:e.uid,ci:e.ci,co:e.co,sum:e.sum||""});continue}
       const id=rid(8),total=await rateFor(db,pid,f.type_id,e.ci,e.co)||0;
       await db.batch([db.prepare("INSERT INTO stay_bookings(room_id,type_id,ci,co,guest,phone,email,adults,source,status,total,paid,notes,id,pid,created,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(room,f.type_id,e.ci,e.co,clip(e.sum||f.name||f.source,100),"","",1,f.source,"confirmed",total,0,"iCal import (price estimated from our rates)",id,pid,now(),now()),
         db.prepare("INSERT OR REPLACE INTO stay_feed_map(feed_id,uid,booking_id,ci,co) VALUES(?,?,?,?,?)").bind(f.id,e.uid,id,e.ci,e.co)]);out.added++}
