@@ -75,6 +75,17 @@ const f2=(await call('POST','/api/feeds',{type:fam2.id,url:'https://example.com/
 cur=feedBody([['f1',d1,d2],['f2',d1,d2],['f3',d1,d2]]);globalThis.fetch=async()=>({ok:true,status:200,async text(){return cur}});
 r=await call('POST','/api/icalsync',{id:f2},T);ok(r.j.results[0].added===2&&r.j.results[0].conflicts.length===1,'third overlapping event reported as conflict, no double booking');
 r=await call('GET','/api/feeds',null,T);const ff=r.j.feeds.find(x=>x.id===f2);ok(ff&&/no free room: .+\d{4}-\d\d-\d\d → \d{4}-\d\d-\d\d/.test(ff.err),'conflict warning names the event and its dates');
+// feeds that issue a NEW uid on every export must not churn: same bookings, same rooms, no false "no free room"
+const f3=(await call('POST','/api/feeds',{type:fam2.id,url:'https://example.com/g.ics',name:'Nobeds Family',source:'other'},T)).j.id;
+cur=feedBody([['a1','20270610','20270612','Kilian'],['a2','20270610','20270612','Pierre']]);
+r=await call('POST','/api/icalsync',{id:f3},T);ok(r.j.results[0].added===2&&r.j.results[0].conflicts.length===0,'fresh feed imports 2 events');
+let st1=await call('GET','/api/state?from=2027-06-01&days=40',null,T);const roomOf=(st,g)=>(st.j.bookings.find(b=>b.guest===g)||{}).room;const k1=roomOf(st1,'Kilian'),p1=roomOf(st1,'Pierre');
+cur=feedBody([['b1','20270610','20270612','Kilian'],['b2','20270610','20270612','Pierre']]);
+r=await call('POST','/api/icalsync',{id:f3},T);ok(r.j.results[0].added===0&&r.j.results[0].cancelled===0&&r.j.results[0].conflicts.length===0,'new uids for the same events: nothing added, cancelled or reported as conflict');
+st1=await call('GET','/api/state?from=2027-06-01&days=40',null,T);ok(roomOf(st1,'Kilian')===k1&&roomOf(st1,'Pierre')===p1&&st1.j.bookings.filter(b=>b.guest==='Kilian').length===1,'rooms stay put and no duplicate booking');
+cur=feedBody([['b1','20270610','20270612','Kilian']]);
+r=await call('POST','/api/icalsync',{id:f3},T);ok(r.j.results[0].cancelled===1,'event that really disappeared is cancelled');
+r=await call('DELETE','/api/feeds/'+f3,null,T);
 r=await call('DELETE','/api/feeds/'+f2,null,T);ok(r.j.ok,'owner removes a feed');
 globalThis.fetch=real;
 r=await call('GET','/api/report',null,ST);ok(r.s===403,'staff cannot see reports');
