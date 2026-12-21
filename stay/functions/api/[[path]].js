@@ -111,7 +111,7 @@ async function syncFeed(db,pid,f){
       const st=[db.prepare("DELETE FROM stay_feed_map WHERE feed_id=? AND uid=?").bind(f.id,x.uid)];
       if(b&&["pending","confirmed"].includes(b.status)&&x.ci>t0){st.push(db.prepare("UPDATE stay_bookings SET status='cancelled',upd=? WHERE id=?").bind(now(),x.booking_id));out.cancelled++}
       await db.batch(st)}
-    await db.prepare("UPDATE stay_feeds SET last=?,status=?,err=? WHERE id=?").bind(now(),out.conflicts.length?"conflict":"ok",out.conflicts.length?out.conflicts.length+" event(s) found no free room":"",f.id).run()
+    await db.prepare("UPDATE stay_feeds SET last=?,status=?,err=? WHERE id=?").bind(now(),out.conflicts.length?"conflict":"ok",out.conflicts.length?clip(out.conflicts.length+" no free room: "+out.conflicts.slice(0,6).map(c=>(c.sum||"?")+" "+c.ci+" → "+c.co).join("; ")+(out.conflicts.length>6?"; …":""),400):"",f.id).run()
   }catch(e){await db.prepare("UPDATE stay_feeds SET last=?,status='error',err=? WHERE id=?").bind(now(),clip(e&&e.message||e,160),f.id).run();out.error=clip(e&&e.message||e,160)}
   return out}
 function ical(p,room,list){
