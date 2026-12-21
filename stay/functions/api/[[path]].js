@@ -93,9 +93,22 @@ async function syncFeed(db,pid,f){
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);let txt;
     try{const r=await fetch(f.url,{signal:ctl.signal,headers:{"user-agent":"SoraStay-iCal"}});if(!r.ok)throw new Error("http "+r.status);txt=(await r.text()).slice(0,2000000)}finally{clearTimeout(tm)}
     if(!/BEGIN:VCALENDAR/.test(txt))throw new Error("not an iCal feed");
-    const ev=parseIcs(txt),t0=today(),maps=(await db.prepare("SELECT * FROM stay_feed_map WHERE feed_id=?").bind(f.id).all()).results||[],mm={};maps.forEach(x=>{mm[x.uid]=x});const seen=new Set();
+    const ev=parseIcs(txt),t0=today(),maps=(await db.prepare("SELECT * FROM stay_feed_map WHERE feed_id=?").bind(f.id).all()).results||[],mm={};maps.forEach(x=>{mm[x.uid]=x});
+    const evs=ev.filter(e=>e.co>addDays(t0,-1)),live=new Set(evs.map(e=>e.uid));
+    // Some feeds issue a NEW uid on every export. Re-link an unknown uid to the vanished entry with the same dates and guest text, so the booking (and its room) stays exactly where it is.
+    const orphans=maps.filter(x=>!live.has(x.uid));
+    for(const e of evs){if(mm[e.uid])continue;
+      for(let i=0;i<orphans.length;i++){const x=orphans[i];if(x.ci!==e.ci||x.co!==e.co)continue;
+        const b=await db.prepare("SELECT guest FROM stay_bookings WHERE id=?").bind(x.booking_id).first();if(!b||b.guest!==clip(e.sum||f.name||f.source,100))continue;
+        await db.batch([db.prepare("DELETE FROM stay_feed_map WHERE feed_id=? AND uid=?").bind(f.id,x.uid),db.prepare("INSERT OR REPLACE INTO stay_feed_map(feed_id,uid,booking_id,ci,co) VALUES(?,?,?,?,?)").bind(f.id,e.uid,x.booking_id,x.ci,x.co)]);
+        delete mm[x.uid];mm[e.uid]={...x,uid:e.uid};orphans.splice(i,1);break}}
+    for(const x of Object.values(mm)){if(live.has(x.uid)||x.co<=t0)continue; // gone from the OTA feed: cancel future bookings that are still untouched
+      const b=await db.prepare("SELECT status FROM stay_bookings WHERE id=?").bind(x.booking_id).first();
+      const st=[db.prepare("DELETE FROM stay_feed_map WHERE feed_id=? AND uid=?").bind(f.id,x.uid)];
+      if(b&&["pending","confirmed"].includes(b.status)&&x.ci>t0){st.push(db.prepare("UPDATE stay_bookings SET status='cancelled',upd=? WHERE id=?").bind(now(),x.booking_id));out.cancelled++}
+      await db.batch(st)}
     for(const e of ev){
-      if(e.co<=addDays(t0,-1))continue;seen.add(e.uid);const old=mm[e.uid];
+      if(e.co<=addDays(t0,-1))continue;const old=mm[e.uid];
       if(old){
         if(old.ci===e.ci&&old.co===e.co)continue;
         const b=await db.prepare("SELECT * FROM stay_bookings WHERE id=?").bind(old.booking_id).first();if(!b){delete mm[e.uid];}
@@ -106,11 +119,6 @@ async function syncFeed(db,pid,f){
       const id=rid(8),total=await rateFor(db,pid,f.type_id,e.ci,e.co)||0;
       await db.batch([db.prepare("INSERT INTO stay_bookings(room_id,type_id,ci,co,guest,phone,email,adults,source,status,total,paid,notes,id,pid,created,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(room,f.type_id,e.ci,e.co,clip(e.sum||f.name||f.source,100),"","",1,f.source,"confirmed",total,0,"iCal import (price estimated from our rates)",id,pid,now(),now()),
         db.prepare("INSERT OR REPLACE INTO stay_feed_map(feed_id,uid,booking_id,ci,co) VALUES(?,?,?,?,?)").bind(f.id,e.uid,id,e.ci,e.co)]);out.added++}
-    for(const x of maps){if(seen.has(x.uid)||x.co<=t0)continue; // gone from the OTA feed: cancel future bookings that are still untouched
-      const b=await db.prepare("SELECT status FROM stay_bookings WHERE id=?").bind(x.booking_id).first();
-      const st=[db.prepare("DELETE FROM stay_feed_map WHERE feed_id=? AND uid=?").bind(f.id,x.uid)];
-      if(b&&["pending","confirmed"].includes(b.status)&&x.ci>t0){st.push(db.prepare("UPDATE stay_bookings SET status='cancelled',upd=? WHERE id=?").bind(now(),x.booking_id));out.cancelled++}
-      await db.batch(st)}
     await db.prepare("UPDATE stay_feeds SET last=?,status=?,err=? WHERE id=?").bind(now(),out.conflicts.length?"conflict":"ok",out.conflicts.length?clip(out.conflicts.length+" no free room: "+out.conflicts.slice(0,6).map(c=>(c.sum||"?")+" "+c.ci+" → "+c.co).join("; ")+(out.conflicts.length>6?"; …":""),400):"",f.id).run()
   }catch(e){await db.prepare("UPDATE stay_feeds SET last=?,status='error',err=? WHERE id=?").bind(now(),clip(e&&e.message||e,160),f.id).run();out.error=clip(e&&e.message||e,160)}
   return out}
