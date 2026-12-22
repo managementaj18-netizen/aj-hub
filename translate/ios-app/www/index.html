@@ -42,7 +42,7 @@ select{width:100%;font:inherit;font-size:16px;padding:11px 8px;border:1px solid 
 <div class="acts"><label for="tpPdf" id="tpPdfL" class="circ"></label><input id="tpPdf" type="file" accept="application/pdf,.pdf" hidden><button class="big" id="tpGo"></button><button class="circ" id="tpMic" style="display:none"><i>🎙️</i><span id="tpMicL"></span></button></div></div>
 <div id="modes" class="sheetbg" style="display:none"><div class="sheet"><b id="mdT" style="font-size:20px"></b><button class="mo on" id="mdL"><b></b><span></span></button><button class="mo" id="mdX"><b></b><span></span></button><button class="b" id="mdGo" style="width:100%;margin-top:12px;padding:16px;font-size:18px"></button><button class="b alt" id="mdCancel" style="width:100%;margin-top:8px"></button></div></div>
 <div id="vc"><div class="pane" id="pMeet"><div class="card dir"><div class="l" id="from"></div><button class="sw" id="swap">⇄</button><div class="l" id="to"></div></div>
-<div class="card"><button class="meet" id="meet"></button><div class="lvl"><i id="lv"></i></div><p class="muted" id="meetNote" style="margin:8px 0 0"></p><label class="muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="auto" style="width:auto"><span id="autoL"></span></label></div>
+<div class="card"><button class="meet" id="meet"></button><div class="lvl"><i id="lv"></i></div><p class="muted" id="meetNote" style="margin:8px 0 0"></p><label class="muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="auto" style="width:auto" checked><span id="autoL"></span></label></div>
 <div class="card"><select id="meE"><option value="llama" id="meF"></option><option value="claude" id="meC" hidden></option></select><div class="row" style="margin-top:8px"><input id="rp" style="flex:1" autocomplete="off"><button class="b" id="rpGo"></button></div><div id="rpOut" class="t" style="margin-top:8px"></div></div>
 <div class="feed" id="feed"></div>
 </div><div class="pane" id="pRec"><div class="card"><button class="rec" id="rec"></button><p class="muted" id="recNote" style="margin:8px 0 0"></p></div>
@@ -102,11 +102,12 @@ function mkWav(d){var n=d.length,v=new DataView(new ArrayBuffer(44+n*2)),w=funct
  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
  for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return new Blob([v.buffer],{type:"audio/wav"})}
 function down(d,sr){var ratio=sr/16000,n=Math.floor(d.length/ratio),o=new Float32Array(n);for(var i=0;i<n;i++){var a=Math.floor(i*ratio),b=Math.min(d.length,Math.floor((i+1)*ratio)),sum=0;for(var j=a;j<b;j++)sum+=d[j];o[i]=b>a?sum/(b-a):0}return o}
-function meetFlush(){var parts=M.parts,sp=M.sp;M.parts=[];M.sp=0;M.sil=0;if(sp<.5||!parts.length)return;var len=0,i;parts.forEach(function(p){len+=p.length});var all=new Float32Array(len),k=0;parts.forEach(function(p){all.set(p,k);k+=p.length});
+function meetFlush(){var parts=M.parts,sp=M.sp;M.parts=[];M.sp=0;M.sil=0;if(sp<.35||!parts.length)return;var len=0,i;parts.forEach(function(p){len+=p.length});var all=new Float32Array(len),k=0;parts.forEach(function(p){all.set(p,k);k+=p.length});
  var f={id:Date.now()+Math.random(),o:"",t:"",st:"w"};M.feed.unshift(f);if(M.feed.length>60)M.feed.pop();M.q.push({f:f,from:SRC,to:DST(),blob:mkWav(down(all,M.sr))});meetRender();meetRun()}
-function meetAudio(e){var d=e.inputBuffer.getChannelData(0),c=new Float32Array(d),dt=c.length/M.sr,sum=0;for(var i=0;i<c.length;i++)sum+=c[i]*c[i];var rms=Math.sqrt(sum/c.length);$("lv").style.width=Math.min(100,rms*600)+"%";
- if(rms>.01){if(!M.sp&&M.pre)M.parts.push(M.pre);M.parts.push(c);M.sp+=dt;M.sil=0}else if(M.sp>0){M.parts.push(c);M.sil+=dt;if(M.sil>.8)meetFlush()}else M.pre=c;
- if(M.sp+M.sil>14)meetFlush()}
+function meetAudio(e){var d=e.inputBuffer.getChannelData(0),c=new Float32Array(d),dt=c.length/M.sr,sum=0;for(var i=0;i<c.length;i++)sum+=c[i]*c[i];var rms=Math.sqrt(sum/c.length);$("lv").style.width=Math.min(100,rms*1200)+"%";
+ M.nf=M.nf||.004;var thr=Math.max(.005,M.nf*3);if(rms<thr)M.nf=M.nf*.97+rms*.03;
+ if(rms>thr){if(!M.sp&&M.pre)M.parts.push(M.pre);M.parts.push(c);M.sp+=dt;M.sil=0}else if(M.sp>0){M.parts.push(c);M.sil+=dt;if(M.sil>.6)meetFlush()}else M.pre=c;
+ if(M.sp+M.sil>9)meetFlush()}
 function meetRun(){if(M.busy||!M.q.length)return;if(!navigator.onLine||!CODE){M.q.forEach(function(j){j.f.st="e"});M.q=[];meetRender();return}M.busy=true;var j=M.q.shift();
  api("stt",{body:j.blob}).then(function(r){var text=(r.text||"").trim();if(text.length<2){j.f.st="x";return}j.f.o=text;meetRender();return api("translate",{json:{text:text,from:j.from,to:j.to,engine:ME}}).then(function(r2){j.f.t=r2.text;j.f.st="d";if($("auto").checked&&r2.text)speak(r2.text,j.to)})})
   .catch(function(e){j.f.st="e";j.f.er=((e&&e.code)||"net")+(e&&e.detail?": "+e.detail:"");if(e&&e.code==="bad_code"){CODE="";sv("tr_code","");toast(t("bad_code"));checkSetup();stopMeet()}})
@@ -183,7 +184,7 @@ $("tpGo").onclick=function(){tpRun($("tpIn").value)};
 $("tpCopy").onclick=function(){var s=$("tpOut").textContent;(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(function(){toast(t("copied"))}).catch(function(){})};
 $("tpPdf").onchange=function(){var f=this.files&&this.files[0];this.value="";if(!f)return;$("tpMsg").textContent=t("tpLoad");tpPdfText(f).then(function(tx){tx=tx.replace(/\s+/g," ").trim();if(tx.length<20){$("tpMsg").textContent=t("tpScan");return}$("tpIn").value=tx.slice(0,TP_MAX);tpRun(tx)}).catch(function(){$("tpMsg").textContent=t("tpErr")})};
 tpFill();tpTexts();
-fetch((window.API_BASE||"")+"/api/ping").then(function(r){return r.json()}).then(function(j){if(j&&j.claude){$("tpEc").hidden=false;$("meC").hidden=false;if(!ld("tp_e3","")){TPE="claude";$("tpE").value="claude";sv("tp_e3","1");sv("tp_e2","claude")}}window.TTS_OK=!!(j&&j.tts);if(j&&j.public){window.PUB=true;checkSetup()}}).catch(function(){});
+fetch((window.API_BASE||"")+"/api/ping").then(function(r){return r.json()}).then(function(j){if(j&&j.claude){$("tpEc").hidden=false;$("meC").hidden=false;if(!ld("me_e3","")){ME="claude";$("meE").value="claude";sv("me_e",ME);sv("me_e3","1")}if(!ld("tp_e3","")){TPE="claude";$("tpE").value="claude";sv("tp_e3","1");sv("tp_e2","claude")}}window.TTS_OK=!!(j&&j.tts);if(j&&j.public){window.PUB=true;checkSetup()}}).catch(function(){});
 window.TR={process:processQueue,addItem:addItem,all:dbAll};
 dbOpen().then(function(){texts();checkSetup();render();processQueue()});
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
