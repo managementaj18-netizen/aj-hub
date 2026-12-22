@@ -52,7 +52,7 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
 </div>
 
 <div class="card guest" id="gCard">
-  <div class="lab">ភ្ញៀវនិយាយ → ខ្មែរ</div>
+  <div class="lab" id="gLab">Guest speaks → Khmer</div>
   <button class="btn" id="rec">🎤 Tap to speak</button>
   <div class="muted" id="gMsg" style="text-align:center;min-height:18px;margin-top:6px"></div>
   <div class="big" id="gOut" style="margin-top:10px"></div>
@@ -101,7 +101,7 @@ tl:["🎤 I-tap para magsalita","⏹ I-tap para huminto","Paki-payagan ang mikro
 hi:["🎤 बोलने के लिए टैप करें","⏹ रोकने के लिए टैप करें","कृपया माइक्रोफ़ोन की अनुमति दें","सुनाई नहीं दिया। कृपया फिर से कहें।","कुछ गलत हो गया। कृपया फिर कोशिश करें।"],
 ar:["🎤 اضغط للتحدث","⏹ اضغط للإيقاف","يرجى السماح بالميكروفون","لم أسمعك. حاول مرة أخرى.","حدث خطأ. حاول مرة أخرى."],
 it:["🎤 Tocca per parlare","⏹ Tocca per fermare","Consenti l'uso del microfono","Non ho sentito. Riprova.","Si è verificato un errore. Riprova."]};
-function gt(i){return (GT[GL]||GT.en)[i]}function gmsg(s){$("gMsg").textContent=s||""}function gapply(){if(!rec)$("rec").textContent=gt(0);gmsg("")}gapply();
+function gt(i){return (GT[GL]||GT.en)[i]}function gmsg(s){$("gMsg").textContent=s||""}var GLAB={en:"Guest speaks → Khmer",zh:"客人说话 → 高棉语",ko:"손님 말하기 → 크메르어",ja:"お客様が話す → クメール語",fr:"Le client parle → khmer",it:"L'ospite parla → khmer",de:"Gast spricht → Khmer",es:"El huésped habla → jemer",pt:"O hóspede fala → khmer",ru:"Гость говорит → кхмерский",th:"แขกพูด → เขมร",vi:"Khách nói → tiếng Khmer",id:"Tamu berbicara → Khmer",ms:"Tetamu bercakap → Khmer",tl:"Nagsasalita ang bisita → Khmer",hi:"मेहमान बोलें → खमेर",ar:"الضيف يتحدث ← الخمير"};function gapply(){$("gLab").textContent=GLAB[GL]||GLAB.en;if(!rec)$("rec").textContent=gt(0);gmsg("")}gapply();
 $("gl").onchange=function(){GL=this.value;sv("talk_gl",GL);gapply()};
 function msg(s){$("msg").textContent=s||""}
 function api(path,opt){opt=opt||{};var h={"x-code":CODE,"x-dev":DID};if(opt.json)h["content-type"]="application/json";
@@ -146,8 +146,8 @@ function done(){if(stream)stream.getTracks().forEach(function(x){x.stop()});var 
   return api("stt",{body:w.blob}).then(function(r){var text=(r.text||"").trim();if(text.length<2){$("gOut").textContent="";gmsg(gt(3));return}$("gOrig").textContent=text;
    return api("translate",{json:{text:text,from:GL,to:"km",engine:"claude",ctx:"hotel"}}).then(function(r2){$("gOut").textContent=r2.text||"";msg("");if(r2.text)sayKm(r2.text)})})}).catch(function(e){$("gOut").textContent="";(e&&e.code==="bad_code"?msg("លេខកូដមិនត្រឹមត្រូវ"):gmsg(gt(4)));if(e&&e.code==="bad_code")check()})}
 /* staff types Khmer */
-var QP=["សូមស្វាគមន៍ មកកាន់សណ្ឋាគារ A&J","សូមបង្ហាញលិខិតឆ្លងដែនដើម","ម៉ោងចូលស្នាក់ ២ រសៀល ម៉ោងចេញ ១២ ថ្ងៃត្រង់","បន្ទប់របស់លោកអ្នកនៅជាន់ទី២ លេខ ២០៣","អាហារពេលព្រឹកចាប់ពីម៉ោង ៧ ដល់ ១០","ពាក្យសម្ងាត់ Wi-Fi នៅលើកាតបន្ទប់","អាងហែលទឹកបើក ៧:៣០ ព្រឹក ដល់ ១០ យប់","សូមរង់ចាំមួយភ្លែត","តើលោកអ្នកត្រូវការអ្វីបន្ថែមទេ?","សូមអរគុណ សូមអញ្ជើញម្តងទៀត"];
-(function(){var c=$("qp");c.innerHTML=QP.map(function(q,i){return'<button data-q="'+i+'">'+q.replace(/&/g,"&amp;")+"</button>"}).join("");c.onclick=function(e){var b=e.target;if(!b||b.getAttribute("data-q")==null)return;$("sIn").value=QP[+b.getAttribute("data-q")];$("sGo").onclick()}})();
+var QP=["សូមស្វាគមន៍ មកកាន់សណ្ឋាគារ A&J","សូមបង្ហាញលិខិតឆ្លងដែនដើម","ម៉ោងចូលស្នាក់ ២ រសៀល ម៉ោងចេញ ១២ ថ្ងៃត្រង់","សូមបង្ហាញលេខបន្ទប់របស់លោកអ្នក","យើងគ្មានអាហារពេលព្រឹកទេ ប៉ុន្តែហាងកាហ្វេបើកពីម៉ោង ៧:៣០ ព្រឹក ដល់ ១០ យប់","សូមស្កេន QR code ដើម្បីភ្ជាប់ Wi-Fi","សូមរង់ចាំមួយភ្លែត","តើលោកអ្នកត្រូវការអ្វីបន្ថែមទេ?","សូមអរគុណ សូមអញ្ជើញម្តងទៀត"];
+(function(){var c=$("qp");var bt=function(q,i){return'<button data-q="'+i+'">'+q.replace(/&/g,"&amp;")+"</button>"};c.innerHTML=bt(QP[0],0)+'<button data-more="1">▾ ឃ្លាផ្សេងទៀត</button><span id="qpMore" style="display:none;flex-wrap:wrap;gap:6px;width:100%">'+QP.slice(1).map(function(q,i){return bt(q,i+1)}).join("")+"</span>";c.onclick=function(e){var b=e.target;if(b&&b.getAttribute("data-more")){var m=$("qpMore"),o=m.style.display==="none";m.style.display=o?"flex":"none";b.textContent=o?"▴ លាក់":"▾ ឃ្លាផ្សេងទៀត";return}if(!b||b.getAttribute("data-q")==null)return;$("sIn").value=QP[+b.getAttribute("data-q")];$("sGo").onclick()}})();
 function gClear(){$("gOut").textContent="";$("gOrig").textContent="";gmsg("");$("gClr").style.display="none"}
 $("gClr").onclick=gClear;
 $("sClr").onclick=function(){$("sIn").value="";$("sOut").textContent="";$("sSay").style.display="none";try{speechSynthesis.cancel()}catch(e){}$("sIn").focus()};
