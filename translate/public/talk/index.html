@@ -57,6 +57,7 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
   <div class="muted" id="gMsg" style="text-align:center;min-height:18px;margin-top:6px"></div>
   <div class="big" id="gOut" style="margin-top:10px"></div>
   <div class="o" id="gOrig"></div>
+  <button class="btn" id="gClr" style="display:none;margin-top:8px;background:#e2e8f0;color:#0f172a;font-size:16px">✕ លុប</button>
 </div>
 
 <div class="card" id="sCard">
@@ -64,6 +65,7 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
   <div class="qp" id="qp"></div>
   <textarea id="sIn" placeholder="វាយអក្សរខ្មែរនៅទីនេះ"></textarea>
   <button class="btn blue" id="sGo" style="margin-top:8px">បកប្រែ</button>
+  <button class="btn" id="sClr" style="margin-top:8px;background:#e2e8f0;color:#0f172a;font-size:16px">✕ លុប / អក្សរថ្មី</button>
   <div class="big" id="sOut" style="margin-top:10px"></div>
   <button class="btn blue" id="sSay" style="display:none;margin-top:8px">🔊 អានឲ្យភ្ញៀវ</button>
   <select id="sSpd" style="margin-top:8px;padding:8px;border-radius:8px;font-size:15px"><option value="0.75">🐢 យឺតខ្លាំង</option><option value="0.9">យឺត</option><option value="1">ធម្មតា</option><option value="1.1">លឿន</option></select>
@@ -73,13 +75,13 @@ textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:10px;
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var LG=[["en","English"],["zh","中文"],["ko","한국어"],["ja","日本語"],["fr","Français"],["it","Italiano"]];
+var LG=[["en","English · អង់គ្លេស"],["zh","中文 · ចិន"],["ko","한국어 · កូរ៉េ"],["ja","日本語 · ជប៉ុន"],["fr","Français · បារាំង"],["it","Italiano · អ៊ីតាលី"],["de","Deutsch · អាល្លឺម៉ង់"],["es","Español · អេស្ប៉ាញ"],["pt","Português · ព័រទុយហ្គាល់"],["ru","Русский · រុស្ស៊ី"],["th","ไทย · ថៃ"],["vi","Tiếng Việt · វៀតណាម"],["id","Bahasa Indonesia · ឥណ្ឌូណេស៊ី"],["ms","Bahasa Melayu · ម៉ាឡេស៊ី"],["tl","Filipino · ហ្វីលីពីន"],["hi","हिन्दी · ឥណ្ឌា"],["ar","العربية · អារ៉ាប់"]];
 var BCP={en:"en-US",zh:"zh-CN",ko:"ko-KR",ja:"ja-JP",th:"th-TH",vi:"vi-VN",fr:"fr-FR",de:"de-DE",es:"es-ES",it:"it-IT",ru:"ru-RU",pt:"pt-PT",id:"id-ID",ms:"ms-MY",hi:"hi-IN",ar:"ar-SA",tl:"fil-PH"};
 function ld(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function rid(){var a="",i;try{var u=new Uint8Array(16);crypto.getRandomValues(u);for(i=0;i<16;i++)a+=("0"+u[i].toString(16)).slice(-2)}catch(e){for(i=0;i<32;i++)a+=Math.floor(Math.random()*16).toString(16)}return a}
 var DID=ld("talk_did","");if(!/^[a-f0-9]{16,64}$/.test(DID)){DID=rid();sv("talk_did",DID)}
-var CODE=ld("tr_code",""),GL=ld("talk_gl","en");if(!/^(en|zh|ko|ja|fr|it)$/.test(GL))GL="en",TTS=false;
+var CODE=ld("tr_code",""),GL=ld("talk_gl","en");if(!/^(en|zh|ko|ja|fr|it|de|es|pt|ru|th|vi|id|ms|tl|hi|ar)$/.test(GL))GL="en",TTS=false;
 var API=(window.API_BASE||"");
 $("gl").innerHTML=LG.map(function(x){return'<option value="'+x[0]+'">'+x[1]+'</option>'}).join("");$("gl").value=GL;
 var GT={en:["🎤 Tap to speak","⏹ Tap to stop","Please allow the microphone","I couldn't hear you. Please try again.","Something went wrong. Please try again."],
@@ -87,6 +89,17 @@ zh:["🎤 点击说话","⏹ 点击停止","请允许使用麦克风","没有听
 ko:["🎤 눌러서 말하세요","⏹ 눌러서 멈추기","마이크를 허용해 주세요","소리가 들리지 않았습니다. 다시 말씀해 주세요.","오류가 발생했습니다. 다시 시도해 주세요."],
 ja:["🎤 タップして話す","⏹ タップして停止","マイクを許可してください","聞き取れませんでした。もう一度お話しください。","エラーが発生しました。もう一度お試しください。"],
 fr:["🎤 Appuyez pour parler","⏹ Appuyez pour arrêter","Veuillez autoriser le microphone","Je n'ai rien entendu. Veuillez réessayer.","Une erreur s'est produite. Veuillez réessayer."],
+de:["🎤 Zum Sprechen tippen","⏹ Zum Stoppen tippen","Bitte Mikrofon erlauben","Ich habe nichts gehört. Bitte noch einmal.","Ein Fehler ist aufgetreten. Bitte erneut versuchen."],
+es:["🎤 Toque para hablar","⏹ Toque para detener","Permita el micrófono","No le oí. Inténtelo de nuevo.","Ocurrió un error. Inténtelo de nuevo."],
+pt:["🎤 Toque para falar","⏹ Toque para parar","Permita o microfone","Não ouvi. Tente novamente.","Ocorreu um erro. Tente novamente."],
+ru:["🎤 Нажмите, чтобы говорить","⏹ Нажмите, чтобы остановить","Разрешите доступ к микрофону","Не расслышал. Повторите, пожалуйста.","Произошла ошибка. Попробуйте ещё раз."],
+th:["🎤 แตะเพื่อพูด","⏹ แตะเพื่อหยุด","กรุณาอนุญาตไมโครโฟน","ไม่ได้ยิน กรุณาลองอีกครั้ง","เกิดข้อผิดพลาด กรุณาลองอีกครั้ง"],
+vi:["🎤 Chạm để nói","⏹ Chạm để dừng","Vui lòng cho phép micrô","Tôi không nghe thấy. Vui lòng thử lại.","Đã xảy ra lỗi. Vui lòng thử lại."],
+id:["🎤 Ketuk untuk berbicara","⏹ Ketuk untuk berhenti","Izinkan mikrofon","Tidak terdengar. Silakan coba lagi.","Terjadi kesalahan. Silakan coba lagi."],
+ms:["🎤 Ketik untuk bercakap","⏹ Ketik untuk berhenti","Sila benarkan mikrofon","Tidak dengar. Sila cuba lagi.","Ralat berlaku. Sila cuba lagi."],
+tl:["🎤 I-tap para magsalita","⏹ I-tap para huminto","Paki-payagan ang mikropono","Hindi kita narinig. Pakisubukan muli.","May nangyaring error. Pakisubukan muli."],
+hi:["🎤 बोलने के लिए टैप करें","⏹ रोकने के लिए टैप करें","कृपया माइक्रोफ़ोन की अनुमति दें","सुनाई नहीं दिया। कृपया फिर से कहें।","कुछ गलत हो गया। कृपया फिर कोशिश करें।"],
+ar:["🎤 اضغط للتحدث","⏹ اضغط للإيقاف","يرجى السماح بالميكروفون","لم أسمعك. حاول مرة أخرى.","حدث خطأ. حاول مرة أخرى."],
 it:["🎤 Tocca per parlare","⏹ Tocca per fermare","Consenti l'uso del microfono","Non ho sentito. Riprova.","Si è verificato un errore. Riprova."]};
 function gt(i){return (GT[GL]||GT.en)[i]}function gmsg(s){$("gMsg").textContent=s||""}function gapply(){if(!rec)$("rec").textContent=gt(0);gmsg("")}gapply();
 $("gl").onchange=function(){GL=this.value;sv("talk_gl",GL);gapply()};
@@ -125,7 +138,7 @@ function toWav(blob){return blob.arrayBuffer().then(function(ab){var AC=window.A
  return{blob:new Blob([v.buffer],{type:"audio/wav"}),peak:peak}})})}
 /* guest speaks */
 var rec=false,mr=null,chunks=[],stream=null,timer=null;
-$("rec").onclick=function(){prime();if(rec){stop();return}
+$("rec").onclick=function(){prime();if(rec){stop();return}gClear();
  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];mr=new MediaRecorder(s);mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};mr.onstop=done;mr.start();rec=true;$("rec").classList.add("on");$("rec").textContent=gt(1);timer=setTimeout(function(){if(rec)stop()},60000)}).catch(function(){gmsg(gt(2))})};
 function stop(){clearTimeout(timer);rec=false;if(mr&&mr.state!=="inactive")mr.stop();$("rec").classList.remove("on");$("rec").textContent=gt(0)}
 function done(){if(stream)stream.getTracks().forEach(function(x){x.stop()});var b=new Blob(chunks,{type:(mr&&mr.mimeType)||"audio/webm"});$("gOut").textContent="…";$("gOrig").textContent="";gmsg("");
@@ -135,6 +148,10 @@ function done(){if(stream)stream.getTracks().forEach(function(x){x.stop()});var 
 /* staff types Khmer */
 var QP=["សូមស្វាគមន៍ មកកាន់សណ្ឋាគារ A&J","សូមបង្ហាញលិខិតឆ្លងដែនដើម","ម៉ោងចូលស្នាក់ ២ រសៀល ម៉ោងចេញ ១២ ថ្ងៃត្រង់","បន្ទប់របស់លោកអ្នកនៅជាន់ទី២ លេខ ២០៣","អាហារពេលព្រឹកចាប់ពីម៉ោង ៧ ដល់ ១០","ពាក្យសម្ងាត់ Wi-Fi នៅលើកាតបន្ទប់","អាងហែលទឹកបើក ៧:៣០ ព្រឹក ដល់ ១០ យប់","សូមរង់ចាំមួយភ្លែត","តើលោកអ្នកត្រូវការអ្វីបន្ថែមទេ?","សូមអរគុណ សូមអញ្ជើញម្តងទៀត"];
 (function(){var c=$("qp");c.innerHTML=QP.map(function(q,i){return'<button data-q="'+i+'">'+q.replace(/&/g,"&amp;")+"</button>"}).join("");c.onclick=function(e){var b=e.target;if(!b||b.getAttribute("data-q")==null)return;$("sIn").value=QP[+b.getAttribute("data-q")];$("sGo").onclick()}})();
+function gClear(){$("gOut").textContent="";$("gOrig").textContent="";gmsg("");$("gClr").style.display="none"}
+$("gClr").onclick=gClear;
+$("sClr").onclick=function(){$("sIn").value="";$("sOut").textContent="";$("sSay").style.display="none";try{speechSynthesis.cancel()}catch(e){}$("sIn").focus()};
+new MutationObserver(function(){$("gClr").style.display=$("gOut").textContent||$("gOrig").textContent?"block":"none"}).observe($("gCard")||$("gOut").parentNode,{childList:true,subtree:true,characterData:true});
 $("sGo").onclick=function(){prime();var x=$("sIn").value.trim();if(!x)return;$("sOut").textContent="…";$("sSay").style.display="none";
  api("translate",{json:{text:x,from:"km",to:GL,engine:"claude",ctx:"hotel"}}).then(function(r){$("sOut").textContent=r.text||"";msg("");if(r.text){$("sSay").style.display="block"}}).catch(function(e){$("sOut").textContent="";msg(e&&e.code==="bad_code"?"លេខកូដមិនត្រឹមត្រូវ":"មានបញ្ហា សូមព្យាយាមម្ដងទៀត");if(e&&e.code==="bad_code")check()})};
 (function(){var v="0.9";try{v=localStorage.getItem("talk_spd2")||v}catch(e){}$("sSpd").value=v;$("sSpd").onchange=function(){try{localStorage.setItem("talk_spd2",this.value)}catch(e){}}})();
