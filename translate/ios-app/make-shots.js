@@ -4,7 +4,7 @@ const T={
  1:{f:'km',d:'en',in:'សូមអរគុណច្រើន។ តើបន្ទប់ទំនេរនៅយប់នេះទេ?',out:'Thank you very much. Is there a free room tonight?'},
  2:{f:'en',d:'km',in:'Hello, how are you? We would like to book two rooms for three nights.',out:'សួស្តី តើអ្នកសុខសប្បាយជាទេ? យើងចង់កក់បន្ទប់ពីរសម្រាប់បីយប់។'},
  3:{f:'fr',d:'th',in:"Bonjour, où se trouve la gare la plus proche ?",out:'สวัสดี สถานีรถไฟที่ใกล้ที่สุดอยู่ที่ไหน?'}};
-const SZ=[['iphone-6.9',440,956,3],['ipad-13',1032,1376,2]];
+const SZ=[['iphone-6.9',440,956,3],['iphone-6.3',402,874,3],['ipad-13',1032,1376,2]];
 (async()=>{const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
 for(const [name,w,h,dsf] of SZ){for(const n of [1,2,3]){const t=T[n];
  const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dsf});const p=await c.newPage();

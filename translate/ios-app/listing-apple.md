@@ -3,7 +3,7 @@
 **Name:** S&A Translate
 **Subtitle:** Khmer, English & 16 languages
 **Category:** Utilities (or Productivity) · **Price:** FREE · **Age rating:** 4+ · No In-App Purchase
-**Keywords:** translate,translator,khmer,cambodia,english,thai,vietnamese,chinese,pdf,text,language,travel,phrasebook
+**Keywords:** translate,translator,khmer,cambodia,english,thai,vietnamese,chinese,pdf,text,language,travel
 **Support URL:** https://soramma.app/support
 **Privacy policy:** https://translate-3iv.pages.dev/privacy/
 **Copyright:** 2026 Soreath Sam
