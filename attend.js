@@ -42,15 +42,16 @@ const toMin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?(+m[1
 
 /* ---------- 🌴 days off (owner, Dec 2026) ----------
    Day Off is allowed Tuesday–Thursday only: nothing is cut. Half day: staff may take it with a reason, half a day is cut.
-   Any other weekday is a no-leave day: the cut is doubled. Counted in days only; the boss decides the money in the payslip.
-   Saved as type 'attend' with act 'off' | 'half' and kept apart from the check in / out taps. */
-const OFF_OK=[2,3,4], OFF_X=2, OFF_BACK=3, OFF_AHEAD=31;
-const isOff=r=>r.act==='off'||r.act==='half';
+   Absent without permission: ×2. Any other weekday is a no-leave day: ×3. Same as the work rules (rules.js). Counted in days only; the boss decides the money in the payslip.
+   Saved as type 'attend' with act 'off' | 'half' | 'abs' (absent without permission, entered by the boss) and kept apart from the check in / out taps. */
+const OFF_OK=[2,3,4], BAN_X=3, ABS_X=2, OFF_BACK=3, OFF_AHEAD=31;
+const isOff=r=>['off','half','abs'].includes(r.act);
 const offBan=d=>!OFF_OK.includes(new Date(d+'T12:00:00Z').getUTCDay());
-const offCut=r=>(r.act==='half'?.5:offBan(r.date)?1:0)*(offBan(r.date)?OFF_X:1);
+const offX=r=>offBan(r.date)?BAN_X:r.act==='abs'?ABS_X:1;
+const offCut=r=>(r.act==='half'?.5:r.act==='abs'||offBan(r.date)?1:0)*offX(r);
 const HALF={first:'ពាក់កណ្ដាលដំបូង (ចូលក្រោយ)',last:'ពាក់កណ្ដាលចុង (ចេញមុន)'};
-const offLbl=r=>r.act==='half'?'🌓 កន្លះថ្ងៃ — '+(HALF[r.half]||''):offBan(r.date)?'⛔ ឈប់ថ្ងៃហាមឃាត់':'🌴 Day Off';
-const cutLbl=n=>n?`កាត់ ${n} ថ្ងៃ`:'មិនកាត់ · គ្មានពិន័យ';
+const offLbl=r=>r.act==='half'?'🌓 កន្លះថ្ងៃ — '+(HALF[r.half]||''):r.act==='abs'?'❌ ឈប់អត់ច្បាប់':offBan(r.date)?'⛔ ឈប់ថ្ងៃហាមឃាត់':'🌴 Day Off';
+const cutLbl=n=>n?`កាត់ ${n} ថ្ងៃ${n>=2?' + ថ្លៃបាយ':''}`:'មិនកាត់ · គ្មានពិន័យ';
 
 /* ---------- register the form type in the hub ---------- */
 DEFS.attend={icon:'🕒',short:'វត្តមានបុគ្គលិក',title:'Staff Check In / Out',full:'វត្តមានបុគ្គលិក / Staff Check In · Check Out',
@@ -172,7 +173,7 @@ window.attOffDay=d=>{ $('ao_d').value=d; attOffDraw(); };
 /* half day while on shift: the day the shift started (a night shift goes past midnight) */
 const onShift=n=>isIn(n)?lastOf(n).date:'';
 function offForm(act,boss){ OF={act,half:'',boss}; const t=ppToday(), quick=!boss&&act==='off', d0=quick?'':boss?t:(onShift(SEL)||t);
-  return `<div class="att-form">${boss?`<label>បុគ្គលិក<select id="ao_n">${cfgGet().staff.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label><label>ប្រភេទ<select id="ao_a" onchange="attOffAct(this.value)"><option value="off">🌴 ឈប់ពេញថ្ងៃ</option><option value="half">🌓 ឈប់កន្លះថ្ងៃ</option></select></label>`:''}
+  return `<div class="att-form">${boss?`<label>បុគ្គលិក<select id="ao_n">${cfgGet().staff.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label><label>ប្រភេទ<select id="ao_a" onchange="attOffAct(this.value)"><option value="off">🌴 ឈប់ពេញថ្ងៃ</option><option value="half">🌓 ឈប់កន្លះថ្ងៃ</option><option value="abs">❌ ឈប់អត់ច្បាប់ (×2)</option></select></label>`:''}
     ${quick?`<div><b>👇 ជ្រើសថ្ងៃ Day Off ដែលក្រុមហ៊ុនដាក់ឱ្យ *</b><div class="att-days">${offNext().map(d=>`<button type="button" data-d="${d}" onclick="attOffDay('${d}')">${esc(dayName(d))}<small>${esc(fmtD(d))}</small></button>`).join('')}</div></div>`:''}
     <label>${quick?'ឬជ្រើសថ្ងៃផ្សេង':'ថ្ងៃឈប់'}<input type="date" id="ao_d" value="${d0}" ${boss?'':`min="${addDays(t,-OFF_BACK)}" max="${addDays(t,OFF_AHEAD)}"`} oninput="attOffDraw()"></label>
     <div id="ao_h" class="${act==='half'?'':'hide'}"><b>ឈប់ពាក់កណ្ដាលណា? *</b><div class="att-half">${Object.entries(HALF).map(([k,v])=>`<button type="button" data-h="${k}" aria-pressed="false" onclick="attOffHalf('${k}')">${esc(v)}</button>`).join('')}</div></div>
@@ -187,7 +188,8 @@ window.attOffHalf=k=>{ OF.half=k; attOffDraw(); document.querySelectorAll('.att-
 const outNow=d=>!OF.boss&&OF.act==='half'&&OF.half==='last'&&!!d&&onShift(SEL)===d;
 window.attOffDraw=()=>{ const d=$('ao_d').value, ok=/^\d{4}-\d{2}-\d{2}$/.test(d), ban=ok&&offBan(d), half=OF.act==='half', n=ok?offCut({act:OF.act,date:d}):0;
   document.querySelectorAll('.att-days button').forEach(b=>{ const on=b.dataset.d===d; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
-  $('ao_i').innerHTML=!ok?'':ban?`<div class="alert bad"><b>⛔ ថ្ងៃ${dayName(d)} ជាថ្ងៃដែលក្រុមហ៊ុនហាមឈប់</b><br>Day Off អនុញ្ញាតតែថ្ងៃអង្គារ ពុធ និងព្រហស្បតិ៍។ បើនៅតែឈប់ ការកាត់គិតទ្វេគុណ៖ <b>កាត់ ${n} ថ្ងៃ</b>។</div>`
+  $('ao_i').innerHTML=!ok?'':ban?`<div class="alert bad"><b>⛔ ថ្ងៃ${dayName(d)} ជាថ្ងៃដែលក្រុមហ៊ុនហាមឈប់</b><br>Day Off អនុញ្ញាតតែថ្ងៃអង្គារ ពុធ និងព្រហស្បតិ៍។ បើនៅតែឈប់ ការកាត់គិតគុណ ${BAN_X}៖ <b>${cutLbl(n)}</b>។</div>`
+    :OF.act==='abs'?`<div class="alert bad">❌ ឈប់អត់ច្បាប់ គិតគុណ ${ABS_X}៖ <b>${cutLbl(n)}</b>។</div>`
     :half?`<div class="alert warn">🌓 ថ្ងៃ${dayName(d)} — ឈប់កន្លះថ្ងៃ <b>កាត់កន្លះថ្ងៃ</b>។</div>`:`<div class="alert ok">✅ ថ្ងៃ${dayName(d)} — ក្រុមហ៊ុនអនុញ្ញាត Day Off។ <b>មិនកាត់ · គ្មានពិន័យ</b></div>`;
   OF.need=!OF.boss&&(ban||half); $('ao_wl').textContent=OF.need?'ហេតុផល * (ចាំបាច់)':'ហេតុផល / ចំណាំ (បើមាន)';
   const b=$('ao_s'); b.textContent=ban&&!half&&!OF.boss?'⛔ ខ្ញុំយល់ព្រម ឈប់ថ្ងៃហាមឃាត់':outNow(d)?'✅ រក្សាទុក & 🏁 Check Out':'✅ រក្សាទុក'; b.style.background=ban&&!OF.boss?'var(--bad)':''; };
@@ -238,7 +240,7 @@ window.attOffDel=async i=>{ const r=OFFROWS[i]; if(!r||!confirm(`🗑 លុប�
   try{ for(const x of OFFALL.filter(y=>y.staff===r.staff&&y.date===r.date)){ await api('delete',{key:bossKey(),id:String(x._id)}); OFFALL=OFFALL.filter(y=>y!==x); } }catch(e){ alert('លុបមិនបាន៖ '+e.message); } offTidy(); attBoss(); };
 let OFFROWS=[];
 function drawOff(){ const el=$('attOffT'); if(!el) return; OFFROWS=OFF.filter(r=>r.date.startsWith(attM)&&(!attS||r.staff===attS));
-  el.innerHTML='<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ប្រភេទ</th><th>ហេតុផល</th><th>តាមច្បាប់</th><th class="att-noprint"></th></tr>'+(OFFROWS.map((r,i)=>{ const c=offCut(r); return `<tr><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}</td><td><b>${esc(r.staff)}</b></td><td class="${offBan(r.date)?'att-bad':c?'att-warn':'att-ok'}">${esc(offLbl(r))}${r.act==='half'&&offBan(r.date)?'<br>⛔ ថ្ងៃហាមឃាត់':''}${r.act==='off'&&ATT.some(a=>a.act==='in'&&a.staff===r.staff&&a.date===r.date)?'<br>⚠️ តែមាន Check In ថ្ងៃនេះ':''}</td><td>${esc(r.why||'—')}</td><td class="${c?'att-bad':'att-ok'}">${cutLbl(c)}${offBan(r.date)?' (×'+OFF_X+')':''}</td><td class="att-noprint"><button class="btn alt sm" onclick="attOffDel(${i})">🗑 លុប</button></td></tr>`; }).join('')||'<tr><td colspan="6" class="muted">គ្មានថ្ងៃឈប់ខែនេះ</td></tr>'); }
+  el.innerHTML='<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ប្រភេទ</th><th>ហេតុផល</th><th>តាមច្បាប់</th><th class="att-noprint"></th></tr>'+(OFFROWS.map((r,i)=>{ const c=offCut(r); return `<tr><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}</td><td><b>${esc(r.staff)}</b></td><td class="${offBan(r.date)?'att-bad':c?'att-warn':'att-ok'}">${esc(offLbl(r))}${r.act!=='off'&&offBan(r.date)?'<br>⛔ ថ្ងៃហាមឃាត់':''}${r.act!=='half'&&ATT.some(a=>a.act==='in'&&a.staff===r.staff&&a.date===r.date)?'<br>⚠️ តែមាន Check In ថ្ងៃនេះ':''}</td><td>${esc(r.why||'—')}</td><td class="${c?'att-bad':'att-ok'}">${cutLbl(c)}${offX(r)>1?' (×'+offX(r)+')':''}</td><td class="att-noprint"><button class="btn alt sm" onclick="attOffDel(${i})">🗑 លុប</button></td></tr>`; }).join('')||'<tr><td colspan="6" class="muted">គ្មានថ្ងៃឈប់ខែនេះ</td></tr>'); }
 function injectBoss(){
   if($('t-attend')||!$('tabs')) return;
   const pb=document.querySelector('#tabs button[data-t="payroll"]'); const b=document.createElement('button'); b.dataset.t='attend'; b.textContent='🕒 វត្តមាន';
@@ -258,7 +260,7 @@ function injectBoss(){
       <h2 id="attSumH">📊 សង្ខេបប្រចាំខែ</h2><div class="tw"><table id="attSum"></table></div>
       <p class="muted att-noprint" style="font-size:13px">មកយឺត = ចូលក្រោយម៉ោងចាប់ផ្ដើមវេន លើសពី ១០ នាទី · ចេញមុន = ចេញមុនម៉ោងបញ្ចប់វេន លើសពី ១០ នាទី</p>
       <h2>🌴 ថ្ងៃឈប់ (Day Off · កន្លះថ្ងៃ)</h2><div class="tw"><table id="attOffT"></table></div>
-      <p class="muted" style="font-size:13px">Day Off អនុញ្ញាតថ្ងៃអង្គារ ពុធ ព្រហស្បតិ៍ = មិនកាត់ គ្មានពិន័យ · ឈប់កន្លះថ្ងៃ = កាត់កន្លះថ្ងៃ · ឈប់ថ្ងៃហាមឃាត់ (សុក្រ សៅរ៍ អាទិត្យ ច័ន្ទ) = កាត់ទ្វេគុណ។ មេជាអ្នកសម្រេចចំនួនប្រាក់ក្នុង Slip។</p>
+      <p class="muted" style="font-size:13px">Day Off អនុញ្ញាតថ្ងៃអង្គារ ពុធ ព្រហស្បតិ៍ = មិនកាត់ គ្មានពិន័យ · ឈប់កន្លះថ្ងៃ = កាត់កន្លះថ្ងៃ · ឈប់ថ្ងៃហាមឃាត់ (សុក្រ សៅរ៍ អាទិត្យ ច័ន្ទ) = កាត់គុណ ៣ · ឈប់អត់ច្បាប់ (មេបញ្ចូល) = កាត់គុណ ២។ មេជាអ្នកសម្រេចចំនួនប្រាក់ក្នុង Slip។</p>
       <h2>💵 វិភាគការកាត់ប្រាក់ (មិនគោរព Policy)</h2><div class="tw"><table id="attCut"></table></div>
       <p class="muted" style="font-size:13px">មកយឺត ក្នុងមួយលើក៖ ៥–១៥ នាទី $0.50 · ១៦–៣០ នាទី $1 · ៣១–៦០ នាទី $2 · លើស ៦០ នាទី $3។ នេះជាការគណនាសម្រាប់មេពិនិត្យ — មិនកាត់ប្រាក់ខែដោយស្វ័យប្រវត្តិទេ។ ការឈប់ និងខូចសម្ភារៈ បង្ហាញតែពេលមេបានសម្រេចកាត់ក្នុង «💬 សារ &amp; សំណើ» (រក្សាទុក ៦០ ថ្ងៃ)។</p>
       <h2>📅 លម្អិតប្រចាំថ្ងៃ</h2><div class="tw"><table id="attDays"></table></div>
