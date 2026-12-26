@@ -227,6 +227,8 @@ function earlyMin(s){ const sh=shiftFor(s); if(!sh||!s.outT||!s.inT) return 0; c
 /* 💵 late deductions by the work-rules tiers, per late arrival (the "មកយឺត" column above still starts after 10 min) */
 const LATE_TIERS=[[5,15,.5],[16,30,1],[31,60,2],[61,359,3]];
 function lateTier(s){ const sh=shiftFor(s); if(!sh||!s.inT) return -1; const d=wrapDiff(s.inT,sh.start); return d==null?-1:LATE_TIERS.findIndex(t=>d>=t[0]&&d<=t[1]); }
+/* 📊 payrep.js: one month of shifts with the same late / early rules as this tab */
+window.ajAttMonth=m=>shifts().filter(s=>String(s.date).startsWith(m)).map(s=>{ const i=lateTier(s), sh=shiftFor(s); return {staff:s.staff,date:s.date,inT:s.inT||'',outT:s.outT||'',outAt:s.outAt||'',min:s.min||0,miss:s.miss||'',late:i>=0?wrapDiff(s.inT,sh.start):0,lateA:i>=0?LATE_TIERS[i][2]:0,early:earlyMin(s)}; });
 function drawCut(MS,names){ const box=$('attCut'); if(!box) return; const $$=n=>'$'+n.toFixed(2);
   const R={}; names.forEach(n=>R[n]={t:[0,0,0,0],dec:[]}); MS.forEach(s=>{ const i=lateTier(s); if(i>=0&&R[s.staff]) R[s.staff].t[i]++; });
   const w=cfgGet().work; const key=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '); const al=w.alias||{}; const main=x=>key(al[key(x)]||x);
