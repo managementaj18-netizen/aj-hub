@@ -138,7 +138,7 @@ function drawMain(){
   const G=groupsOf(), R=roomLists();
   if(!G.length&&!R.length){ box.innerHTML=`<div class="alert warn">មេមិនទាន់កំណត់បញ្ជីការងារទេ។</div>`; return; }
   const WARNS=activeWarns(), wl=new Set(WARNS.flatMap(x=>[x.list,...(x.lists||[])]));
-  const PR=activePraise(); box.innerHTML=`<div class="muted" style="text-align:right;font-size:11px;margin-bottom:-14px">v33 · 🔴${WARNS.length} · 🌟${PR.length} · ${window.WK_LOAD||'…'} · fb ${Object.keys(wcfg().fb||{}).length}/${Object.values(wcfg().fb||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0)}/${Object.values(wcfg().fb||{}).flat().filter(x=>x&&x.warn).length}</div><h2 style="margin-top:6px">${esc(DEFS.work.full)}</h2>${msgs}
+  const PR=activePraise(); box.innerHTML=`<div class="muted" style="text-align:right;font-size:11px;margin-bottom:-14px">v34 · 🔴${WARNS.length} · 🌟${PR.length} · ${window.WK_LOAD||'…'} · fb ${Object.keys(wcfg().fb||{}).length}/${Object.values(wcfg().fb||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0)}/${Object.values(wcfg().fb||{}).flat().filter(x=>x&&x.warn).length}</div><h2 style="margin-top:6px">${esc(DEFS.work.full)}</h2>${msgs}
   <div style="text-align:center;font-weight:600;margin-bottom:4px">👇 ជ្រើសវេន / ផ្នែករបស់អ្នក</div>
   <div class="wk-names">${G.map((g,i)=>`<button class="wk-n ${g.lists.every(l=>sent.has(l.id))?'done':''}" onclick="wkGroup(${i})"><b>${unlockedG(g)?'':'🔒 '}${esc(g.k)}</b><small>${g.lists.length>1?g.lists.length+' បែប':g.lists[0].tasks.length+' ការងារ'}</small></button>`).join('')}</div>
   ${R.length?`<h3 style="margin:18px 0 8px">🚪 ឆែកបន្ទប់</h3><div class="wk-names">${R.map(l=>`<button class="wk-n" onclick="wkPickList('${esc(l.id)}')"><b>${esc(titleOf(l))}</b><small>${l.tasks.length} ចំណុច</small></button>`).join('')}</div>`:''}`;
@@ -238,8 +238,9 @@ const isEarly=(t,E)=>{ const d=untilEnd(t,E); return d!=null&&d>END_WIN&&d<1440-
 const nk=n=>String(n||'').replace(/[\u200b-\u200d]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
 function staffEnd(n){ const c=AC().get()||{}, al=(c.work||{}).alias||{}, m=nk(al[nk(n)]||n); const s=(c.staff||[]).find(x=>nk(x.name)===m); if(!s) return null;
   const sh=(c.shifts||[]).find(x=>x.id===s.shift); const e=s.end||(sh&&sh.end)||''; return e?{e,who:s.name}:null; }
+const halfOut=n=>!!(n&&window.ajHalfOut&&ajHalfOut(n)); /* 🌓 leaving after half a shift (🕒 attendance) → no end-time limit */
 const endFor=(n,id)=>{ const s=n&&staffEnd(n); return s?s.e:endOf(id); };
-function endNote(li,n){ const el=$('wk_end'); if(!el) return; const s=n&&staffEnd(n), E=s?s.e:endOf(li.id);
+function endNote(li,n){ const el=$('wk_end'); if(!el) return; if(halfOut(n)){ el.innerHTML='<div class="alert ok" style="margin:8px 0">🌓 អ្នកបានចុច «ឈប់កន្លះថ្ងៃ» — ផ្ញើរបាយការណ៍បានពេលចេញ។ ការងារដែលមិនទាន់ដល់ម៉ោង ចុច «— មិនពាក់ព័ន្ធ»។</div>'; return; } const s=n&&staffEnd(n), E=s?s.e:endOf(li.id);
   el.innerHTML=E?`<div class="alert ok" style="margin:8px 0">⏰ ម៉ោងចេញ${s?' របស់ <b>'+esc(s.who)+'</b> (តាម 🕒 វត្តមាន)':''} <b>${esc(E)}</b> — ផ្ញើរបាយការណ៍បានចាប់ពីម៉ោង <b>${esc(openAt(E))}</b> (មុនម៉ោងចេញ ${END_WIN} នាទី)។ ធីកការងារតាមម៉ោងដែលបានធ្វើពិតប្រាកដ។</div>`:''; }
 const openAt=E=>{ const b=tMin(E)-END_WIN; const m=(b+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
 function drawForm(box){
@@ -288,7 +289,7 @@ window.wkSet=(id,v)=>{ const o=ANS[id]||(ANS[id]={v:'',n:''}); o.v=v; const row=
 window.wkNote=(id,v)=>{ (ANS[id]||(ANS[id]={v:'',n:''})).n=v; };
 window.wkSubmit=async()=>{
   const li=listById(LIST), T=li?li.tasks:[], date=($('wk_d').value||DATE||today()), n=pickedName($('wk_name').value);
-  { const E0=li&&!li.room?endFor(n,li.id):'', t0=pp(new Date()).time, box=$('wk_early');
+  { const E0=li&&!li.room&&!halfOut(n)?endFor(n,li.id):'', t0=pp(new Date()).time, box=$('wk_early');
     if(box) box.innerHTML=''; if(E0&&isEarly(t0,E0)){ const msg=`⏰ មិនទាន់ដល់ម៉ោងចុចផ្ញើទេ — ម៉ោងចេញ ${E0} · ផ្ញើបានចាប់ពីម៉ោង ${openAt(E0)} (ឥឡូវម៉ោង ${t0})។ ការងារដែលធីករួច នៅដដែល — កុំបិទទំព័រ។`;
       if(box){ box.innerHTML=`<div class="alert warn" style="margin:8px 0;border:2px solid var(--bad);color:var(--bad);font-weight:700">${esc(msg)}</div>`; box.scrollIntoView({block:'center'}); } return alert(msg); } }
   if(!n){ const P=$('wk_names'), typing=!$('wk_nameL').classList.contains('hide'); if(typing) $('wk_name').focus(); else { P.classList.add('miss'); P.scrollIntoView({block:'center'}); } return alert(typing?'សូមវាយឈ្មោះរបស់អ្នក':'សូមចុចជ្រើសឈ្មោះរបស់អ្នក'); }
@@ -302,12 +303,12 @@ window.wkSubmit=async()=>{
   if(!li.room&&!$('wk_agree').checked) return alert('សូមធីកយល់ព្រម');
   if(!sigs['wk_sig']||!sigs['wk_sig'].dirty) return alert('សូមស៊ីញ៉េ / Please sign');
   if(li.id===ALONE){ const n2=night2Here(); if(n2) return alert(`🌙 យប់នេះវេនយប់ ២ (${n2}) មានវេន — សូមចុច «← ត្រលប់ក្រោយ» ហើយជ្រើស «ជាក្រុម»។`); }
-  const E=li.room?'':endFor(n,li.id), tn=pp(new Date()).time; if(E&&isEarly(tn,E)) return alert(`⏰ មិនទាន់ដល់ម៉ោងផ្ញើទេ។\nម៉ោងចេញ ${E} — ផ្ញើបានចាប់ពីម៉ោង ${openAt(E)}។\nឥឡូវម៉ោង ${tn}។ ការងារដែលបានធីករួច នៅរក្សាទុកនៅលើទំព័រនេះ — កុំបិទទំព័រ។`);
+  const E=li.room||halfOut(n)?'':endFor(n,li.id), tn=pp(new Date()).time; if(E&&isEarly(tn,E)) return alert(`⏰ មិនទាន់ដល់ម៉ោងផ្ញើទេ។\nម៉ោងចេញ ${E} — ផ្ញើបានចាប់ពីម៉ោង ${openAt(E)}។\nឥឡូវម៉ោង ${tn}។ ការងារដែលបានធីករួច នៅរក្សាទុកនៅលើទំព័រនេះ — កុំបិទទំព័រ។`);
   const dup=logGet().find(x=>x.staff===n&&x.date===date&&x.list===LIST&&(x.room||'')===room);
   if(dup&&!confirm(`${n} បានបំពេញបញ្ជីនេះរួចហើយ (${fmtD(date)}) ម៉ោង ${dup.time}។\nចង់ផ្ញើម្ដងទៀតមែនទេ?`)) return;
   const now=new Date(), p=pp(now); const id=device()+'-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6);
   const items={}; T.forEach(x=>{ const a=ANS[x.id]; items[x.id]={v:a.v,...(a.n&&a.v==='n'?{n:String(a.n).trim().slice(0,300)}:{})}; });
-  const rec={type:'work',staff:n,list:LIST,listName:titleOf(li),...(li.room?{room,roomStatus:rs,issues}:{}),...(li.leave&&$('wk_leave').value?{leave:$('wk_leave').value}:{}),date,time:p.time,...(E?{endT:E}:{}),at:now.toISOString(),ci:date,ciAt:now.toISOString(),device:device(),tasks:T,items,notes:($('wk_notes').value||'').trim().slice(0,600),sig:sigData('wk_sig')};
+  const rec={type:'work',staff:n,list:LIST,listName:titleOf(li),...(li.room?{room,roomStatus:rs,issues}:{}),...(li.leave&&$('wk_leave').value?{leave:$('wk_leave').value}:{}),date,time:p.time,...(E?{endT:E}:!li.room&&halfOut(n)?{half:true}:{}),at:now.toISOString(),ci:date,ciAt:now.toISOString(),device:device(),tasks:T,items,notes:($('wk_notes').value||'').trim().slice(0,600),sig:sigData('wk_sig')};
   const L=logGet(); L.push({id,staff:n,list:LIST,room,date,time:p.time,sent:false}); jset(LS_LOG,L);
   const Q=jget(LS_Q,{}); Q[id]=rec; jset(LS_Q,Q);
   jset(LS_LAST,n); const me=myNames().filter(x=>x!==n); me.unshift(n); jset(LS_ME,me.slice(0,3));
@@ -431,7 +432,7 @@ window.wkBoss=function(){
   wkCmp();
 };
 const wrongAlone=(r,MS)=>r.list===ALONE&&MS.some(x=>x.list===N2&&x.date===r.date);
-const earlyOf=r=>{ if(r.room||!r.time) return 0; const E=r.endT||endFor(r.staff,r.list); return E&&isEarly(r.time,E)?untilEnd(r.time,E):0; };
+const earlyOf=r=>{ if(r.room||r.half||!r.time) return 0; const E=r.endT||endFor(r.staff,r.list); return E&&isEarly(r.time,E)?untilEnd(r.time,E):0; };
 function drawEarly(MS){ const el=$('wkEarly'); if(!el) return; const E=MS.filter(earlyOf);
   const A=MS.filter(r=>wrongAlone(r,MS));
   el.innerHTML=(A.length?`<div class="alert warn" style="margin:10px 0"><b>🌙 វេនយប់ ៣ ជ្រើស «ម្នាក់ឯង» ពេលវេនយប់ ២ មានវេន (${A.length} ដង)</b> — ត្រូវប្រើ «ជាក្រុម» (យាម 9:15–10:30 និង 11:30–1:00)<br>${A.map(r=>`• ${esc(r.staff)} — ${esc(fmtD(r.date))}`).join('<br>')}</div>`:'')+(E.length?`<div class="alert warn" style="margin:10px 0"><b>⏰ បុគ្គលិកផ្ញើរបាយការណ៍មុនម៉ោងចេញ (${E.length} ដង ក្នុងខែនេះ)</b><br>${E.map(r=>`• ${esc(r.staff)} — ${esc(fmtD(r.date))} ផ្ញើម៉ោង ${esc(r.time)} មុនម៉ោងចេញ ${esc(r.endT||endFor(r.staff,r.list))} <b>${earlyOf(r)} នាទី</b> (${esc(lnOf(r))})`).join('<br>')}</div>`:''); }

@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 const TZ='Asia/Phnom_Penh';
-const LS_NAMES='ajatt_names', LS_LOG='ajatt_log', LS_Q='ajatt_queue', LS_CFG='ajatt_cfg';
+const LS_NAMES='ajatt_names', LS_LOG='ajatt_log', LS_Q='ajatt_queue', LS_CFG='ajatt_cfg', LS_OFF='ajatt_off';
 /* staff list + shifts: set by the boss once (🕒 វត្តមាន → 👥 បុគ្គលិក & វេន), saved in the Google backend, every tablet loads it */
 const DEF_SHIFTS=[{id:'m',name:'វេនព្រឹក',start:'07:00',end:'15:00'},{id:'a',name:'វេនល្ងាច',start:'15:00',end:'23:00'},{id:'n',name:'វេនយប់',start:'23:00',end:'07:00'}];
 /* icon follows the shift's start time, so any number of shifts the boss adds gets a sensible icon */
@@ -40,10 +40,22 @@ const hm=min=>{min=Math.max(0,Math.round(min||0));return Math.floor(min/60)+'ម
 const hmShort=min=>{min=Math.max(0,Math.round(min||0));return Math.floor(min/60)+':'+String(min%60).padStart(2,'0')};
 const toMin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null};
 
+/* ---------- 🌴 days off (owner, Dec 2026) ----------
+   Day Off is allowed Tuesday–Thursday only: nothing is cut. Half day: staff may take it with a reason, half a day is cut.
+   Any other weekday is a no-leave day: the cut is doubled. Counted in days only; the boss decides the money in the payslip.
+   Saved as type 'attend' with act 'off' | 'half' and kept apart from the check in / out taps. */
+const OFF_OK=[2,3,4], OFF_X=2, OFF_BACK=3, OFF_AHEAD=31;
+const isOff=r=>r.act==='off'||r.act==='half';
+const offBan=d=>!OFF_OK.includes(new Date(d+'T12:00:00Z').getUTCDay());
+const offCut=r=>(r.act==='half'?.5:offBan(r.date)?1:0)*(offBan(r.date)?OFF_X:1);
+const HALF={first:'ពាក់កណ្ដាលដំបូង (ចូលក្រោយ)',last:'ពាក់កណ្ដាលចុង (ចេញមុន)'};
+const offLbl=r=>r.act==='half'?'🌓 កន្លះថ្ងៃ — '+(HALF[r.half]||''):offBan(r.date)?'⛔ ឈប់ថ្ងៃហាមឃាត់':'🌴 Day Off';
+const cutLbl=n=>n?`កាត់ ${n} ថ្ងៃ`:'មិនកាត់ · គ្មានពិន័យ';
+
 /* ---------- register the form type in the hub ---------- */
 DEFS.attend={icon:'🕒',short:'វត្តមានបុគ្គលិក',title:'Staff Check In / Out',full:'វត្តមានបុគ្គលិក / Staff Check In · Check Out',
   sections:[],sigs:[],onRender:()=>attRender(),
-  date:r=>r.date||'',room:()=>'',name:r=>r.staff||'',idn:()=>'',extra:r=>r.act==='in'?'ចូល '+(r.time||''):'ចេញ '+(r.time||'')};
+  date:r=>r.date||'',room:()=>'',name:r=>r.staff||'',idn:()=>'',extra:r=>isOff(r)?offLbl(r):r.act==='in'?'ចូល '+(r.time||''):'ចេញ '+(r.time||'')};
 if(!TABLET_TYPES.includes('attend')) TABLET_TYPES.push('attend');
 if(!QR_TYPES.includes('attend')) QR_TYPES.splice(QR_TYPES.indexOf('decl'),0,'attend');
 /* the boss page may already have drawn the QR cards before this file loaded → draw them again so the 🕒 QR shows */
@@ -70,6 +82,12 @@ const css=document.createElement('style'); css.textContent=`
 .att-who{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .att-chip{padding:7px 12px;border-radius:999px;background:var(--brand2);font-size:14px}.att-chip.in{background:var(--okbg);color:var(--ok);font-weight:600}
 td.att-bad{color:var(--bad);font-weight:600}td.att-warn{color:var(--warn);font-weight:600}td.att-ok{color:var(--ok)}
+.att-offb{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+.att-offb button,.att-half button{font:inherit;font-weight:700;font-size:17px;padding:14px 8px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}
+.att-offb button small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:3px}
+.att-half{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}.att-half button{font-size:15px}.att-half button.on{border-color:var(--ok);background:var(--okbg)}
+.att-form{display:grid;gap:12px;max-width:520px;margin:10px auto}
+.att-done.off{background:var(--okbg);color:var(--ok)}
 .att-shift{width:92px!important;padding:4px 6px!important}
 @media print{.att-noprint{display:none!important}}
 `; document.head.appendChild(css);
@@ -100,19 +118,20 @@ function drawMain(){
   if(SEL){ const inNow=isIn(SEL), l=lastOf(SEL);
     box.innerHTML=`<div class="att-sel">👤 ${esc(SEL)}</div><div class="muted" style="text-align:center">${l?(l.act==='in'?'ចូលចុងក្រោយ ':'ចេញចុងក្រោយ ')+esc(l.time)+' ('+esc(fmtD(l.date))+')':'មិនទាន់មានកំណត់ត្រា'}</div>
     <div class="att-act"><button class="bin ${inNow?'dim':''}" onclick="attPunch('in')">✅ ចូលធ្វើការ<small>Check In</small></button><button class="bout ${inNow?'':'dim'}" onclick="attPunch('out')">🏁 ចេញពីការងារ<small>Check Out</small></button></div>
+    <div class="att-offb"><button onclick="attOff('off')">🌴 Day Off<small>ឈប់ពេញថ្ងៃ · អង្គារ–ព្រហស្បតិ៍</small></button><button onclick="attOff('half')">🌓 ឈប់កន្លះថ្ងៃ<small>សរសេរហេតុផល · កាត់កន្លះថ្ងៃ</small></button></div>
     <div class="row" style="justify-content:center"><button class="btn alt" onclick="attBack()">← ត្រលប់ក្រោយ</button></div>`; return; }
   if(!N.length){ box.innerHTML=`<div class="alert warn">មិនទាន់មានឈ្មោះបុគ្គលិកទេ។ មេបញ្ចូលឈ្មោះ និងវេន នៅ <b>ទំព័រមេ → 🕒 វត្តមាន → 👥 បុគ្គលិក &amp; វេន</b> ហើយឈ្មោះនឹងចេញនៅទីនេះដោយខ្លួនឯង។</div>`; return; }
   const btn=n=>{ const i=isIn(n), l=lastOf(n);
     return `<button class="att-n ${i?'in':''}" onclick="attPick(this.dataset.n)" data-n="${esc(n)}"><b>${esc(n)}</b><small>${i?'🟢 កំពុងធ្វើការ · '+esc(l.time):(l&&l.date===ppToday()?'ចេញ '+esc(l.time):'—')}</small></button>`; };
   const C=cfgGet(); let html='';
-  if(C.staff.length){ const groups=C.shifts.map(sh=>[shiftLbl(sh),N.filter(n=>{const x=staffShift(n);return x&&x.id===sh.id})]); groups.push(['ផ្សេងៗ',N.filter(n=>!staffShift(n))]);
+  if(C.staff.length){ const groups=C.shifts.map(sh=>[shiftLbl(sh),N.filter(n=>{const x=staffShift(n);return x&&x.id===sh.id})]); groups.push(['ផ្សេងៗ',N.filter(n=>{const x=staffShift(n);return !x||!C.shifts.some(h=>h.id===x.id)})]);
     html=groups.filter(g=>g[1].length).map(g=>`<h3 style="margin:14px 0 8px">${esc(g[0])}</h3><div class="att-names">${g[1].map(btn).join('')}</div>`).join(''); }
   else html=`<div class="att-names">${N.map(btn).join('')}</div>`;
   box.innerHTML=`<div style="text-align:center;font-weight:600;margin-bottom:4px">👇 ចុចលើឈ្មោះរបស់អ្នក</div>`+html;
 }
 function drawLog(){
-  const el=$('attLog'); if(!el) return; const t=ppToday(); const L=logGet().filter(x=>x.date===t).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  el.innerHTML=L.length?`<table class="att-log">`+L.map(x=>`<tr><td><b>${esc(x.time)}</b></td><td>${esc(x.staff)}</td><td>${x.act==='in'?'✅ ចូល':'🏁 ចេញ'}</td><td style="text-align:right">${x.sent?'☁️ ផ្ញើរួច':'⏳ រង់ចាំផ្ញើ'}</td></tr>`).join('')+`</table>`:'មិនទាន់មានទេ';
+  const el=$('attLog'); if(!el) return; const t=ppToday(); const L=[...logGet().filter(x=>x.date===t),...offLog().filter(x=>pp(x.at).date===t)].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  el.innerHTML=L.length?`<table class="att-log">`+L.map(x=>`<tr><td><b>${esc(x.time)}</b></td><td>${esc(x.staff)}</td><td>${isOff(x)?esc(offLbl(x)+' · '+dayName(x.date)+' '+fmtD(x.date)):x.act==='in'?'✅ ចូល':'🏁 ចេញ'}</td><td style="text-align:right">${x.sent?'☁️ ផ្ញើរួច':'⏳ រង់ចាំផ្ញើ'}</td></tr>`).join('')+`</table>`:'មិនទាន់មានទេ';
 }
 window.attPick=n=>{ if(editNames){ if(confirm('លុបឈ្មោះ "'+n+'" ចេញពីថេប្លេតនេះ?\n(កំណត់ត្រាចាស់នៅដដែលនៅមេ)')){ jset(LS_NAMES,jget(LS_NAMES,[]).filter(x=>x!==n)); jset(LS_LOG,logGet().filter(x=>x.staff!==n||!x.sent)); } drawMain(); return; }
   SEL=n; clearTimeout(doneT); drawMain(); window.scrollTo(0,0); };
@@ -131,6 +150,42 @@ window.attPunch=async act=>{
   drawLog(); clearTimeout(doneT); doneT=setTimeout(()=>{ if(!SEL) drawMain(); },3500);
   attFlush();
 };
+/* 🌴 / 🌓 form: the same one for staff (on the attendance page) and for the boss (in a dialog) */
+const offLog=()=>jget(LS_OFF,[]).filter(x=>x&&x.id);
+let OF=null;
+function offForm(act,boss){ OF={act,half:'',boss}; const t=ppToday();
+  return `<div class="att-form">${boss?`<label>បុគ្គលិក<select id="ao_n">${cfgGet().staff.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label><label>ប្រភេទ<select id="ao_a" onchange="attOffAct(this.value)"><option value="off">🌴 ឈប់ពេញថ្ងៃ</option><option value="half">🌓 ឈប់កន្លះថ្ងៃ</option></select></label>`:''}
+    <label>ថ្ងៃឈប់<input type="date" id="ao_d" value="${t}" ${boss?'':`min="${addDays(t,-OFF_BACK)}" max="${addDays(t,OFF_AHEAD)}"`} oninput="attOffDraw()"></label>
+    <div id="ao_h" class="${act==='half'?'':'hide'}"><b>ឈប់ពាក់កណ្ដាលណា? *</b><div class="att-half">${Object.entries(HALF).map(([k,v])=>`<button type="button" data-h="${k}" aria-pressed="false" onclick="attOffHalf('${k}')">${esc(v)}</button>`).join('')}</div></div>
+    <div id="ao_i"></div>
+    <label><span id="ao_wl"></span><textarea id="ao_w" rows="3" maxlength="300"></textarea></label>
+    <button type="button" class="btn big" id="ao_s" onclick="attOffSave()"></button></div>`; }
+window.attOff=act=>{ const box=$('attMain'); if(!SEL||!box) return; box.innerHTML=`<div class="att-sel">👤 ${esc(SEL)}</div><h2 style="text-align:center;margin:8px 0">${act==='half'?'🌓 ឈប់កន្លះថ្ងៃ':'🌴 Day Off'}</h2>${offForm(act,false)}<div class="row" style="justify-content:center"><button class="btn alt" onclick="attOffBack()">← ត្រលប់ក្រោយ</button></div>`; attOffDraw(); window.scrollTo(0,0); };
+window.attOffBack=()=>{ OF=null; drawMain(); };
+window.attOffAct=a=>{ OF.act=a; $('ao_h').classList.toggle('hide',a!=='half'); attOffDraw(); };
+window.attOffHalf=k=>{ OF.half=k; document.querySelectorAll('.att-half button').forEach(b=>{ const on=b.dataset.h===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); };
+window.attOffDraw=()=>{ const d=$('ao_d').value, ok=/^\d{4}-\d{2}-\d{2}$/.test(d), ban=ok&&offBan(d), half=OF.act==='half', n=ok?offCut({act:OF.act,date:d}):0;
+  $('ao_i').innerHTML=!ok?'':ban?`<div class="alert bad"><b>⛔ ថ្ងៃ${dayName(d)} ជាថ្ងៃដែលក្រុមហ៊ុនហាមឈប់</b><br>Day Off អនុញ្ញាតតែថ្ងៃអង្គារ ពុធ និងព្រហស្បតិ៍។ បើនៅតែឈប់ ការកាត់គិតទ្វេគុណ៖ <b>កាត់ ${n} ថ្ងៃ</b>។</div>`
+    :half?`<div class="alert warn">🌓 ថ្ងៃ${dayName(d)} — ឈប់កន្លះថ្ងៃ <b>កាត់កន្លះថ្ងៃ</b>។</div>`:`<div class="alert ok">✅ ថ្ងៃ${dayName(d)} — ក្រុមហ៊ុនអនុញ្ញាត Day Off។ <b>មិនកាត់ · គ្មានពិន័យ</b></div>`;
+  OF.need=!OF.boss&&(ban||half); $('ao_wl').textContent=OF.need?'ហេតុផល * (ចាំបាច់)':'ហេតុផល / ចំណាំ (បើមាន)';
+  const b=$('ao_s'); b.textContent=ban&&!half&&!OF.boss?'⛔ ខ្ញុំយល់ព្រម ឈប់ថ្ងៃហាមឃាត់':'✅ រក្សាទុក'; b.style.background=ban&&!OF.boss?'var(--bad)':''; };
+window.attOffSave=async()=>{ if(!OF) return; const n=OF.boss?$('ao_n').value:SEL, d=$('ao_d').value, why=$('ao_w').value.trim().slice(0,300), t=ppToday(); if(!n) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return alert('សូមជ្រើសថ្ងៃឈប់');
+  if(!OF.boss&&(d<addDays(t,-OFF_BACK)||d>addDays(t,OFF_AHEAD))) return alert(`សូមជ្រើសថ្ងៃចន្លោះពី ${fmtD(addDays(t,-OFF_BACK))} ដល់ ${fmtD(addDays(t,OFF_AHEAD))}`);
+  if(OF.act==='half'&&!OF.half) return alert('សូមជ្រើស៖ ឈប់ពាក់កណ្ដាលដំបូង ឬចុង');
+  if(OF.need&&!why){ $('ao_w').focus(); return alert('សូមសរសេរហេតុផល'); }
+  const now=new Date(), rec={type:'attend',staff:n,act:OF.act,...(OF.act==='half'?{half:OF.half}:{}),...(why?{why}:{}),date:d,time:pp(now).time,at:now.toISOString(),ci:d,ciAt:now.toISOString(),device:OF.boss?'មេ (កែ/បញ្ចូលដោយដៃ)':device(),...(OF.boss?{manual:true}:{})};
+  const old=(OF.boss?OFF:offLog()).find(x=>x.staff===n&&x.date===d); if(old&&!confirm(`${n} · ${fmtD(d)} មានរួចហើយ៖ ${offLbl(old)}\nប្ដូរទៅ៖ ${offLbl(rec)} ?`)) return;
+  if(OF.boss){ const b=$('ao_s'); b.disabled=true; b.textContent='⏳ កំពុងរក្សាទុក…';
+    try{ const j=await api('submit',{type:'attend',data:rec,key:bossKey()}); if(j&&j.pdfToken) api('savePdf',{id:j.id,token:j.pdfToken,type:'attend',pdf:''}).catch(()=>{}); OFFALL.push({...rec,_id:j.id}); offTidy(); closeDlg(); attBoss(); }
+    catch(e){ alert('រក្សាទុកមិនបាន៖ '+e.message); b.disabled=false; attOffDraw(); } return; }
+  const id=device()+'-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6), keep=addDays(t,-7);
+  jset(LS_OFF,[...offLog().filter(x=>(x.date>=keep||!x.sent)&&!(x.staff===n&&x.date===d&&x.sent)),{id,staff:n,act:rec.act,half:rec.half||'',date:d,at:rec.at,time:rec.time,sent:false}]);
+  const Q=jget(LS_Q,{}); Q[id]=rec; jset(LS_Q,Q); SEL=null; OF=null;
+  $('attMain').innerHTML=`<div class="att-done off">${esc(n)}<br>${esc(offLbl(rec))}<div style="font-size:16px;font-weight:400;margin-top:8px">ថ្ងៃ${dayName(d)} ${esc(fmtD(d))} · ${cutLbl(offCut(rec))}</div></div>`;
+  drawLog(); clearTimeout(doneT); doneT=setTimeout(()=>{ if(!SEL) drawMain(); },4500); attFlush(); };
+/* work.js: this person is leaving after half a shift today → the checklist may be sent before the normal end time (a night shift belongs to the evening it started) */
+window.ajHalfOut=n=>{ const p=pp(new Date()), y=addDays(p.date,-1); return offLog().some(x=>x.staff===n&&x.act==='half'&&x.half==='last'&&(x.date===p.date||(x.date===y&&p.time<'12:00'))); };
 let flushing=false;
 async function attFlush(){
   if(flushing||!navigator.onLine) return; flushing=true;
@@ -138,7 +193,7 @@ async function attFlush(){
     for(const [id,rec] of Object.entries(Q)){
       try{ const j=await api('submit',{type:'attend',data:rec,key:deviceKey()||bossKey()});
         if(j&&j.pdfToken) api('savePdf',{id:j.id,token:j.pdfToken,type:'attend',pdf:''}).catch(()=>{}); // attendance needs no PDF: use up the one-time ticket so it is not kept
-        const q=jget(LS_Q,{}); delete q[id]; jset(LS_Q,q); jset(LS_LOG,logGet().map(x=>x.id===id?{...x,sent:true}:x)); drawLog();
+        const q=jget(LS_Q,{}); delete q[id]; jset(LS_Q,q); jset(LS_LOG,logGet().map(x=>x.id===id?{...x,sent:true}:x)); jset(LS_OFF,offLog().map(x=>x.id===id?{...x,sent:true}:x)); drawLog();
       }catch(e){ if(/WRONG_PIN|NO_STAFF_PIN/.test(e.message)&&$('attLog')){ $('attLog').insertAdjacentHTML('afterbegin','<div class="alert bad">PIN បុគ្គលិកត្រូវបានប្ដូរ — សូមចុច 🔒 ហើយបញ្ចូល PIN ថ្មី។ ទិន្នន័យនៅក្នុងថេប្លេតនេះ មិនបាត់ទេ។</div>'); } break; }
     }
   } finally{ flushing=false; }
@@ -148,7 +203,20 @@ window.addEventListener('online',attFlush); setInterval(attFlush,60000);
 /* =====================================================================
    BOSS SIDE — tab 🕒 វត្តមាន
    ===================================================================== */
-let ATT=[], attM='', attS='';
+let ATT=[], OFFALL=[], OFF=[], attM='', attS='';
+/* one entry per person and day: the newest wins */
+function offTidy(){ const M=new Map(); [...OFFALL].sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(r=>M.set(r.staff+'|'+r.date,r)); OFF=[...M.values()].sort((a,b)=>b.date.localeCompare(a.date)); }
+const offOn=(n,d)=>OFF.find(x=>x.staff===n&&x.date===d);
+/* the half day of this shift, if any; a night shift that is entered after midnight belongs to the evening before */
+const halfOf=(s,sh)=>{ if(!OFF.length) return ''; const late=sh&&sh.start>='12:00'&&s.inT&&s.inT<'12:00', o=offOn(s.staff,late?addDays(s.date,-1):s.date); return o&&o.act==='half'?o.half:''; };
+/* payrep.js: days off of one month */
+window.ajOffMonth=m=>OFF.filter(r=>r.date.startsWith(m)).map(r=>({staff:r.staff,date:r.date,act:r.act,ban:offBan(r.date),cut:offCut(r),lbl:offLbl(r),why:r.why||''}));
+window.attOffBoss=()=>{ if(!cfgGet().staff.length) return alert('សូមបញ្ចូលឈ្មោះបុគ្គលិកក្នុង 👥 បុគ្គលិក & វេន ជាមុនសិន'); $('dT').textContent='🌴 បញ្ចូលថ្ងៃឈប់'; try{setDocBtns(null)}catch(e){} $('dB').innerHTML=offForm('off',true); if(attS) $('ao_n').value=attS; attOffDraw(); $('dlg').showModal(); };
+window.attOffDel=async i=>{ const r=OFFROWS[i]; if(!r||!confirm(`🗑 លុបថ្ងៃឈប់នេះ?\n${r.staff} · ${fmtD(r.date)} · ${offLbl(r)}\n(ទៅក្នុងធុងសំរាម — អាចយកមកវិញបាន)`)) return;
+  try{ for(const x of OFFALL.filter(y=>y.staff===r.staff&&y.date===r.date)){ await api('delete',{key:bossKey(),id:String(x._id)}); OFFALL=OFFALL.filter(y=>y!==x); } }catch(e){ alert('លុបមិនបាន៖ '+e.message); } offTidy(); attBoss(); };
+let OFFROWS=[];
+function drawOff(){ const el=$('attOffT'); if(!el) return; OFFROWS=OFF.filter(r=>r.date.startsWith(attM)&&(!attS||r.staff===attS));
+  el.innerHTML='<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ប្រភេទ</th><th>ហេតុផល</th><th>តាមច្បាប់</th><th class="att-noprint"></th></tr>'+(OFFROWS.map((r,i)=>{ const c=offCut(r); return `<tr><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}</td><td><b>${esc(r.staff)}</b></td><td class="${offBan(r.date)?'att-bad':c?'att-warn':'att-ok'}">${esc(offLbl(r))}${r.act==='half'&&offBan(r.date)?'<br>⛔ ថ្ងៃហាមឃាត់':''}${r.act==='off'&&ATT.some(a=>a.act==='in'&&a.staff===r.staff&&a.date===r.date)?'<br>⚠️ តែមាន Check In ថ្ងៃនេះ':''}</td><td>${esc(r.why||'—')}</td><td class="${c?'att-bad':'att-ok'}">${cutLbl(c)}${offBan(r.date)?' (×'+OFF_X+')':''}</td><td class="att-noprint"><button class="btn alt sm" onclick="attOffDel(${i})">🗑 លុប</button></td></tr>`; }).join('')||'<tr><td colspan="6" class="muted">គ្មានថ្ងៃឈប់ខែនេះ</td></tr>'); }
 function injectBoss(){
   if($('t-attend')||!$('tabs')) return;
   const pb=document.querySelector('#tabs button[data-t="payroll"]'); const b=document.createElement('button'); b.dataset.t='attend'; b.textContent='🕒 វត្តមាន';
@@ -160,12 +228,15 @@ function injectBoss(){
       <button class="btn sm" onclick="attCsv()">⬇️ CSV (Google Sheets)</button>
       <button class="btn alt sm" onclick="attPrint()">🖨 បោះពុម្ព / PDF</button>
       <button class="btn alt sm" onclick="attEdit(-1)">➕ បញ្ចូលដោយដៃ</button>
+      <button class="btn alt sm" onclick="attOffBoss()">🌴 បញ្ចូលថ្ងៃឈប់</button>
       <a class="btn alt sm" href="#f/attend" target="_blank" rel="noopener" style="text-decoration:none">🕒 បើកទំព័របុគ្គលិក</a></div>
     <details id="attCfgBox" class="card att-noprint" style="margin:12px 0"><summary style="cursor:pointer;font-weight:700;font-size:17px">👥 បុគ្គលិក &amp; វេន <span class="muted" id="attCfgSum" style="font-weight:400;font-size:14px"></span></summary><div id="attCfgBody" style="margin-top:10px"></div></details>
     <div id="attPrintArea">
       <h2 style="margin-top:6px">🟢 ថ្ងៃនេះ <span class="muted" id="attTodayD" style="font-size:14px;font-weight:400"></span></h2><div id="attWho" class="att-who"></div>
       <h2 id="attSumH">📊 សង្ខេបប្រចាំខែ</h2><div class="tw"><table id="attSum"></table></div>
       <p class="muted att-noprint" style="font-size:13px">មកយឺត = ចូលក្រោយម៉ោងចាប់ផ្ដើមវេន លើសពី ១០ នាទី · ចេញមុន = ចេញមុនម៉ោងបញ្ចប់វេន លើសពី ១០ នាទី</p>
+      <h2>🌴 ថ្ងៃឈប់ (Day Off · កន្លះថ្ងៃ)</h2><div class="tw"><table id="attOffT"></table></div>
+      <p class="muted" style="font-size:13px">Day Off អនុញ្ញាតថ្ងៃអង្គារ ពុធ ព្រហស្បតិ៍ = មិនកាត់ គ្មានពិន័យ · ឈប់កន្លះថ្ងៃ = កាត់កន្លះថ្ងៃ · ឈប់ថ្ងៃហាមឃាត់ (សុក្រ សៅរ៍ អាទិត្យ ច័ន្ទ) = កាត់ទ្វេគុណ។ មេជាអ្នកសម្រេចចំនួនប្រាក់ក្នុង Slip។</p>
       <h2>💵 វិភាគការកាត់ប្រាក់ (មិនគោរព Policy)</h2><div class="tw"><table id="attCut"></table></div>
       <p class="muted" style="font-size:13px">មកយឺត ក្នុងមួយលើក៖ ៥–១៥ នាទី $0.50 · ១៦–៣០ នាទី $1 · ៣១–៦០ នាទី $2 · លើស ៦០ នាទី $3។ នេះជាការគណនាសម្រាប់មេពិនិត្យ — មិនកាត់ប្រាក់ខែដោយស្វ័យប្រវត្តិទេ។ ការឈប់ និងខូចសម្ភារៈ បង្ហាញតែពេលមេបានសម្រេចកាត់ក្នុង «💬 សារ &amp; សំណើ» (រក្សាទុក ៦០ ថ្ងៃ)។</p>
       <h2>📅 លម្អិតប្រចាំថ្ងៃ</h2><div class="tw"><table id="attDays"></table></div>
@@ -222,11 +293,11 @@ function pairUp(list){ // list of punches of ONE staff → shifts
 function shifts(){ const by={}; ATT.forEach(r=>{(by[r.staff]=by[r.staff]||[]).push(r)}); return Object.values(by).flatMap(pairUp).sort((a,b)=>(b.date+(b.inT||b.outT)).localeCompare(a.date+(a.inT||a.outT))); }
 const wrapDiff=(t,ref)=>{ const a=toMin(t), b=toMin(ref); if(a==null||b==null) return null; return ((a-b+1440+720)%1440)-720; }; // minutes, works across midnight
 function shiftFor(s){ if(s.sStart) return {name:s.shift,start:s.sStart,end:s.sEnd}; const x=staffShift(s.staff); return x; }
-function lateMin(s){ const sh=shiftFor(s); if(!sh||!s.inT) return 0; const d=wrapDiff(s.inT,sh.start); return d!=null&&d>10&&d<6*60?d:0; }
-function earlyMin(s){ const sh=shiftFor(s); if(!sh||!s.outT||!s.inT) return 0; const d=wrapDiff(s.outT,sh.end); return d!=null&&d< -10&&d>-6*60?-d:0; }
+function lateMin(s){ const sh=shiftFor(s); if(!sh||!s.inT||halfOf(s,sh)==='first') return 0; const d=wrapDiff(s.inT,sh.start); return d!=null&&d>10&&d<6*60?d:0; }
+function earlyMin(s){ const sh=shiftFor(s); if(!sh||!s.outT||!s.inT||halfOf(s,sh)==='last') return 0; const d=wrapDiff(s.outT,sh.end); return d!=null&&d< -10&&d>-6*60?-d:0; }
 /* 💵 late deductions by the work-rules tiers, per late arrival (the "មកយឺត" column above still starts after 10 min) */
 const LATE_TIERS=[[5,15,.5],[16,30,1],[31,60,2],[61,359,3]];
-function lateTier(s){ const sh=shiftFor(s); if(!sh||!s.inT) return -1; const d=wrapDiff(s.inT,sh.start); return d==null?-1:LATE_TIERS.findIndex(t=>d>=t[0]&&d<=t[1]); }
+function lateTier(s){ const sh=shiftFor(s); if(!sh||!s.inT||halfOf(s,sh)==='first') return -1; const d=wrapDiff(s.inT,sh.start); return d==null?-1:LATE_TIERS.findIndex(t=>d>=t[0]&&d<=t[1]); }
 /* 📊 payrep.js: one month of shifts with the same late / early rules as this tab */
 window.ajAttMonth=m=>shifts().filter(s=>String(s.date).startsWith(m)).map(s=>{ const i=lateTier(s), sh=shiftFor(s); return {staff:s.staff,date:s.date,inT:s.inT||'',outT:s.outT||'',outAt:s.outAt||'',min:s.min||0,miss:s.miss||'',late:i>=0?wrapDiff(s.inT,sh.start):0,lateA:i>=0?LATE_TIERS[i][2]:0,early:earlyMin(s)}; });
 function drawCut(MS,names){ const box=$('attCut'); if(!box) return; const $$=n=>'$'+n.toFixed(2);
@@ -239,7 +310,7 @@ function drawCut(MS,names){ const box=$('attCut'); if(!box) return; const $$=n=>
   box.innerHTML='<tr><th>បុគ្គលិក</th><th>យឺត ៥–១៥ ន.</th><th>១៦–៣០ ន.</th><th>៣១–៦០ ន.</th><th>លើស ៦០ ន.</th><th>សរុបមកយឺត</th><th>មេបានសម្រេចកាត់</th></tr>'+(rows.length?rows.join('')+`<tr><td colspan="5"><b>សរុបមកយឺតទាំងអស់</b></td><td><b>${$$(all)}</b></td><td></td></tr>`:'<tr><td colspan="7" class="muted">គ្មានទិន្នន័យខែនេះ</td></tr>'); }
 window.attBoss=function(){
   if(!$('t-attend')) return;
-  const months=[...new Set([ppToday().slice(0,7),...ATT.map(r=>String(r.date||'').slice(0,7))])].filter(Boolean).sort().reverse();
+  const months=[...new Set([ppToday().slice(0,7),...[...ATT,...OFF].map(r=>String(r.date||'').slice(0,7))])].filter(Boolean).sort().reverse();
   const mSel=$('attM'); const cur=mSel.value||attM||months[0]; mSel.innerHTML=months.map(m=>`<option value="${m}">${esc(fmtD(m))}</option>`).join(''); mSel.value=cur; attM=cur;
   const cfgNames=cfgGet().staff.map(x=>x.name); const staffAll=[...new Set([...cfgNames,...ATT.map(r=>r.staff)])];
   const sSel=$('attS'); const cs=sSel.value; sSel.innerHTML='<option value="">បុគ្គលិកទាំងអស់</option>'+staffAll.map(n=>`<option>${esc(n)}</option>`).join(''); sSel.value=staffAll.includes(cs)?cs:''; attS=sSel.value;
@@ -247,7 +318,7 @@ window.attBoss=function(){
   /* today */
   const t=ppToday(); $('attTodayD').textContent='ថ្ងៃ'+dayName(t)+' '+fmtD(t);
   const tod=SH.filter(s=>s.date===t||s.outDate===t||s.miss==='working');
-  const chips=staffAll.map(n=>{ const s=tod.filter(x=>x.staff===n); if(!s.length) return `<span class="att-chip">⚪ ${esc(n)} — មិនទាន់មក</span>`;
+  const chips=staffAll.map(n=>{ const s=tod.filter(x=>x.staff===n); const of=offOn(n,t); if(!s.length&&of) return `<span class="att-chip">${esc(offLbl(of))} — ${esc(n)}</span>`; if(!s.length) return `<span class="att-chip">⚪ ${esc(n)} — មិនទាន់មក</span>`;
     const w=s.find(x=>x.miss==='working'); if(w) return `<span class="att-chip in">🟢 ${esc(n)} — កំពុងធ្វើការ តាំងពី ${esc(w.inT)}</span>`;
     const l=s[0]; return `<span class="att-chip">🏁 ${esc(n)} — ${l.inT?esc(l.inT):'?'} → ${l.outT?esc(l.outT):'?'}</span>`; });
   $('attWho').innerHTML=chips.join('')||'<span class="muted">មិនទាន់មានកំណត់ត្រា។ ឲ្យបុគ្គលិកបើកលីង 🕒 (ផ្ទាំង លីងថេប្លេត) ហើយចុចឈ្មោះខ្លួនឯង។</span>';
@@ -258,7 +329,7 @@ window.attBoss=function(){
   $('attSumH').textContent='📊 សង្ខេបខែ '+fmtD(attM);
   $('attSum').innerHTML=`<tr><th>បុគ្គលិក</th><th>ថ្ងៃធ្វើការ</th><th>ម៉ោងសរុប</th><th>មធ្យម/ថ្ងៃ</th><th>មកយឺត</th><th>ចេញមុន</th><th>ភ្លេចចុច</th><th>វេន</th></tr>`+
     (Object.keys(sum).length?Object.entries(sum).map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td>${o.days.size}</td><td>${hm(o.min)}</td><td>${o.days.size?hmShort(o.min/o.days.size):'—'}</td><td class="${o.late?'att-warn':''}">${o.late?o.late+' ដង ('+o.lateMin+' នាទី)':'—'}</td><td class="${o.early?'att-warn':''}">${o.early?o.early+' ដង':'—'}</td><td class="${o.miss?'att-bad':''}">${o.miss?o.miss+' ដង':'—'}</td><td class="muted">${esc(shiftLbl(staffShift(n))||'—')}</td></tr>`).join(''):'<tr><td colspan="8" class="muted">គ្មានទិន្នន័យខែនេះ</td></tr>');
-  drawCut(MS,Object.keys(sum));
+  drawOff(); drawCut(MS,Object.keys(sum));
   ROWS=[]; $('attDays').innerHTML=`<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ចូល</th><th>ចេញ</th><th>វេន</th><th>ម៉ោងធ្វើការ</th><th>ស្ថានភាព</th><th class="att-noprint"></th></tr>`+
     (MS.length?MS.map(s=>{ const lm=lateMin(s), em=earlyMin(s); const sh=shiftFor(s);
       const warn=[lm?`⏰ យឺត ${lm} នាទី`:'',em?`↩️ ចេញមុន ${em} នាទី`:''].filter(Boolean).join(' · ');
@@ -324,7 +395,8 @@ window.attPrint=()=>{
 const _renderAll=window.renderAll;
 window.renderAll=renderAll=function(){
   if(Array.isArray(S.forms)&&S.forms.some(r=>r.type==='attend')){ const seen=new Set(); // same tap sent twice (slow internet) → keep one
-    ATT=S.forms.filter(r=>r.type==='attend'&&r.staff&&r.at).filter(r=>{ const k=r.staff+'|'+r.act+'|'+r.at; if(seen.has(k)) return false; seen.add(k); return true; });
+    ATT=S.forms.filter(r=>r.type==='attend'&&r.staff&&r.at&&!isOff(r)).filter(r=>{ const k=r.staff+'|'+r.act+'|'+r.at; if(seen.has(k)) return false; seen.add(k); return true; });
+    OFFALL=S.forms.filter(r=>r.type==='attend'&&r.staff&&r.at&&isOff(r)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')); offTidy();
     S.forms=S.forms.filter(r=>r.type!=='attend'); }
   _renderAll.apply(this,arguments); injectBoss(); attBoss();
 };
