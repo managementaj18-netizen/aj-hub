@@ -91,6 +91,9 @@ const css=document.createElement('style'); css.textContent=`
 .wk-warn{border:2px solid var(--bad);border-left-width:8px;background:var(--badbg);color:var(--ink,inherit);border-radius:12px;padding:12px 14px;margin:10px 0}
 .wk-warn h4{margin:0 0 6px;color:var(--bad);font-size:18px}.wk-warn ul{margin:6px 0;padding-left:20px}.wk-warn .sig{margin-top:8px;font-weight:700}
 .wk-rem{border:2px solid #d9a400;border-left-width:8px;background:#fff9e0;color:#222;border-radius:12px;padding:12px 14px;margin:10px 0}.wk-rem h4{margin:0 0 6px;color:#7a5b00;font-size:18px}
+.wk-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
+.wk-names button{min-height:58px;padding:12px 10px;border:2px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--ink);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.wk-names button.on{border-color:var(--ok);background:var(--okbg)}.wk-names button.oth{font-size:15px;font-weight:400;border-style:dashed}.wk-names.miss button{border-color:var(--bad)}
 .wk-pop{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.5);overflow:auto;padding:16px;display:flex}.wk-pop>div{max-width:620px;width:100%;margin:auto;background:#fff;border-radius:16px;padding:14px}
 .wk-praise{border:2px solid var(--ok,#1a7f37);border-left-width:8px;background:#eaf7ee;color:#123;border-radius:12px;padding:12px 14px;margin:10px 0}.wk-praise h4{margin:0 0 6px;color:var(--ok,#1a7f37);font-size:18px}.wk-praise .sig{margin-top:8px;font-weight:700}
 .wk-row.wk-warnrow{border:2px solid var(--bad);background:var(--badbg)}.wk-ftag{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:#fbeeed;color:var(--bad);font-weight:700;font-size:13px}.wk-wtag{display:block;margin-top:6px;color:var(--bad);font-weight:700;font-size:14px}
@@ -135,7 +138,7 @@ function drawMain(){
   const G=groupsOf(), R=roomLists();
   if(!G.length&&!R.length){ box.innerHTML=`<div class="alert warn">មេមិនទាន់កំណត់បញ្ជីការងារទេ។</div>`; return; }
   const WARNS=activeWarns(), wl=new Set(WARNS.flatMap(x=>[x.list,...(x.lists||[])]));
-  const PR=activePraise(); box.innerHTML=`<div class="muted" style="text-align:right;font-size:11px;margin-bottom:-14px">v32 · 🔴${WARNS.length} · 🌟${PR.length} · ${window.WK_LOAD||'…'} · fb ${Object.keys(wcfg().fb||{}).length}/${Object.values(wcfg().fb||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0)}/${Object.values(wcfg().fb||{}).flat().filter(x=>x&&x.warn).length}</div><h2 style="margin-top:6px">${esc(DEFS.work.full)}</h2>${msgs}
+  const PR=activePraise(); box.innerHTML=`<div class="muted" style="text-align:right;font-size:11px;margin-bottom:-14px">v33 · 🔴${WARNS.length} · 🌟${PR.length} · ${window.WK_LOAD||'…'} · fb ${Object.keys(wcfg().fb||{}).length}/${Object.values(wcfg().fb||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0)}/${Object.values(wcfg().fb||{}).flat().filter(x=>x&&x.warn).length}</div><h2 style="margin-top:6px">${esc(DEFS.work.full)}</h2>${msgs}
   <div style="text-align:center;font-weight:600;margin-bottom:4px">👇 ជ្រើសវេន / ផ្នែករបស់អ្នក</div>
   <div class="wk-names">${G.map((g,i)=>`<button class="wk-n ${g.lists.every(l=>sent.has(l.id))?'done':''}" onclick="wkGroup(${i})"><b>${unlockedG(g)?'':'🔒 '}${esc(g.k)}</b><small>${g.lists.length>1?g.lists.length+' បែប':g.lists[0].tasks.length+' ការងារ'}</small></button>`).join('')}</div>
   ${R.length?`<h3 style="margin:18px 0 8px">🚪 ឆែកបន្ទប់</h3><div class="wk-names">${R.map(l=>`<button class="wk-n" onclick="wkPickList('${esc(l.id)}')"><b>${esc(titleOf(l))}</b><small>${l.tasks.length} ចំណុច</small></button>`).join('')}</div>`:''}`;
@@ -205,7 +208,9 @@ const remKey=x=>String(x.ref)+'|'+String(x.at);
 function near1(a,b){ if(a===b) return true; if(Math.min(a.length,b.length)<7||Math.abs(a.length-b.length)>1||a[0]!==b[0]) return false;
   let i=0; while(i<a.length&&a[i]===b[i]) i++; const A=a.slice(i), B=b.slice(i);
   return A.slice(1)===B.slice(1)||A.slice(1)===B||A===B.slice(1); }
-const remId=n=>{ const al=wcfg().alias||{}; return nmKey(al[nk(n)]||n); };
+/* another spelling → the linked main name (💬 alias, or the links the boss saved in ប្រាក់ខែ) */
+const linkOf=n=>{ const w=wcfg(), k=nk(n); return (w.repAlias||{})[k]||(w.alias||{})[k]||n; };
+const remId=n=>nmKey(linkOf(n));
 const remFor=(n,x)=>{ const k=remId(n); return k.length>=2&&[x.staff,...(Array.isArray(x.names)?x.names:[])].some(m=>{ const y=remId(m); return !!y&&near1(k,y); }); };
 function activeRems(n){ const w=wcfg(), lim=Date.now()-REM_DAYS*864e5, out=[]; if(!String(n||'').trim()) return out;
   Object.keys(w.fb).forEach(s=>fbOf(s).forEach(x=>{ if(x&&x.rem&&x.m&&!(x.warn>0)&&Date.parse(x.at)>=lim){ const y={...x,staff:s}; if(remFor(n,y)) out.push(y); } }));
@@ -240,7 +245,7 @@ const openAt=E=>{ const b=tMin(E)-END_WIN; const m=(b+1440)%1440; return String(
 function drawForm(box){
   const li=listById(LIST); if(!li){ LIST=null; return drawMain(); } const T=li.tasks;
   box.innerHTML=`<h2 style="margin-top:6px">${esc(titleOf(li))}</h2>
-  <div class="fg"><label>ឈ្មោះរបស់អ្នក *<input id="wk_name" oninput="wkMine()" autocomplete="off" value="${esc(jget(LS_LAST,''))}" placeholder="វាយឈ្មោះពេញរបស់អ្នក"></label><label>ថ្ងៃទី<input type="date" id="wk_d" value="${esc(DATE)}"></label></div><div id="wk_letters"></div>
+  <div id="wk_pick"></div><div class="fg"><label id="wk_nameL">ឈ្មោះរបស់អ្នក *<input id="wk_name" oninput="wkMine()" autocomplete="off" placeholder="វាយឈ្មោះពេញរបស់អ្នក"></label><label>ថ្ងៃទី<input type="date" id="wk_d" value="${esc(DATE)}"></label></div><div id="wk_letters"></div>
   ${li.room?`<div class="fg"><label>លេខបន្ទប់ *<input id="wk_room" inputmode="text" placeholder="ឧ. 201"></label><label>ស្ថានភាពបន្ទប់បន្ទាប់ពីឆែក *<select id="wk_rs"><option value="">— ជ្រើស —</option>${ROOM_STATUS.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label></div><h3>⚠️ បញ្ហាដែលរកឃើញ (បើមាន)</h3><div class="row" style="gap:8px">${ROOM_ISSUES.map((x,i)=>`<label class="wk-iss"><input type="checkbox" value="${i}" style="width:auto;margin:0"> ${esc(x)}</label>`).join('')}</div><h3>បញ្ជីពិនិត្យបន្ទប់</h3>`:''}
   ${li.room?'':'<div id="wk_end"></div>'}
   ${T.length?wkRows(T.filter(x=>!isMnt(x)),''):`<div class="alert warn">មេមិនទាន់កំណត់ការងារក្នុងបញ្ជីនេះទេ។</div>`}
@@ -251,8 +256,18 @@ function drawForm(box){
   <h3>✍️ ហត្ថលេខា / Signature *</h3><div class="sigwrap"><canvas id="wk_sig"></canvas><div class="ph">✍️ ស៊ីញ៉េនៅទីនេះ / Sign here</div></div>
   <div class="row" style="margin-top:8px"><button class="btn alt sm" onclick="sigClear('wk_sig')">លុប / Clear</button></div>
   <div class="nav2"><button class="btn alt" onclick="wkBack()">← ត្រលប់ក្រោយ</button><button class="btn big" id="wkSend" onclick="wkSubmit()">✅ ផ្ញើរបាយការណ៍</button></div><div id="wk_early"></div>`;
+  drawPick(); if(!staffList().length) AC().load(deviceKey()||bossKey()).then(()=>{ if($('wk_pick')&&!$('wk_name').value&&staffList().length) drawPick(); });
   initSig('wk_sig'); setTimeout(()=>sigResize('wk_sig'),30); wkMine(); fineTags(li);
 }
+/* 👤 staff tap their name (the list in 🕒 វត្តមាន) instead of typing it, so one person always has one spelling. Nobody is chosen beforehand: tablets are shared.
+   Typing stays for a person who is not in the list yet, and when the list could not be loaded. */
+function drawPick(){ const S=staffList(), el=$('wk_pick'); if(!el) return; $('wk_nameL').classList.toggle('hide',S.length>0); if(!S.length){ el.innerHTML=''; return; }
+  el.innerHTML=`<h3 style="margin-bottom:4px">👤 ចុចជ្រើសឈ្មោះរបស់អ្នក *</h3><div class="wk-names" id="wk_names">${S.map((x,i)=>`<button type="button" aria-pressed="false" onclick="wkPickName(${i})">${esc(x.name)}</button>`).join('')}<button type="button" class="oth" aria-pressed="false" onclick="wkPickName(-1)">✏️ ឈ្មោះខ្ញុំមិនមានក្នុងបញ្ជី</button></div>`; }
+window.wkPickName=i=>{ const x=staffList()[i], e=$('wk_name'); if(!e) return; $('wk_names').classList.remove('miss');
+  document.querySelectorAll('#wk_names button').forEach((b,j,L)=>{ const on=i<0?j===L.length-1:j===i; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  $('wk_nameL').classList.toggle('hide',!!x); e.value=x?x.name:''; if(!x) e.focus(); wkMine(); };
+/* a typed spelling that belongs to someone in the list is saved under the name in the list */
+const pickedName=v=>{ const n=canon(linkOf(v)), k=nmKey(n); if(!k) return n; const s=staffList().find(x=>nmKey(x.name)===k)||staffList().find(x=>near1(nmKey(x.name),k)); return s?s.name:n; };
 /* 💵 night checklists: the fine (page 2 of the work rules) next to each task, and the most this list can cost, before staff tick anything */
 function fineTags(li){ if(!window.ajFine) return; const got=new Map();
   const FL=ajFineList(li.tasks.map(t=>t.t),li.group||li.name); li.tasks.forEach((t,i)=>{ const f=FL[i]; if(!f) return; got.set(f.id,f.a); const el=document.querySelector('#wr_'+t.id+' .wk-t');
@@ -260,7 +275,7 @@ function fineTags(li){ if(!window.ajFine) return; const got=new Map();
   if(!got.size) return; const sum=[...got.values()].reduce((a,b)=>a+b,0), first=document.querySelector('#wkBody .wk-row,.wk-row');
   if(first) first.insertAdjacentHTML('beforebegin',`<div class="alert warn" style="margin:8px 0">💵 ការងារណាមិនបានធ្វើ ដោយគ្មានមូលហេតុសមស្រប ត្រូវពិន័យតាមតម្លៃក្បែរការងារនោះ (តាម «📜 ច្បាប់ការងារ» សន្លឹកទី ២)។ បើមិនធ្វើទាំងអស់ ពិន័យអតិបរមា <b>$${sum.toFixed(2)}</b> ក្នុងមួយវេន។ ការងារមួយដែលមានច្រើនបន្ទាត់ គិតពិន័យតែម្ដង។</div>`); }
 const nmKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9\u1780-\u17ff]/g,'');
-const sameName=(a,b)=>{ const x=nmKey(canon(a)), y=nmKey(canon(b)); return x.length>=3&&y.length>=3&&(x===y||x.includes(y)||y.includes(x)); };
+const sameName=(a,b)=>{ const x=nmKey(canon(linkOf(a))), y=nmKey(canon(linkOf(b))); return x.length>=3&&y.length>=3&&(x===y||x.includes(y)||y.includes(x)); };
 window.wkMine=()=>{ const box=$('wk_letters'), li=listById(LIST); if(!box||!li) return; const n=($('wk_name')||{}).value||''; if(!li.room) endNote(li,n.trim());
   document.querySelectorAll('.wk-wtag').forEach(e=>e.remove()); document.querySelectorAll('.wk-warnrow').forEach(e=>e.classList.remove('wk-warnrow'));
   const W=activeWarns(li.id).filter(x=>sameName(n,x.staff));
@@ -272,11 +287,11 @@ window.wkSet=(id,v)=>{ const o=ANS[id]||(ANS[id]={v:'',n:''}); o.v=v; const row=
   row.querySelectorAll('.wk-b button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); const i=$('wn_'+id); i.classList.toggle('hide',v!=='n'); if(v==='n') i.focus(); };
 window.wkNote=(id,v)=>{ (ANS[id]||(ANS[id]={v:'',n:''})).n=v; };
 window.wkSubmit=async()=>{
-  const li=listById(LIST), T=li?li.tasks:[], date=($('wk_d').value||DATE||today()), n=canon($('wk_name').value);
+  const li=listById(LIST), T=li?li.tasks:[], date=($('wk_d').value||DATE||today()), n=pickedName($('wk_name').value);
   { const E0=li&&!li.room?endFor(n,li.id):'', t0=pp(new Date()).time, box=$('wk_early');
     if(box) box.innerHTML=''; if(E0&&isEarly(t0,E0)){ const msg=`⏰ មិនទាន់ដល់ម៉ោងចុចផ្ញើទេ — ម៉ោងចេញ ${E0} · ផ្ញើបានចាប់ពីម៉ោង ${openAt(E0)} (ឥឡូវម៉ោង ${t0})។ ការងារដែលធីករួច នៅដដែល — កុំបិទទំព័រ។`;
       if(box){ box.innerHTML=`<div class="alert warn" style="margin:8px 0;border:2px solid var(--bad);color:var(--bad);font-weight:700">${esc(msg)}</div>`; box.scrollIntoView({block:'center'}); } return alert(msg); } }
-  if(!n){ $('wk_name').focus(); return alert('សូមវាយឈ្មោះរបស់អ្នក'); }
+  if(!n){ const P=$('wk_names'), typing=!$('wk_nameL').classList.contains('hide'); if(typing) $('wk_name').focus(); else { P.classList.add('miss'); P.scrollIntoView({block:'center'}); } return alert(typing?'សូមវាយឈ្មោះរបស់អ្នក':'សូមចុចជ្រើសឈ្មោះរបស់អ្នក'); }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return alert('សូមដាក់ថ្ងៃ');
   if(!T.length) return alert('មេមិនទាន់កំណត់ការងារក្នុងបញ្ជីនេះ');
   const room=li.room?($('wk_room').value||'').trim().slice(0,20):'', rs=li.room?$('wk_rs').value:'';
