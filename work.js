@@ -448,6 +448,11 @@ const fineOf=(r,t)=>{ if(!window.ajFineList) return null; let m=FCACHE.get(r); i
 const usd=n=>'$'+(Number(n)||0).toFixed(2);
 function fineStat(r){ const no=new Map(), yes=new Map(), mk=(REV[r._id]||{}).marks||{}; tasksOf(r).forEach(t=>{ const f=fineOf(r,t), m=mk[t.id]||{}; if(f&&((r.items||{})[t.id]||{}).v==='n') no.set(f.id,f.a); if(m.f>0) yes.set(String(m.fi),Number(m.f)); });
   const s=x=>[...x.values()].reduce((a,b)=>a+b,0); return {no:no.size,noA:s(no),yes:yes.size,yesA:s(yes)}; }
+/* 📊 payrep.js: one month of reports, reduced to what the staff report shows */
+window.ajWorkMonth=m=>WORK.filter(r=>String(r.date).startsWith(m)).map(r=>{ const rv=REV[r._id], mk=(rv&&rv.marks)||{}, T=tasksOf(r), a=t=>(r.items||{})[t.id]||{}, F=new Map();
+  T.forEach(t=>{ const x=mk[t.id]||{}; if(x.f>0&&!F.has(String(x.fi))) F.set(String(x.fi),{t:t.t,a:Number(x.f)}); });
+  return {staff:r.staff,date:r.date,time:r.time||'',at:r.at,name:lnOf(r),rev:!!rv,warn:(rv&&rv.warn)||0,not:T.filter(t=>a(t).v==='n').map(t=>({t:t.t,n:a(t).n||''})),
+    bad:T.filter(t=>(mk[t.id]||{}).m==='bad').map(t=>({t:t.t,n:mk[t.id].n||''})),fines:[...F.values()],early:earlyOf(r),alone:wrongAlone(r,WORK)}; });
 function drawFineSum(MS){ const el=$('wkFine'); if(!el) return; const R={}; MS.forEach(r=>{ const f=fineStat(r); if(!f.no&&!f.yes) return; const o=R[r.staff]=R[r.staff]||{no:0,noA:0,yes:0,yesA:0}; for(const k in o) o[k]+=f[k]; });
   const E=Object.entries(R), T=E.reduce((a,[,o])=>[a[0]+o.noA,a[1]+o.yesA],[0,0]);
   el.innerHTML='<tr><th>បុគ្គលិក</th><th>✖ មិនបាន (ចំណុច)</th><th>បើពិន័យទាំងអស់</th><th>មេបានពិន័យ (ចំណុច)</th><th>ប្រាក់ពិន័យ</th></tr>'+(E.length?E.map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td>${o.no||'—'}</td><td class="muted">${usd(o.noA)}</td><td>${o.yes||'—'}</td><td class="${o.yesA?'wk-bad':''}"><b>${usd(o.yesA)}</b></td></tr>`).join('')+`<tr><td colspan="2"><b>សរុប</b></td><td class="muted">${usd(T[0])}</td><td></td><td><b>${usd(T[1])}</b></td></tr>`:'<tr><td colspan="5" class="muted">គ្មានទិន្នន័យខែនេះ</td></tr>'); }
