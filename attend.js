@@ -86,6 +86,7 @@ td.att-bad{color:var(--bad);font-weight:600}td.att-warn{color:var(--warn);font-w
 .att-offb button,.att-half button{font:inherit;font-weight:700;font-size:17px;padding:14px 8px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}
 .att-offb button small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:3px}
 .att-half{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}.att-half button{font-size:15px}.att-half button.on{border-color:var(--ok);background:var(--okbg)}
+.att-days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.att-days button{font:inherit;font-weight:700;padding:10px 4px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}.att-days button small{display:block;font-weight:400;color:var(--mute)}.att-days button.on{border-color:var(--ok);background:var(--okbg)}
 .att-form{display:grid;gap:12px;max-width:520px;margin:10px auto}
 .att-done.off{background:var(--okbg);color:var(--ok)}
 .att-shift{width:92px!important;padding:4px 6px!important}
@@ -113,6 +114,7 @@ function attRender(){
   drawMain(); drawLog(); attFlush();
   cfgLoad(deviceKey()||bossKey()).then(ok=>{ if(ok&&!SEL&&$('attMain')&&!$('attMain').querySelector('.att-done')) drawMain(); });
 }
+const offSoon=n=>{ const t=ppToday(), x=offLog().filter(o=>o.staff===n&&o.date>=t).sort((a,b)=>a.date.localeCompare(b.date)||String(b.at).localeCompare(String(a.at)))[0]; return x?`<br>${esc(offLbl(x).split(' ')[0])} ${x.date===t?'ឈប់ថ្ងៃនេះ':'ឈប់ '+esc(dayName(x.date)+' '+fmtD(x.date))}`:''; };
 function drawMain(){
   const box=$('attMain'); if(!box) return; const N=names();
   if(SEL){ const inNow=isIn(SEL), l=lastOf(SEL);
@@ -122,7 +124,7 @@ function drawMain(){
     <div class="row" style="justify-content:center"><button class="btn alt" onclick="attBack()">← ត្រលប់ក្រោយ</button></div>`; return; }
   if(!N.length){ box.innerHTML=`<div class="alert warn">មិនទាន់មានឈ្មោះបុគ្គលិកទេ។ មេបញ្ចូលឈ្មោះ និងវេន នៅ <b>ទំព័រមេ → 🕒 វត្តមាន → 👥 បុគ្គលិក &amp; វេន</b> ហើយឈ្មោះនឹងចេញនៅទីនេះដោយខ្លួនឯង។</div>`; return; }
   const btn=n=>{ const i=isIn(n), l=lastOf(n);
-    return `<button class="att-n ${i?'in':''}" onclick="attPick(this.dataset.n)" data-n="${esc(n)}"><b>${esc(n)}</b><small>${i?'🟢 កំពុងធ្វើការ · '+esc(l.time):(l&&l.date===ppToday()?'ចេញ '+esc(l.time):'—')}</small></button>`; };
+    return `<button class="att-n ${i?'in':''}" onclick="attPick(this.dataset.n)" data-n="${esc(n)}"><b>${esc(n)}</b><small>${i?'🟢 កំពុងធ្វើការ · '+esc(l.time):(l&&l.date===ppToday()?'ចេញ '+esc(l.time):'—')}${offSoon(n)}</small></button>`; };
   const C=cfgGet(); let html='';
   if(C.staff.length){ const groups=C.shifts.map(sh=>[shiftLbl(sh),N.filter(n=>{const x=staffShift(n);return x&&x.id===sh.id})]); groups.push(['ផ្សេងៗ',N.filter(n=>{const x=staffShift(n);return !x||!C.shifts.some(h=>h.id===x.id)})]);
     html=groups.filter(g=>g[1].length).map(g=>`<h3 style="margin:14px 0 8px">${esc(g[0])}</h3><div class="att-names">${g[1].map(btn).join('')}</div>`).join(''); }
@@ -138,12 +140,24 @@ window.attPick=n=>{ if(editNames){ if(confirm('លុបឈ្មោះ "'+n+'" 
 window.attBack=()=>{ SEL=null; drawMain(); };
 window.attAddName=()=>{ const v=(prompt('ឈ្មោះបុគ្គលិក (ឧ. ម៉ើត)')||'').trim().replace(/\s+/g,' ').slice(0,40); if(!v) return; const A=jget(LS_NAMES,[]); if(!A.includes(v)) A.push(v); jset(LS_NAMES,A); editNames=false; drawMain(); };
 window.attToggleEdit=()=>{ editNames=!editNames; SEL=null; drawMain(); };
-window.attPunch=async act=>{
-  const n=SEL; if(!n) return; const l=lastOf(n);
+/* 🏁 check out before the shift ends (more than 10 min) → a reason first, then the check out is saved with it */
+const EARLY_OUT=10;
+function outEarly(n){ const sh=staffShift(n); if(!sh||!sh.end) return 0; const d=wrapDiff(pp(new Date()).time,sh.end); return d!=null&&d< -EARLY_OUT&&(isIn(n)||d>-6*60)?-d:0; }
+const halfLast=n=>{ const d=onShift(n)||ppToday(); return offLog().some(x=>x.staff===n&&x.act==='half'&&x.half==='last'&&x.date===d); };
+function drawOutWhy(n,m){ const sh=staffShift(n);
+  $('attMain').innerHTML=`<div class="att-sel">👤 ${esc(n)}</div><h2 style="text-align:center;margin:8px 0">🏁 ចេញមុនម៉ោង</h2><div class="att-form"><div class="alert warn">⏰ ម៉ោងចេញរបស់អ្នក <b>${esc(sh.end)}</b> — នៅសល់ <b>${hm(m)}</b> ទៀត។ សូមសរសេរហេតុផលសិន ទើប Check Out បាន។</div>
+    <label>ហេតុផលដែលចេញមុនម៉ោង * (ចាំបាច់)<textarea id="ao_why" rows="3" maxlength="300"></textarea></label>
+    <button type="button" class="btn big" onclick="attOutWhy()">🏁 ផ្ញើហេតុផល &amp; Check Out</button></div>
+    <div class="row" style="justify-content:center"><button class="btn alt" onclick="drawAttMain()">← ត្រលប់ក្រោយ</button></div>`; window.scrollTo(0,0); $('ao_why').focus({preventScroll:true}); }
+window.drawAttMain=()=>drawMain();
+window.attOutWhy=()=>{ const w=$('ao_why').value.trim().slice(0,300); if(w.length<3){ $('ao_why').focus(); return alert('សូមសរសេរហេតុផលដែលចេញមុនម៉ោង'); } attPunch('out',w); };
+window.attPunch=async (act,why)=>{
+  const n=SEL; if(!n) return; const l=lastOf(n), early=act==='out'?outEarly(n):0;
+  if(early&&!why&&!halfLast(n)) return drawOutWhy(n,early);
   if(l&&l.act===act&&(Date.now()-new Date(l.at))<12*3600e3){ if(!confirm(`${n} បាន${act==='in'?'ចូល':'ចេញ'}រួចហើយ ម៉ោង ${l.time}។\nចង់កត់${act==='in'?'ចូល':'ចេញ'}ម្ដងទៀតមែនទេ?`)) return; }
   const now=new Date(), p=pp(now); const id=device()+'-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6);
-  const sh=staffShift(n); const rec={type:'attend',staff:n,act,at:now.toISOString(),date:p.date,time:p.time,ci:p.date,device:device(),ciAt:now.toISOString(),...(sh?{shift:sh.name,shiftStart:sh.start,shiftEnd:sh.end}:{})};
-  const L=logGet(); L.push({id,staff:n,act,at:rec.at,date:p.date,time:p.time,sent:false}); jset(LS_LOG,L);
+  const sh=staffShift(n); const rec={type:'attend',staff:n,act,...(why?{why}:{}),at:now.toISOString(),date:p.date,time:p.time,ci:p.date,device:device(),ciAt:now.toISOString(),...(sh?{shift:sh.name,shiftStart:sh.start,shiftEnd:sh.end}:{})};
+  const L=logGet(); L.push({id,staff:n,act,...(why?{why}:{}),at:rec.at,date:p.date,time:p.time,sent:false}); jset(LS_LOG,L);
   const Q=jget(LS_Q,{}); Q[id]=rec; jset(LS_Q,Q);
   SEL=null; const box=$('attMain');
   box.innerHTML=`<div class="att-done ${act}">${act==='in'?'✅':'🏁'} ${esc(n)}<br>${act==='in'?'ចូលធ្វើការ':'ចេញពីការងារ'} ម៉ោង ${esc(p.time)}<div style="font-size:15px;font-weight:400;margin-top:8px">${act==='in'?'សូមឲ្យធ្វើការបានល្អ!':'អរគុណ! សម្រាកឲ្យបានល្អ'}</div></div>`;
@@ -153,9 +167,14 @@ window.attPunch=async act=>{
 /* 🌴 / 🌓 form: the same one for staff (on the attendance page) and for the boss (in a dialog) */
 const offLog=()=>jget(LS_OFF,[]).filter(x=>x&&x.id);
 let OF=null;
-function offForm(act,boss){ OF={act,half:'',boss}; const t=ppToday();
+const offNext=()=>{ const t=ppToday(), L=[]; for(let i=0;i<=OFF_AHEAD&&L.length<6;i++){ const d=addDays(t,i); if(!offBan(d)) L.push(d); } return L; };
+window.attOffDay=d=>{ $('ao_d').value=d; attOffDraw(); };
+/* half day while on shift: the day the shift started (a night shift goes past midnight) */
+const onShift=n=>isIn(n)?lastOf(n).date:'';
+function offForm(act,boss){ OF={act,half:'',boss}; const t=ppToday(), quick=!boss&&act==='off', d0=quick?'':boss?t:(onShift(SEL)||t);
   return `<div class="att-form">${boss?`<label>បុគ្គលិក<select id="ao_n">${cfgGet().staff.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label><label>ប្រភេទ<select id="ao_a" onchange="attOffAct(this.value)"><option value="off">🌴 ឈប់ពេញថ្ងៃ</option><option value="half">🌓 ឈប់កន្លះថ្ងៃ</option></select></label>`:''}
-    <label>ថ្ងៃឈប់<input type="date" id="ao_d" value="${t}" ${boss?'':`min="${addDays(t,-OFF_BACK)}" max="${addDays(t,OFF_AHEAD)}"`} oninput="attOffDraw()"></label>
+    ${quick?`<div><b>👇 ជ្រើសថ្ងៃ Day Off ដែលក្រុមហ៊ុនដាក់ឱ្យ *</b><div class="att-days">${offNext().map(d=>`<button type="button" data-d="${d}" onclick="attOffDay('${d}')">${esc(dayName(d))}<small>${esc(fmtD(d))}</small></button>`).join('')}</div></div>`:''}
+    <label>${quick?'ឬជ្រើសថ្ងៃផ្សេង':'ថ្ងៃឈប់'}<input type="date" id="ao_d" value="${d0}" ${boss?'':`min="${addDays(t,-OFF_BACK)}" max="${addDays(t,OFF_AHEAD)}"`} oninput="attOffDraw()"></label>
     <div id="ao_h" class="${act==='half'?'':'hide'}"><b>ឈប់ពាក់កណ្ដាលណា? *</b><div class="att-half">${Object.entries(HALF).map(([k,v])=>`<button type="button" data-h="${k}" aria-pressed="false" onclick="attOffHalf('${k}')">${esc(v)}</button>`).join('')}</div></div>
     <div id="ao_i"></div>
     <label><span id="ao_wl"></span><textarea id="ao_w" rows="3" maxlength="300"></textarea></label>
@@ -163,12 +182,15 @@ function offForm(act,boss){ OF={act,half:'',boss}; const t=ppToday();
 window.attOff=act=>{ const box=$('attMain'); if(!SEL||!box) return; box.innerHTML=`<div class="att-sel">👤 ${esc(SEL)}</div><h2 style="text-align:center;margin:8px 0">${act==='half'?'🌓 ឈប់កន្លះថ្ងៃ':'🌴 Day Off'}</h2>${offForm(act,false)}<div class="row" style="justify-content:center"><button class="btn alt" onclick="attOffBack()">← ត្រលប់ក្រោយ</button></div>`; attOffDraw(); window.scrollTo(0,0); };
 window.attOffBack=()=>{ OF=null; drawMain(); };
 window.attOffAct=a=>{ OF.act=a; $('ao_h').classList.toggle('hide',a!=='half'); attOffDraw(); };
-window.attOffHalf=k=>{ OF.half=k; document.querySelectorAll('.att-half button').forEach(b=>{ const on=b.dataset.h===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); };
+window.attOffHalf=k=>{ OF.half=k; attOffDraw(); document.querySelectorAll('.att-half button').forEach(b=>{ const on=b.dataset.h===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); };
+/* leaving now for the second half of the shift: saving also checks out */
+const outNow=d=>!OF.boss&&OF.act==='half'&&OF.half==='last'&&!!d&&onShift(SEL)===d;
 window.attOffDraw=()=>{ const d=$('ao_d').value, ok=/^\d{4}-\d{2}-\d{2}$/.test(d), ban=ok&&offBan(d), half=OF.act==='half', n=ok?offCut({act:OF.act,date:d}):0;
+  document.querySelectorAll('.att-days button').forEach(b=>{ const on=b.dataset.d===d; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
   $('ao_i').innerHTML=!ok?'':ban?`<div class="alert bad"><b>⛔ ថ្ងៃ${dayName(d)} ជាថ្ងៃដែលក្រុមហ៊ុនហាមឈប់</b><br>Day Off អនុញ្ញាតតែថ្ងៃអង្គារ ពុធ និងព្រហស្បតិ៍។ បើនៅតែឈប់ ការកាត់គិតទ្វេគុណ៖ <b>កាត់ ${n} ថ្ងៃ</b>។</div>`
     :half?`<div class="alert warn">🌓 ថ្ងៃ${dayName(d)} — ឈប់កន្លះថ្ងៃ <b>កាត់កន្លះថ្ងៃ</b>។</div>`:`<div class="alert ok">✅ ថ្ងៃ${dayName(d)} — ក្រុមហ៊ុនអនុញ្ញាត Day Off។ <b>មិនកាត់ · គ្មានពិន័យ</b></div>`;
   OF.need=!OF.boss&&(ban||half); $('ao_wl').textContent=OF.need?'ហេតុផល * (ចាំបាច់)':'ហេតុផល / ចំណាំ (បើមាន)';
-  const b=$('ao_s'); b.textContent=ban&&!half&&!OF.boss?'⛔ ខ្ញុំយល់ព្រម ឈប់ថ្ងៃហាមឃាត់':'✅ រក្សាទុក'; b.style.background=ban&&!OF.boss?'var(--bad)':''; };
+  const b=$('ao_s'); b.textContent=ban&&!half&&!OF.boss?'⛔ ខ្ញុំយល់ព្រម ឈប់ថ្ងៃហាមឃាត់':outNow(d)?'✅ រក្សាទុក & 🏁 Check Out':'✅ រក្សាទុក'; b.style.background=ban&&!OF.boss?'var(--bad)':''; };
 window.attOffSave=async()=>{ if(!OF) return; const n=OF.boss?$('ao_n').value:SEL, d=$('ao_d').value, why=$('ao_w').value.trim().slice(0,300), t=ppToday(); if(!n) return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return alert('សូមជ្រើសថ្ងៃឈប់');
   if(!OF.boss&&(d<addDays(t,-OFF_BACK)||d>addDays(t,OFF_AHEAD))) return alert(`សូមជ្រើសថ្ងៃចន្លោះពី ${fmtD(addDays(t,-OFF_BACK))} ដល់ ${fmtD(addDays(t,OFF_AHEAD))}`);
@@ -181,11 +203,11 @@ window.attOffSave=async()=>{ if(!OF) return; const n=OF.boss?$('ao_n').value:SEL
     catch(e){ alert('រក្សាទុកមិនបាន៖ '+e.message); b.disabled=false; attOffDraw(); } return; }
   const id=device()+'-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6), keep=addDays(t,-7);
   jset(LS_OFF,[...offLog().filter(x=>(x.date>=keep||!x.sent)&&!(x.staff===n&&x.date===d&&x.sent)),{id,staff:n,act:rec.act,half:rec.half||'',date:d,at:rec.at,time:rec.time,sent:false}]);
-  const Q=jget(LS_Q,{}); Q[id]=rec; jset(LS_Q,Q); SEL=null; OF=null;
+  const Q=jget(LS_Q,{}); Q[id]=rec; jset(LS_Q,Q); if(outNow(d)){ OF=null; attPunch('out',why); return; } SEL=null; OF=null;
   $('attMain').innerHTML=`<div class="att-done off">${esc(n)}<br>${esc(offLbl(rec))}<div style="font-size:16px;font-weight:400;margin-top:8px">ថ្ងៃ${dayName(d)} ${esc(fmtD(d))} · ${cutLbl(offCut(rec))}</div></div>`;
   drawLog(); clearTimeout(doneT); doneT=setTimeout(()=>{ if(!SEL) drawMain(); },4500); attFlush(); };
 /* work.js: this person is leaving after half a shift today → the checklist may be sent before the normal end time (a night shift belongs to the evening it started) */
-window.ajHalfOut=n=>{ const p=pp(new Date()), y=addDays(p.date,-1); return offLog().some(x=>x.staff===n&&x.act==='half'&&x.half==='last'&&(x.date===p.date||(x.date===y&&p.time<'12:00'))); };
+window.ajHalfOut=n=>{ const p=pp(new Date()), y=addDays(p.date,-1), l=lastOf(n); if(l&&l.act==='out'&&l.why&&Date.now()-new Date(l.at)<6*36e5) return true; return offLog().some(x=>x.staff===n&&x.act==='half'&&x.half==='last'&&(x.date===p.date||(x.date===y&&p.time<'12:00'))); };
 let flushing=false;
 async function attFlush(){
   if(flushing||!navigator.onLine) return; flushing=true;
@@ -284,7 +306,7 @@ function pairUp(list){ // list of punches of ONE staff → shifts
   const P=[...list].sort((a,b)=>String(a.at).localeCompare(String(b.at))); const out=[]; let open=null;
   for(const r of P){
     if(r.act==='in'){ if(open) out.push({...open,miss:'out'}); open={staff:r.staff,date:r.date,inT:r.time,inAt:r.at,inId:r._id,dev:r.device,shift:r.shift,sStart:r.shiftStart,sEnd:r.shiftEnd}; }
-    else { if(open&&(new Date(r.at)-new Date(open.inAt))<20*3600e3){ out.push({...open,outT:r.time,outAt:r.at,outDate:r.date,outId:r._id,min:(new Date(r.at)-new Date(open.inAt))/6e4}); open=null; }
+    else { if(open&&(new Date(r.at)-new Date(open.inAt))<20*3600e3){ out.push({...open,outT:r.time,outAt:r.at,outDate:r.date,outId:r._id,outWhy:r.why||'',min:(new Date(r.at)-new Date(open.inAt))/6e4}); open=null; }
       else { if(open){ out.push({...open,miss:'out'}); open=null; } out.push({staff:r.staff,date:r.date,outT:r.time,outAt:r.at,outId:r._id,miss:'in',dev:r.device,shift:r.shift,sStart:r.shiftStart,sEnd:r.shiftEnd}); } }
   }
   if(open){ const stillOn=(Date.now()-new Date(open.inAt))<20*3600e3; out.push({...open,miss:stillOn?'working':'out'}); }
@@ -294,12 +316,12 @@ function shifts(){ const by={}; ATT.forEach(r=>{(by[r.staff]=by[r.staff]||[]).pu
 const wrapDiff=(t,ref)=>{ const a=toMin(t), b=toMin(ref); if(a==null||b==null) return null; return ((a-b+1440+720)%1440)-720; }; // minutes, works across midnight
 function shiftFor(s){ if(s.sStart) return {name:s.shift,start:s.sStart,end:s.sEnd}; const x=staffShift(s.staff); return x; }
 function lateMin(s){ const sh=shiftFor(s); if(!sh||!s.inT||halfOf(s,sh)==='first') return 0; const d=wrapDiff(s.inT,sh.start); return d!=null&&d>10&&d<6*60?d:0; }
-function earlyMin(s){ const sh=shiftFor(s); if(!sh||!s.outT||!s.inT||halfOf(s,sh)==='last') return 0; const d=wrapDiff(s.outT,sh.end); return d!=null&&d< -10&&d>-6*60?-d:0; }
+function earlyMin(s){ const sh=shiftFor(s); if(!sh||!s.outT||!s.inT||halfOf(s,sh)==='last') return 0; const d=wrapDiff(s.outT,sh.end); return d!=null&&d< -10&&d>(s.outWhy?-12:-6)*60?-d:0; }
 /* 💵 late deductions by the work-rules tiers, per late arrival (the "មកយឺត" column above still starts after 10 min) */
 const LATE_TIERS=[[5,15,.5],[16,30,1],[31,60,2],[61,359,3]];
 function lateTier(s){ const sh=shiftFor(s); if(!sh||!s.inT||halfOf(s,sh)==='first') return -1; const d=wrapDiff(s.inT,sh.start); return d==null?-1:LATE_TIERS.findIndex(t=>d>=t[0]&&d<=t[1]); }
 /* 📊 payrep.js: one month of shifts with the same late / early rules as this tab */
-window.ajAttMonth=m=>shifts().filter(s=>String(s.date).startsWith(m)).map(s=>{ const i=lateTier(s), sh=shiftFor(s); return {staff:s.staff,date:s.date,inT:s.inT||'',outT:s.outT||'',outAt:s.outAt||'',min:s.min||0,miss:s.miss||'',late:i>=0?wrapDiff(s.inT,sh.start):0,lateA:i>=0?LATE_TIERS[i][2]:0,early:earlyMin(s)}; });
+window.ajAttMonth=m=>shifts().filter(s=>String(s.date).startsWith(m)).map(s=>{ const i=lateTier(s), sh=shiftFor(s); return {staff:s.staff,date:s.date,inT:s.inT||'',outT:s.outT||'',outAt:s.outAt||'',min:s.min||0,miss:s.miss||'',late:i>=0?wrapDiff(s.inT,sh.start):0,lateA:i>=0?LATE_TIERS[i][2]:0,early:earlyMin(s),why:s.outWhy||''}; });
 function drawCut(MS,names){ const box=$('attCut'); if(!box) return; const $$=n=>'$'+n.toFixed(2);
   const R={}; names.forEach(n=>R[n]={t:[0,0,0,0],dec:[]}); MS.forEach(s=>{ const i=lateTier(s); if(i>=0&&R[s.staff]) R[s.staff].t[i]++; });
   const w=cfgGet().work; const key=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '); const al=w.alias||{}; const main=x=>key(al[key(x)]||x);
@@ -321,6 +343,7 @@ window.attBoss=function(){
   const chips=staffAll.map(n=>{ const s=tod.filter(x=>x.staff===n); const of=offOn(n,t); if(!s.length&&of) return `<span class="att-chip">${esc(offLbl(of))} — ${esc(n)}</span>`; if(!s.length) return `<span class="att-chip">⚪ ${esc(n)} — មិនទាន់មក</span>`;
     const w=s.find(x=>x.miss==='working'); if(w) return `<span class="att-chip in">🟢 ${esc(n)} — កំពុងធ្វើការ តាំងពី ${esc(w.inT)}</span>`;
     const l=s[0]; return `<span class="att-chip">🏁 ${esc(n)} — ${l.inT?esc(l.inT):'?'} → ${l.outT?esc(l.outT):'?'}</span>`; });
+  OFF.filter(o=>o.date>t&&o.date<=addDays(t,14)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(o=>chips.push(`<span class="att-chip">📅 ${esc(o.staff)} — ${esc(offLbl(o).split(' — ')[0])} ${esc(dayName(o.date)+' '+fmtD(o.date))}</span>`));
   $('attWho').innerHTML=chips.join('')||'<span class="muted">មិនទាន់មានកំណត់ត្រា។ ឲ្យបុគ្គលិកបើកលីង 🕒 (ផ្ទាំង លីងថេប្លេត) ហើយចុចឈ្មោះខ្លួនឯង។</span>';
   /* month */
   const MS=SH.filter(s=>String(s.date).startsWith(attM)&&(!attS||s.staff===attS));
@@ -332,7 +355,7 @@ window.attBoss=function(){
   drawOff(); drawCut(MS,Object.keys(sum));
   ROWS=[]; $('attDays').innerHTML=`<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ចូល</th><th>ចេញ</th><th>វេន</th><th>ម៉ោងធ្វើការ</th><th>ស្ថានភាព</th><th class="att-noprint"></th></tr>`+
     (MS.length?MS.map(s=>{ const lm=lateMin(s), em=earlyMin(s); const sh=shiftFor(s);
-      const warn=[lm?`⏰ យឺត ${lm} នាទី`:'',em?`↩️ ចេញមុន ${em} នាទី`:''].filter(Boolean).join(' · ');
+      const warn=[lm?`⏰ យឺត ${lm} នាទី`:'',em?`↩️ ចេញមុន ${em} នាទី${s.outWhy?' — '+esc(s.outWhy):''}`:''].filter(Boolean).join(' · ');
       const st=s.miss==='working'?`<td class="att-ok">🟢 កំពុងធ្វើការ${lm?' · ⏰ យឺត '+lm+' នាទី':''}</td>`:s.miss==='out'?'<td class="att-bad">⚠️ ភ្លេច Check Out</td>':s.miss==='in'?'<td class="att-bad">⚠️ គ្មាន Check In</td>':warn?`<td class="att-warn">${warn}</td>`:'<td class="att-ok">✅ ត្រឹមត្រូវ</td>';
       const ri=ROWS.push(s)-1;
       return `<tr><td>${esc(dayName(s.date))} ${esc(fmtD(s.date))}</td><td><b>${esc(s.staff)}</b></td><td>${esc(s.inT||'—')}</td><td>${esc(s.outT||'—')}${s.outDate&&s.outDate!==s.date?' <small class="muted">(ថ្ងៃបន្ទាប់)</small>':''}</td><td class="muted">${sh?esc(sh.name||''):'—'}</td><td>${s.min?hm(s.min):'—'}</td>${st}<td class="att-noprint"><button class="btn sm" onclick="attEdit(${ri})">✏️ កែ</button></td></tr>`; }).join(''):'<tr><td colspan="8" class="muted">គ្មានទិន្នន័យ</td></tr>');
@@ -382,8 +405,8 @@ window.attEditDel=async()=>{ const s=window._attEditRow; if(!s) return;
 window.attCsv=()=>{
   const MS=shifts().filter(s=>String(s.date).startsWith(attM)&&(!attS||s.staff===attS)).reverse();
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Date','Day','Staff','Shift','Check In','Check Out','Hours','Minutes','Status','Late (min)','Left early (min)']].concat(MS.map(s=>[s.date,dayName(s.date),s.staff,(shiftFor(s)||{}).name||'',s.inT||'',s.outT||'',s.min?hmShort(s.min):'',Math.round(s.min||0),
-    s.miss==='working'?'Working':s.miss==='out'?'Missing check-out':s.miss==='in'?'Missing check-in':'OK',lateMin(s)||'',earlyMin(s)||'']));
+  const rows=[['Date','Day','Staff','Shift','Check In','Check Out','Hours','Minutes','Status','Late (min)','Left early (min)','Reason']].concat(MS.map(s=>[s.date,dayName(s.date),s.staff,(shiftFor(s)||{}).name||'',s.inT||'',s.outT||'',s.min?hmShort(s.min):'',Math.round(s.min||0),
+    s.miss==='working'?'Working':s.miss==='out'?'Missing check-out':s.miss==='in'?'Missing check-in':'OK',lateMin(s)||'',earlyMin(s)||'',s.outWhy||'']));
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`AJ-Attendance-${attM}${attS?'-'+attS:''}.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500); };
 window.attPrint=()=>{

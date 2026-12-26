@@ -240,7 +240,7 @@ function staffEnd(n){ const c=AC().get()||{}, al=(c.work||{}).alias||{}, m=nk(al
   const sh=(c.shifts||[]).find(x=>x.id===s.shift); const e=s.end||(sh&&sh.end)||''; return e?{e,who:s.name}:null; }
 const halfOut=n=>!!(n&&window.ajHalfOut&&ajHalfOut(n)); /* 🌓 leaving after half a shift (🕒 attendance) → no end-time limit */
 const endFor=(n,id)=>{ const s=n&&staffEnd(n); return s?s.e:endOf(id); };
-function endNote(li,n){ const el=$('wk_end'); if(!el) return; if(halfOut(n)){ el.innerHTML='<div class="alert ok" style="margin:8px 0">🌓 អ្នកបានចុច «ឈប់កន្លះថ្ងៃ» — ផ្ញើរបាយការណ៍បានពេលចេញ។ ការងារដែលមិនទាន់ដល់ម៉ោង ចុច «— មិនពាក់ព័ន្ធ»។</div>'; return; } const s=n&&staffEnd(n), E=s?s.e:endOf(li.id);
+function endNote(li,n){ const el=$('wk_end'); if(!el) return; if(halfOut(n)){ el.innerHTML='<div class="alert ok" style="margin:8px 0">🌓 អ្នកបានកត់ហេតុផលចេញមុនម៉ោងហើយ — ផ្ញើរបាយការណ៍បានឥឡូវ។ ការងារដែលមិនទាន់ដល់ម៉ោង ចុច «— មិនពាក់ព័ន្ធ»។</div>'; return; } const s=n&&staffEnd(n), E=s?s.e:endOf(li.id);
   el.innerHTML=E?`<div class="alert ok" style="margin:8px 0">⏰ ម៉ោងចេញ${s?' របស់ <b>'+esc(s.who)+'</b> (តាម 🕒 វត្តមាន)':''} <b>${esc(E)}</b> — ផ្ញើរបាយការណ៍បានចាប់ពីម៉ោង <b>${esc(openAt(E))}</b> (មុនម៉ោងចេញ ${END_WIN} នាទី)។ ធីកការងារតាមម៉ោងដែលបានធ្វើពិតប្រាកដ។</div>`:''; }
 const openAt=E=>{ const b=tMin(E)-END_WIN; const m=(b+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
 function drawForm(box){
@@ -290,7 +290,7 @@ window.wkNote=(id,v)=>{ (ANS[id]||(ANS[id]={v:'',n:''})).n=v; };
 window.wkSubmit=async()=>{
   const li=listById(LIST), T=li?li.tasks:[], date=($('wk_d').value||DATE||today()), n=pickedName($('wk_name').value);
   { const E0=li&&!li.room&&!halfOut(n)?endFor(n,li.id):'', t0=pp(new Date()).time, box=$('wk_early');
-    if(box) box.innerHTML=''; if(E0&&isEarly(t0,E0)){ const msg=`⏰ មិនទាន់ដល់ម៉ោងចុចផ្ញើទេ — ម៉ោងចេញ ${E0} · ផ្ញើបានចាប់ពីម៉ោង ${openAt(E0)} (ឥឡូវម៉ោង ${t0})។ ការងារដែលធីករួច នៅដដែល — កុំបិទទំព័រ។`;
+    if(box) box.innerHTML=''; if(E0&&isEarly(t0,E0)){ const msg=`⏰ មិនទាន់ដល់ម៉ោងចុចផ្ញើទេ — ម៉ោងចេញ ${E0} · ផ្ញើបានចាប់ពីម៉ោង ${openAt(E0)} (ឥឡូវម៉ោង ${t0})។ ការងារដែលធីករួច នៅដដែល — កុំបិទទំព័រ។ បើត្រូវចេញមុនម៉ោង សូម Check Out ក្នុង «🕒 វត្តមាន» ហើយសរសេរហេតុផលសិន។`;
       if(box){ box.innerHTML=`<div class="alert warn" style="margin:8px 0;border:2px solid var(--bad);color:var(--bad);font-weight:700">${esc(msg)}</div>`; box.scrollIntoView({block:'center'}); } return alert(msg); } }
   if(!n){ const P=$('wk_names'), typing=!$('wk_nameL').classList.contains('hide'); if(typing) $('wk_name').focus(); else { P.classList.add('miss'); P.scrollIntoView({block:'center'}); } return alert(typing?'សូមវាយឈ្មោះរបស់អ្នក':'សូមចុចជ្រើសឈ្មោះរបស់អ្នក'); }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return alert('សូមដាក់ថ្ងៃ');

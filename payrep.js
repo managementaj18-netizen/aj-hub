@@ -90,7 +90,7 @@ window.payRep=(name,m)=>{ m=/^\d{4}-\d{2}$/.test(m||'')?m:month(); const n=main(
     <div class="grid">${[['ថ្ងៃធ្វើការ',days],['ម៉ោងសរុប',Math.floor(mins/60)+'h '+String(Math.round(mins%60)).padStart(2,'0')],['មកយឺត',o.late.length+' ដង'],['ចេញមុន',o.early.length+' ដង'],['Day Off',o.offN+' ថ្ងៃ'],['ការងារខុស',o.bad.length],['ពិន័យ (មេសម្រេច)',usd(o.fineA)]].map(([l,v])=>`<div class="card stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
     <h2>⏰ វត្តមាន</h2>
     ${o.A.length?(o.late.length?tbl(['ថ្ងៃ','ចូល','យឺត','តម្លៃតាមច្បាប់'],o.late.map(x=>`<tr><td>${day(x.date)}</td><td>${esc(x.inT)}</td><td class="pr-w">${x.late} នាទី</td><td>${usd(x.lateA)}</td></tr>`).concat(`<tr><td colspan="3"><b>សរុប</b></td><td><b>${usd(o.lateA)}</b></td></tr>`)):none('មិនមានមកយឺត')):'<p class="muted">គ្មានកំណត់ត្រាវត្តមានខែនេះ</p>'}
-    ${o.early.length?`<p><b>↩️ ចេញមុនម៉ោង៖</b> ${o.early.map(x=>`${day(x.date)} (${x.early} នាទី)`).join(' · ')}</p>`:''}
+    ${o.early.length?`<p><b>↩️ ចេញមុនម៉ោង៖</b> ${o.early.map(x=>`${day(x.date)} (${x.early} នាទី${x.why?' — '+esc(x.why):''})`).join(' · ')}</p>`:''}
     ${o.miss.length?`<p><b>⚠️ ភ្លេចចុច៖</b> ${o.miss.map(x=>`${day(x.date)} (${x.miss==='out'?'Check Out':'Check In'})`).join(' · ')}</p>`:''}
     ${o.O.length?`<h2>🌴 ថ្ងៃឈប់</h2>`+tbl(['ថ្ងៃ','ប្រភេទ','ហេតុផល','តាមច្បាប់'],o.O.map(x=>`<tr><td>${day(x.date)}</td><td>${esc(x.lbl)}${x.act==='half'&&x.ban?' · ⛔ ថ្ងៃហាមឃាត់':''}</td><td>${esc(x.why||'—')}</td><td class="${x.cut?'pr-r':'pr-g'}">${x.cut?'កាត់ '+x.cut+' ថ្ងៃ':'មិនកាត់'}</td></tr>`)):''}
     <h2>📋 ការងារខុស (មេត្រួតឃើញ)</h2>
