@@ -135,7 +135,7 @@ function drawMain(){
   const G=groupsOf(), R=roomLists();
   if(!G.length&&!R.length){ box.innerHTML=`<div class="alert warn">មេមិនទាន់កំណត់បញ្ជីការងារទេ។</div>`; return; }
   const WARNS=activeWarns(), wl=new Set(WARNS.flatMap(x=>[x.list,...(x.lists||[])]));
-  const PR=activePraise(); box.innerHTML=`<div class="muted" style="text-align:right;font-size:11px;margin-bottom:-14px">v31 · 🔴${WARNS.length} · 🌟${PR.length} · ${window.WK_LOAD||'…'} · fb ${Object.keys(wcfg().fb||{}).length}/${Object.values(wcfg().fb||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0)}/${Object.values(wcfg().fb||{}).flat().filter(x=>x&&x.warn).length}</div><h2 style="margin-top:6px">${esc(DEFS.work.full)}</h2>${msgs}
+  const PR=activePraise(); box.innerHTML=`<div class="muted" style="text-align:right;font-size:11px;margin-bottom:-14px">v32 · 🔴${WARNS.length} · 🌟${PR.length} · ${window.WK_LOAD||'…'} · fb ${Object.keys(wcfg().fb||{}).length}/${Object.values(wcfg().fb||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0)}/${Object.values(wcfg().fb||{}).flat().filter(x=>x&&x.warn).length}</div><h2 style="margin-top:6px">${esc(DEFS.work.full)}</h2>${msgs}
   <div style="text-align:center;font-weight:600;margin-bottom:4px">👇 ជ្រើសវេន / ផ្នែករបស់អ្នក</div>
   <div class="wk-names">${G.map((g,i)=>`<button class="wk-n ${g.lists.every(l=>sent.has(l.id))?'done':''}" onclick="wkGroup(${i})"><b>${unlockedG(g)?'':'🔒 '}${esc(g.k)}</b><small>${g.lists.length>1?g.lists.length+' បែប':g.lists[0].tasks.length+' ការងារ'}</small></button>`).join('')}</div>
   ${R.length?`<h3 style="margin:18px 0 8px">🚪 ឆែកបន្ទប់</h3><div class="wk-names">${R.map(l=>`<button class="wk-n" onclick="wkPickList('${esc(l.id)}')"><b>${esc(titleOf(l))}</b><small>${l.tasks.length} ចំណុច</small></button>`).join('')}</div>`:''}`;
@@ -475,6 +475,10 @@ window.wkReview=i=>{
 function paintMark(id){ const w=$('wm_'+id); if(!w) return; const m=(RV.marks[id]||{}).m; w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==='fine'?(RV.marks[id]||{}).f>0:b.dataset.m===m)); const n=$('wmn_'+id); if(n) n.classList.toggle('hide',m!=='bad'); }
 window.wkMark=(id,m)=>{ const o=RV.marks[id]||(RV.marks[id]={}); if(o.m===m) delete RV.marks[id]; else o.m=m; paintMark(id); };
 window.wkMarkNote=(id,v)=>{ (RV.marks[id]||(RV.marks[id]={})).n=v; };
+/* replaced reviews are removed only after the settings are saved: the server's delete holds its lock ~30 s and setAttCfg gives up after 20 s */
+const OLDRV={};
+async function rvTidy(ref,j){ if(j&&j.pdfToken) await api('savePdf',{id:j.id,token:j.pdfToken,type:'workreview',pdf:''}).catch(()=>{});
+  const L=OLDRV[ref]||[]; while(L.length){ const id=L[0]; try{ await api('delete',{key:bossKey(),id}); }catch(e){ return; } L.shift(); } }
 window.wkRvSave=async()=>{
   const {r,old}=RV; const marks={}; tasksOf(r).forEach(t=>{ const m=RV.marks[t.id]; if(m&&m.m) marks[t.id]={m:m.m,...(m.m==='bad'&&m.n?{n:String(m.n).trim().slice(0,300)}:{}),...(m.f>0?{f:m.f,fi:m.fi}:{})}; });
   const comment=($('wk_cm').value||'').trim().slice(0,CM_MAX); const rem=!!(comment&&($('wk_rem')||{}).checked), names=(($('wk_rnames')||{}).value||'').split(/[,،\n]/).map(x=>x.trim().slice(0,40)).filter(Boolean).slice(0,6); const warn=Math.max(0,Math.min(3,parseInt(($('wk_warn')||{}).value,10)||0));
@@ -484,14 +488,14 @@ window.wkRvSave=async()=>{
   try{
     const bad=tasksOf(r).map((t,i)=>[t,i]).filter(([t])=>marks[t.id]&&marks[t.id].m==='bad').map(([t,i])=>'ចំណុចទី '+(i+1)+' : '+t.t+(marks[t.id].n?' — មេ៖ '+marks[t.id].n:''));
     const rec={type:'workreview',ref:String(r._id),staff:r.staff,date:r.date,shift:r.shift||'',shiftName:r.shiftName||'',list:r.list||'',listName:lnOf(r),marks,comment,warn,at:new Date().toISOString(),ci:r.date,ciAt:new Date().toISOString(),device:'មេ'};
-    const j=await api('submit',{type:'workreview',data:rec,key:bossKey()}); if(j&&j.pdfToken) api('savePdf',{id:j.id,token:j.pdfToken,type:'workreview',pdf:''}).catch(()=>{});
-    if(old&&old._id) api('delete',{key:bossKey(),id:String(old._id)}).catch(()=>{});
-    REV[r._id]={...rec,_id:j.id};
+    const j=await api('submit',{type:'workreview',data:rec,key:bossKey()});
+    if(old&&old._id) (OLDRV[r._id]=OLDRV[r._id]||[]).push(String(old._id));
+    REV[r._id]={...rec,_id:j.id}; RV.old=REV[r._id]; // a retry replaces this one
     let kept=true;
     const badIds=tasksOf(r).filter(t=>marks[t.id]&&marks[t.id].m==='bad').map(t=>t.id);
     if(comment||bad.length||warn){ const w=wcfg(); const a=(w.fb[r.staff]=Array.isArray(w.fb[r.staff])?w.fb[r.staff]:[]).filter(x=>!(x.ref===String(r._id)));
       a.unshift({ref:String(r._id),d:r.date,s:lnOf(r),m:comment,bad,at:rec.at,...(warn?{warn,list:r.list||'',badIds}:rem?{rem:1,...(names.length?{names}:{})}:{})}); w.fb[r.staff]=a.slice(0,10); kept=await pushCfg(); }
-    closeDlg(); wkBoss(); if(!kept) alert(NOKEEP);
+    closeDlg(); wkBoss(); rvTidy(r._id,j); if(!kept) alert(NOKEEP);
   }catch(e){ alert('រក្សាទុកមិនបាន៖ '+e.message); btn.disabled=false; btn.textContent='💾 រក្សាទុកការត្រួតពិនិត្យ'; }
 };
 /* ---------- 📤 forward one report (print / PDF / share the text) ---------- */
@@ -544,7 +548,7 @@ const _renderAll=window.renderAll;
 window.renderAll=renderAll=function(){
   if(Array.isArray(S.forms)&&S.forms.some(r=>r.type==='work'||r.type==='workreview')){ const seen=new Set();
     WORK=S.forms.filter(r=>r.type==='work'&&r.staff&&r.at).filter(r=>{ const k=r.staff+'|'+r.shift+'|'+r.at; if(seen.has(k)) return false; seen.add(k); return true; });
-    REV={}; S.forms.filter(r=>r.type==='workreview'&&r.ref).sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(r=>{ REV[r.ref]=r; });
+    REV={}; S.forms.filter(r=>r.type==='workreview'&&r.ref).sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(r=>{ const o=REV[r.ref], L=OLDRV[r.ref]=OLDRV[r.ref]||[]; if(o&&o._id&&!L.includes(String(o._id))) L.push(String(o._id)); REV[r.ref]=r; });
     S.workRecs=WORK; S.forms=S.forms.filter(r=>r.type!=='work'&&r.type!=='workreview'); }
   _renderAll.apply(this,arguments); injectBoss(); wkBoss();
 };
