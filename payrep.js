@@ -23,6 +23,7 @@ const same=(a,b)=>nk(main(a))===nk(main(b));
 const curMonth=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Phnom_Penh',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
 const month=()=>($('prM')&&$('prM').value)||curMonth();
 const att=m=>window.ajAttMonth?ajAttMonth(m):[], work=m=>window.ajWorkMonth?ajWorkMonth(m):[];
+const offs=m=>window.ajOffMonth?ajOffMonth(m):[];
 const kmDigits=s=>String(s||'').replace(/[០-៩]/g,d=>'០១២៣៤៥៦៧៨៩'.indexOf(d));
 /* "5", "$5", "5$", "៥" → 5; "១ ថ្ងៃ" and other words → null (the boss types the amount) */
 const amt=s=>{ const m=kmDigits(s).trim().match(/^\$?\s*(\d+(?:\.\d+)?)\s*\$?$/); return m?Number(m[1]):null; };
@@ -30,14 +31,15 @@ function decisions(m){ const D=new Map(), add=(id,who,at,cut,charge,txt)=>{ if(!
   (Array.isArray(W().msg)?W().msg:[]).forEach(x=>{ if(x&&x.at) add(String(x.id),x.who,x.at,x.pay==='cut'?(x.cut||''):null,x.charge||'',x.m); });
   (S.forms||[]).forEach(r=>{ if(r.type==='msgack'&&r.msgId&&(r.at||r.ciAt)) add(String(r.msgId),r.who||r.name,r.at||r.ciAt,r.pay==='cut'?(r.cut||''):null,r.charge||'',r.msg); });
   return [...D.values()].sort((a,b)=>a.d.localeCompare(b.d)); }
-function data(m){ return {A:att(m),K:work(m),D:decisions(m),P:(S.payroll||[]).filter(p=>p.month===m)}; }
+function data(m){ return {A:att(m),O:offs(m),K:work(m),D:decisions(m),P:(S.payroll||[]).filter(p=>p.month===m)}; }
 function person(n,m,X){ X=X||data(m); const A=X.A.filter(x=>same(x.staff,n)).sort((a,b)=>a.date.localeCompare(b.date)), K=X.K.filter(x=>same(x.staff,n)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const late=A.filter(x=>x.late), fines=K.flatMap(r=>r.fines.map(f=>({...f,d:r.date})));
-  return {n,m,A,K,late,lateA:late.reduce((s,x)=>s+x.lateA,0),early:A.filter(x=>x.early),miss:A.filter(x=>x.miss==='in'||x.miss==='out'),
+  const O=X.O.filter(x=>same(x.staff,n)).sort((a,b)=>a.date.localeCompare(b.date));
+  return {n,m,A,K,O,offN:O.filter(x=>x.act==='off'&&!x.ban).length,cutD:O.reduce((s,x)=>s+x.cut,0),late,lateA:late.reduce((s,x)=>s+x.lateA,0),early:A.filter(x=>x.early),miss:A.filter(x=>x.miss==='in'||x.miss==='out'),
     not:K.flatMap(r=>r.not.map(t=>({...t,d:r.date,l:r.name}))),bad:K.flatMap(r=>r.bad.map(t=>({...t,d:r.date,l:r.name}))),fines,fineA:fines.reduce((s,x)=>s+x.a,0),
     sentEarly:K.filter(r=>r.early),alone:K.filter(r=>r.alone),warn:K.filter(r=>r.warn),unrev:K.filter(r=>!r.rev).length,
     D:X.D.filter(x=>same(x.who,n)),P:X.P.filter(x=>same(x.name,n))}; }
-function people(X){ const M=new Map(); [...staff(),...X.A.map(x=>x.staff),...X.K.map(x=>x.staff),...X.D.map(x=>x.who),...X.P.map(x=>x.name)].forEach(n=>{ const p=main(n); if(p&&!M.has(nk(p))) M.set(nk(p),p); }); return [...M.values()]; }
+function people(X){ const M=new Map(); [...staff(),...X.A.map(x=>x.staff),...X.O.map(x=>x.staff),...X.K.map(x=>x.staff),...X.D.map(x=>x.who),...X.P.map(x=>x.name)].forEach(n=>{ const p=main(n); if(p&&!M.has(nk(p))) M.set(nk(p),p); }); return [...M.values()]; }
 const known=n=>staff().some(x=>nk(x)===nk(main(n)));
 /* names that are not linked yet, with a suggestion: whose check-out is closest to the time these reports were sent */
 function unlinked(X,m){ const L=new Map(); [...X.K.map(x=>x.staff),...X.D.map(x=>x.who),...X.P.map(x=>x.name)].forEach(n=>{ if(n&&!known(n)&&!L.has(nk(n))) L.set(nk(n),n); });
@@ -56,7 +58,7 @@ function draw(){ const sec=$('t-payroll'); if(!sec||!window.ajCfg) return; let b
   if(!box){ box=document.createElement('div'); box.id='prStaff'; const st=$('prStats'); st.before(box); }
   const m=month(), X=data(m), U=unlinked(X,m), uk=new Set(U.map(u=>nk(u.n)));
   const card=n=>{ const o=person(n,m,X), dec=o.fineA+o.D.reduce((s,d)=>s+(amt(d.cut)||0)+(amt(d.charge)||0),0), words=o.D.some(d=>(d.cut!=null&&amt(d.cut)==null)||(d.charge&&amt(d.charge)==null));
-    return `<button type="button" class="pr-c" data-n="${esc(n)}"><b>👤 ${esc(n)}</b><div>⏰ មកយឺត៖ ${o.late.length?`<span class="pr-w">${o.late.length} ដង · ${usd(o.lateA)}</span>`:'<span class="pr-g">គ្មាន</span>'}</div><div>📋 ការងារខុស៖ ${o.bad.length?`<span class="pr-r">${o.bad.length} ចំណុច</span>`:'<span class="pr-g">គ្មាន</span>'} · ✖ មិនបាន ${o.not.length}</div><div>💵 មេសម្រេចកាត់៖ ${dec||words?`<span class="pr-r">${dec?usd(dec):''}${words?' + មើលលម្អិត':''}</span>`:'<span class="pr-g">គ្មាន</span>'}</div></button>`; };
+    return `<button type="button" class="pr-c" data-n="${esc(n)}"><b>👤 ${esc(n)}</b><div>⏰ មកយឺត៖ ${o.late.length?`<span class="pr-w">${o.late.length} ដង · ${usd(o.lateA)}</span>`:'<span class="pr-g">គ្មាន</span>'}</div><div>🌴 Day Off ${o.offN}${o.cutD?` · <span class="pr-r">ឈប់ត្រូវកាត់ ${o.cutD} ថ្ងៃ</span>`:''}</div><div>📋 ការងារខុស៖ ${o.bad.length?`<span class="pr-r">${o.bad.length} ចំណុច</span>`:'<span class="pr-g">គ្មាន</span>'} · ✖ មិនបាន ${o.not.length}</div><div>💵 មេសម្រេចកាត់៖ ${dec||words?`<span class="pr-r">${dec?usd(dec):''}${words?' + មើលលម្អិត':''}</span>`:'<span class="pr-g">គ្មាន</span>'}</div></button>`; };
   box.innerHTML=`<h2>📊 របាយការណ៍បុគ្គលិកម្នាក់ៗ — ${esc(fmtD(m))}</h2><p class="muted" style="margin:0">ចុចឈ្មោះ ដើម្បីមើលតែរបាយការណ៍របស់គាត់៖ មកយឺត · ការងារខុស · ការកាត់ប្រាក់</p>
     <div class="pr-grid">${people(X).filter(n=>!uk.has(nk(n))).map(card).join('')||'<span class="muted">មិនទាន់មានបុគ្គលិក</span>'}</div>
     ${U.length?`<details class="card" open style="margin:0 0 18px"><summary style="cursor:pointer;font-weight:700">🔗 ឈ្មោះមិនទាន់ភ្ជាប់ (${U.length}) — ជ្រើសថាជានរណា</summary><p class="muted" style="font-size:13px">ប្រើសម្រាប់បូករបាយការណ៍ និងបង្ហាញសាររំលឹកឱ្យត្រូវមនុស្ស — មិនកែឈ្មោះក្នុងរបាយការណ៍ចាស់ទេ។ ឈ្មោះដែលជ្រើសស្រាប់ គឺប្រព័ន្ធស្មានតាមម៉ោងចេញ សូមពិនិត្យមុនរក្សាទុក។</p>
@@ -79,16 +81,18 @@ window.payRep=(name,m)=>{ m=/^\d{4}-\d{2}$/.test(m||'')?m:month(); const n=main(
   const days=new Set(o.A.map(x=>x.date)).size, mins=o.A.reduce((s,x)=>s+(x.min||0),0), other=[...new Set(o.K.map(r=>r.staff).filter(x=>nk(x)!==nk(n)))];
   const ded=[]; if(o.late.length) ded.push({l:`មកយឺត ${o.late.length} ដង`,a:o.lateA,on:false,tag:'គណនា — មេមិនទាន់សម្រេច'});
   if(o.fines.length) ded.push({l:`ពិន័យការងារ ${o.fines.length} ចំណុច`,a:o.fineA,on:true,tag:'មេសម្រេចក្នុង 🔎 ត្រួតពិនិត្យ'});
+  [['half',false,'ឈប់កន្លះថ្ងៃ'],['half',true,'ឈប់កន្លះថ្ងៃ ចំថ្ងៃហាមឃាត់ (×2)'],['off',true,'ឈប់ថ្ងៃហាមឃាត់ (×2)']].forEach(([a,ban,l])=>{ const L=o.O.filter(x=>x.act===a&&x.ban===ban); if(L.length) ded.push({l:`${l} ${L.length} ដង = កាត់ ${L.reduce((s,x)=>s+x.cut,0)} ថ្ងៃ`,a:null,on:false,tag:'តាមច្បាប់ — មេមិនទាន់សម្រេច · '+L.map(x=>fmtD(x.date)).join(', ')}); });
   o.D.forEach(d=>{ if(d.cut!=null) ded.push({l:`កាត់ប្រាក់ខែ (${fmtD(d.d)})${d.cut&&amt(d.cut)==null?' — '+d.cut:''}`,a:amt(d.cut),on:true,tag:'មេសម្រេចក្នុង 💬 សារ'}); if(d.charge) ded.push({l:`ពិន័យតាមគោលការណ៍ (${fmtD(d.d)})${amt(d.charge)==null?' — '+d.charge:''}`,a:amt(d.charge),on:true,tag:'មេសម្រេចក្នុង 💬 សារ'}); });
   o.ded=ded;
   $('dT').textContent='📊 '+n+' · '+fmtD(m); try{setDocBtns(null)}catch(e){}
   $('dB').innerHTML=`<div class="pr-rep"><div id="prRep">
     ${other.length?`<p class="muted" style="margin:0 0 6px;font-size:13px">ឈ្មោះដែលគាត់ប្រើក្នុងរបាយការណ៍៖ ${other.map(esc).join(' · ')}</p>`:''}
-    <div class="grid">${[['ថ្ងៃធ្វើការ',days],['ម៉ោងសរុប',Math.floor(mins/60)+'h '+String(Math.round(mins%60)).padStart(2,'0')],['មកយឺត',o.late.length+' ដង'],['ចេញមុន',o.early.length+' ដង'],['ការងារខុស',o.bad.length],['ពិន័យ (មេសម្រេច)',usd(o.fineA)]].map(([l,v])=>`<div class="card stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="grid">${[['ថ្ងៃធ្វើការ',days],['ម៉ោងសរុប',Math.floor(mins/60)+'h '+String(Math.round(mins%60)).padStart(2,'0')],['មកយឺត',o.late.length+' ដង'],['ចេញមុន',o.early.length+' ដង'],['Day Off',o.offN+' ថ្ងៃ'],['ការងារខុស',o.bad.length],['ពិន័យ (មេសម្រេច)',usd(o.fineA)]].map(([l,v])=>`<div class="card stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
     <h2>⏰ វត្តមាន</h2>
     ${o.A.length?(o.late.length?tbl(['ថ្ងៃ','ចូល','យឺត','តម្លៃតាមច្បាប់'],o.late.map(x=>`<tr><td>${day(x.date)}</td><td>${esc(x.inT)}</td><td class="pr-w">${x.late} នាទី</td><td>${usd(x.lateA)}</td></tr>`).concat(`<tr><td colspan="3"><b>សរុប</b></td><td><b>${usd(o.lateA)}</b></td></tr>`)):none('មិនមានមកយឺត')):'<p class="muted">គ្មានកំណត់ត្រាវត្តមានខែនេះ</p>'}
-    ${o.early.length?`<p><b>↩️ ចេញមុនម៉ោង៖</b> ${o.early.map(x=>`${day(x.date)} (${x.early} នាទី)`).join(' · ')}</p>`:''}
+    ${o.early.length?`<p><b>↩️ ចេញមុនម៉ោង៖</b> ${o.early.map(x=>`${day(x.date)} (${x.early} នាទី${x.why?' — '+esc(x.why):''})`).join(' · ')}</p>`:''}
     ${o.miss.length?`<p><b>⚠️ ភ្លេចចុច៖</b> ${o.miss.map(x=>`${day(x.date)} (${x.miss==='out'?'Check Out':'Check In'})`).join(' · ')}</p>`:''}
+    ${o.O.length?`<h2>🌴 ថ្ងៃឈប់</h2>`+tbl(['ថ្ងៃ','ប្រភេទ','ហេតុផល','តាមច្បាប់'],o.O.map(x=>`<tr><td>${day(x.date)}</td><td>${esc(x.lbl)}${x.act==='half'&&x.ban?' · ⛔ ថ្ងៃហាមឃាត់':''}</td><td>${esc(x.why||'—')}</td><td class="${x.cut?'pr-r':'pr-g'}">${x.cut?'កាត់ '+x.cut+' ថ្ងៃ':'មិនកាត់'}</td></tr>`)):''}
     <h2>📋 ការងារខុស (មេត្រួតឃើញ)</h2>
     ${o.bad.length?tbl(['ថ្ងៃ','ការងារ','មេកត់'],o.bad.map(x=>`<tr><td>${day(x.d)}</td><td>${esc(x.t)}</td><td class="pr-r">${esc(x.n||'✖ ខុស')}</td></tr>`)):none('មិនមាន')}
     ${o.unrev?`<p class="muted" style="font-size:13px">⏳ របាយការណ៍ ${o.unrev}/${o.K.length} មេមិនទាន់ត្រួត</p>`:''}
