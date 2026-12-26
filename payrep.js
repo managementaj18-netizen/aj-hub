@@ -81,7 +81,7 @@ window.payRep=(name,m)=>{ m=/^\d{4}-\d{2}$/.test(m||'')?m:month(); const n=main(
   const days=new Set(o.A.map(x=>x.date)).size, mins=o.A.reduce((s,x)=>s+(x.min||0),0), other=[...new Set(o.K.map(r=>r.staff).filter(x=>nk(x)!==nk(n)))];
   const ded=[]; if(o.late.length) ded.push({l:`មកយឺត ${o.late.length} ដង`,a:o.lateA,on:false,tag:'គណនា — មេមិនទាន់សម្រេច'});
   if(o.fines.length) ded.push({l:`ពិន័យការងារ ${o.fines.length} ចំណុច`,a:o.fineA,on:true,tag:'មេសម្រេចក្នុង 🔎 ត្រួតពិនិត្យ'});
-  [['half',false,'ឈប់កន្លះថ្ងៃ'],['half',true,'ឈប់កន្លះថ្ងៃ ចំថ្ងៃហាមឃាត់ (×2)'],['off',true,'ឈប់ថ្ងៃហាមឃាត់ (×2)']].forEach(([a,ban,l])=>{ const L=o.O.filter(x=>x.act===a&&x.ban===ban); if(L.length) ded.push({l:`${l} ${L.length} ដង = កាត់ ${L.reduce((s,x)=>s+x.cut,0)} ថ្ងៃ`,a:null,on:false,tag:'តាមច្បាប់ — មេមិនទាន់សម្រេច · '+L.map(x=>fmtD(x.date)).join(', ')}); });
+  [['half',false,'ឈប់កន្លះថ្ងៃ'],['half',true,'ឈប់កន្លះថ្ងៃ ចំថ្ងៃហាមឃាត់ (×3)'],['abs',false,'ឈប់អត់ច្បាប់ (×2)'],['abs',true,'ឈប់អត់ច្បាប់ ចំថ្ងៃហាមឃាត់ (×3)'],['off',true,'ឈប់ថ្ងៃហាមឃាត់ (×3)']].forEach(([a,ban,l])=>{ const L=o.O.filter(x=>x.act===a&&x.ban===ban); if(L.length) ded.push({l:`${l} ${L.length} ដង = កាត់ ${L.reduce((s,x)=>s+x.cut,0)} ថ្ងៃ${a!=='half'?' + ថ្លៃបាយ':''}`,a:null,on:false,tag:'តាមច្បាប់ — មេមិនទាន់សម្រេច · '+L.map(x=>fmtD(x.date)).join(', ')}); });
   o.D.forEach(d=>{ if(d.cut!=null) ded.push({l:`កាត់ប្រាក់ខែ (${fmtD(d.d)})${d.cut&&amt(d.cut)==null?' — '+d.cut:''}`,a:amt(d.cut),on:true,tag:'មេសម្រេចក្នុង 💬 សារ'}); if(d.charge) ded.push({l:`ពិន័យតាមគោលការណ៍ (${fmtD(d.d)})${amt(d.charge)==null?' — '+d.charge:''}`,a:amt(d.charge),on:true,tag:'មេសម្រេចក្នុង 💬 សារ'}); });
   o.ded=ded;
   $('dT').textContent='📊 '+n+' · '+fmtD(m); try{setDocBtns(null)}catch(e){}
@@ -92,7 +92,7 @@ window.payRep=(name,m)=>{ m=/^\d{4}-\d{2}$/.test(m||'')?m:month(); const n=main(
     ${o.A.length?(o.late.length?tbl(['ថ្ងៃ','ចូល','យឺត','តម្លៃតាមច្បាប់'],o.late.map(x=>`<tr><td>${day(x.date)}</td><td>${esc(x.inT)}</td><td class="pr-w">${x.late} នាទី</td><td>${usd(x.lateA)}</td></tr>`).concat(`<tr><td colspan="3"><b>សរុប</b></td><td><b>${usd(o.lateA)}</b></td></tr>`)):none('មិនមានមកយឺត')):'<p class="muted">គ្មានកំណត់ត្រាវត្តមានខែនេះ</p>'}
     ${o.early.length?`<p><b>↩️ ចេញមុនម៉ោង៖</b> ${o.early.map(x=>`${day(x.date)} (${x.early} នាទី${x.why?' — '+esc(x.why):''})`).join(' · ')}</p>`:''}
     ${o.miss.length?`<p><b>⚠️ ភ្លេចចុច៖</b> ${o.miss.map(x=>`${day(x.date)} (${x.miss==='out'?'Check Out':'Check In'})`).join(' · ')}</p>`:''}
-    ${o.O.length?`<h2>🌴 ថ្ងៃឈប់</h2>`+tbl(['ថ្ងៃ','ប្រភេទ','ហេតុផល','តាមច្បាប់'],o.O.map(x=>`<tr><td>${day(x.date)}</td><td>${esc(x.lbl)}${x.act==='half'&&x.ban?' · ⛔ ថ្ងៃហាមឃាត់':''}</td><td>${esc(x.why||'—')}</td><td class="${x.cut?'pr-r':'pr-g'}">${x.cut?'កាត់ '+x.cut+' ថ្ងៃ':'មិនកាត់'}</td></tr>`)):''}
+    ${o.O.length?`<h2>🌴 ថ្ងៃឈប់</h2>`+tbl(['ថ្ងៃ','ប្រភេទ','ហេតុផល','តាមច្បាប់'],o.O.map(x=>`<tr><td>${day(x.date)}</td><td>${esc(x.lbl)}${x.act!=='off'&&x.ban?' · ⛔ ថ្ងៃហាមឃាត់':''}</td><td>${esc(x.why||'—')}</td><td class="${x.cut?'pr-r':'pr-g'}">${x.cut?'កាត់ '+x.cut+' ថ្ងៃ'+(x.act!=='half'?' + ថ្លៃបាយ':''):'មិនកាត់'}</td></tr>`)):''}
     <h2>📋 ការងារខុស (មេត្រួតឃើញ)</h2>
     ${o.bad.length?tbl(['ថ្ងៃ','ការងារ','មេកត់'],o.bad.map(x=>`<tr><td>${day(x.d)}</td><td>${esc(x.t)}</td><td class="pr-r">${esc(x.n||'✖ ខុស')}</td></tr>`)):none('មិនមាន')}
     ${o.unrev?`<p class="muted" style="font-size:13px">⏳ របាយការណ៍ ${o.unrev}/${o.K.length} មេមិនទាន់ត្រួត</p>`:''}
