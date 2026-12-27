@@ -90,6 +90,7 @@ const css=document.createElement('style'); css.textContent=`
 .wk-fb.seen{opacity:.7}.wk-fb ul{margin:6px 0 0;padding-left:20px}
 .wk-warn{border:2px solid var(--bad);border-left-width:8px;background:var(--badbg);color:var(--ink,inherit);border-radius:12px;padding:12px 14px;margin:10px 0}
 .wk-warn h4{margin:0 0 6px;color:var(--bad);font-size:18px}.wk-warn ul{margin:6px 0;padding-left:20px}.wk-warn .sig{margin-top:8px;font-weight:700}
+.wk-amt{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--bad);color:#fff;font-size:16px}
 .wk-reply{margin:0 0 14px;padding:12px 14px;border:2px dashed var(--bad);border-radius:12px;background:var(--card,#fff)}.wk-reply textarea{width:100%;margin:8px 0}
 .wk-rem{border:2px solid #d9a400;border-left-width:8px;background:#fff9e0;color:#222;border-radius:12px;padding:12px 14px;margin:10px 0}.wk-rem h4{margin:0 0 6px;color:#7a5b00;font-size:18px}
 .wk-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
@@ -296,7 +297,7 @@ window.wkMine=()=>{ const box=$('wk_letters'), li=listById(LIST); if(!box||!li) 
   box.innerHTML=W.map(x=>warnLetter(x)+replyBox(x)).join('')+activeRems(n).map(remLetter).join('');
   clearTimeout(remT); remT=setTimeout(remPop,900);
   W.forEach(x=>{ (x.badIds||[]).forEach(id=>{ const row=$('wr_'+id); if(!row) return; row.classList.add('wk-warnrow');
-    const t=row.querySelector('.wk-t'), f=Number((x.fin||{})[id])||0; if(t) t.insertAdjacentHTML('beforeend',`<span class="wk-wtag">🔴 ព្រមានលើកទី ${KH_NUM(x.warn)} (${esc(fmtD(x.d))}) — អ្នកបានធីក ✔ តែការងារនេះមិនត្រូវបានធ្វើទេ។${f?` ក្រុមហ៊ុនកំណត់ពិន័យ ${usd(f)} តាមច្បាប់ការងារ។`:''} បើមានមូលហេតុ សូមប្រាប់ក្រុមហ៊ុន។<br><button type="button" class="btn alt sm" style="margin-top:6px" onclick="wkReplyGo('${esc(rpKey(x))}')">✍️ ប្រាប់មូលហេតុ</button></span>`); }); }); };
+    const t=row.querySelector('.wk-t'), ti=li.tasks.findIndex(k=>k.id===id), f=Number((x.fin||{})[id])||((window.ajFineList&&ti>=0&&ajFineList(li.tasks.map(k=>k.t),li.group||li.name)[ti])||{}).a||0; if(t) t.insertAdjacentHTML('beforeend',`<span class="wk-wtag">🔴 ព្រមានលើកទី ${KH_NUM(x.warn)} (${esc(fmtD(x.d))}) — អ្នកបានធីក ✔ តែការងារនេះមិនត្រូវបានធ្វើទេ។<br>សូមបកស្រាយមូលហេតុមកក្រុមហ៊ុន។${f?` បើគ្មានការបកស្រាយសមស្រប ក្រុមហ៊ុននឹងពិន័យ <span class="wk-amt">${usd(f)}</span>`:''}<br><button type="button" class="btn alt sm" style="margin-top:6px" onclick="wkReplyGo('${esc(rpKey(x))}')">✍️ ប្រាប់មូលហេតុ</button></span>`); }); }); };
 window.wkSet=(id,v)=>{ const o=ANS[id]||(ANS[id]={v:'',n:''}); o.v=v; const row=$('wr_'+id); row.classList.remove('miss');
   row.querySelectorAll('.wk-b button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); const i=$('wn_'+id); i.classList.toggle('hide',v!=='n'); if(v==='n') i.focus(); };
 window.wkNote=(id,v)=>{ (ANS[id]||(ANS[id]={v:'',n:''})).n=v; };
