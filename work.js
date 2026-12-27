@@ -90,6 +90,7 @@ const css=document.createElement('style'); css.textContent=`
 .wk-fb.seen{opacity:.7}.wk-fb ul{margin:6px 0 0;padding-left:20px}
 .wk-warn{border:2px solid var(--bad);border-left-width:8px;background:var(--badbg);color:var(--ink,inherit);border-radius:12px;padding:12px 14px;margin:10px 0}
 .wk-warn h4{margin:0 0 6px;color:var(--bad);font-size:18px}.wk-warn ul{margin:6px 0;padding-left:20px}.wk-warn .sig{margin-top:8px;font-weight:700}
+.wk-reply{margin:0 0 14px;padding:12px 14px;border:2px dashed var(--bad);border-radius:12px;background:var(--card,#fff)}.wk-reply textarea{width:100%;margin:8px 0}
 .wk-rem{border:2px solid #d9a400;border-left-width:8px;background:#fff9e0;color:#222;border-radius:12px;padding:12px 14px;margin:10px 0}.wk-rem h4{margin:0 0 6px;color:#7a5b00;font-size:18px}
 .wk-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
 .wk-names button{min-height:58px;padding:12px 10px;border:2px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--ink);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
@@ -217,6 +218,18 @@ function activeRems(n){ const w=wcfg(), lim=Date.now()-REM_DAYS*864e5, out=[]; i
   return out.sort((a,b)=>String(b.at).localeCompare(String(a.at))); }
 const remLetter=x=>`<div class="wk-rem"><h4>💛 សាររំលឹក</h4><div style="white-space:pre-wrap">${esc(x.m)}</div></div>`;
 let remT=null;
+/* ---------- ✍️ staff answer to a warning ----------
+   sent as a 'work' record with reply:true and ref = the reviewed report, through the same offline queue; the boss sees it in 🔎 of that report. */
+const LS_RP='ajwork_reply', RP_MAX=600;
+const rpKey=x=>remKey(x), rpEl=k=>[...document.querySelectorAll('.wk-reply')].find(e=>e.dataset.k===k);
+function replyBox(x){ const k=rpKey(x), o=jget(LS_RP,{})[k];
+  return `<div class="wk-reply" data-k="${esc(k)}"><b>✍️ បើអ្នកមានមូលហេតុ សូមប្រាប់ក្រុមហ៊ុន</b>
+  ${o?`<div class="alert ok" style="margin:6px 0">✅ បានផ្ញើហើយ (${esc(o.t)})<div style="white-space:pre-wrap;margin-top:4px">${esc(o.m)}</div></div>`:`<textarea rows="3" maxlength="${RP_MAX}" placeholder="ឧ. ម៉ោងនោះមានភ្ញៀវចូល ខ្ញុំកំពុងជួយ Check-in"></textarea><button type="button" class="btn" onclick="wkReplySend(this)">📨 ផ្ញើមូលហេតុ</button>`}</div>`; }
+window.wkReplyGo=k=>{ const e=rpEl(k); if(!e) return; e.scrollIntoView({behavior:'smooth',block:'center'}); const t=e.querySelector('textarea'); if(t) t.focus({preventScroll:true}); };
+window.wkReplySend=b=>{ const el=b.closest('.wk-reply'), k=el.dataset.k, m=el.querySelector('textarea').value.trim().slice(0,RP_MAX); if(!m){ el.querySelector('textarea').focus(); return alert('សូមសរសេរមូលហេតុ'); }
+  const x=activeWarns().find(w=>rpKey(w)===k); if(!x) return; const now=new Date(), p=pp(now), id=device()+'-r'+now.getTime().toString(36);
+  const Q=jget(LS_Q,{}); Q[id]={type:'work',reply:true,ref:String(x.ref),staff:x.staff,listName:'✍️ មូលហេតុ',date:p.date,time:p.time,at:now.toISOString(),ci:p.date,ciAt:now.toISOString(),device:device(),tasks:[],items:{},notes:m}; jset(LS_Q,Q);
+  const S0=jget(LS_RP,{}); S0[k]={m,t:fmtD(p.date)+' '+p.time}; jset(LS_RP,S0); el.outerHTML=replyBox(x); wkFlush(); };
 function remPop(){ if(document.querySelector('.wk-pop')||!LIST) return; const e=$('wk_name'); if(!e) return; const read=jget(LS_REM,[]), R=activeRems(e.value).filter(x=>!read.includes(remKey(x))); if(!R.length) return;
   const ov=document.createElement('div'); ov.className='wk-pop'; ov.innerHTML=`<div role="dialog" aria-modal="true">${R.map(remLetter).join('')}<button type="button" class="btn big" style="width:100%">✅ ខ្ញុំបានអានហើយ</button></div>`;
   ov.querySelector('button').onclick=()=>{ jset(LS_REM,[...R.map(remKey),...jget(LS_REM,[])].slice(0,60)); ov.remove(); };
@@ -280,10 +293,10 @@ const sameName=(a,b)=>{ const x=nmKey(canon(linkOf(a))), y=nmKey(canon(linkOf(b)
 window.wkMine=()=>{ const box=$('wk_letters'), li=listById(LIST); if(!box||!li) return; const n=($('wk_name')||{}).value||''; if(!li.room) endNote(li,n.trim());
   document.querySelectorAll('.wk-wtag').forEach(e=>e.remove()); document.querySelectorAll('.wk-warnrow').forEach(e=>e.classList.remove('wk-warnrow'));
   const W=activeWarns(li.id).filter(x=>sameName(n,x.staff));
-  box.innerHTML=W.map(warnLetter).join('')+activeRems(n).map(remLetter).join('');
+  box.innerHTML=W.map(x=>warnLetter(x)+replyBox(x)).join('')+activeRems(n).map(remLetter).join('');
   clearTimeout(remT); remT=setTimeout(remPop,900);
   W.forEach(x=>{ (x.badIds||[]).forEach(id=>{ const row=$('wr_'+id); if(!row) return; row.classList.add('wk-warnrow');
-    const t=row.querySelector('.wk-t'); if(t) t.insertAdjacentHTML('beforeend',`<span class="wk-wtag">🔴 ព្រមានលើកទី ${KH_NUM(x.warn)} (${esc(fmtD(x.d))}) — ការងារនេះមិនត្រូវបានអនុវត្តពិតប្រាកដ។ សូមធ្វើឱ្យបានត្រឹមត្រូវ ហើយចុច ✔ តែពេលធ្វើរួចពិតប្រាកដ។</span>`); }); }); };
+    const t=row.querySelector('.wk-t'), f=Number((x.fin||{})[id])||0; if(t) t.insertAdjacentHTML('beforeend',`<span class="wk-wtag">🔴 ព្រមានលើកទី ${KH_NUM(x.warn)} (${esc(fmtD(x.d))}) — អ្នកបានធីក ✔ តែការងារនេះមិនត្រូវបានធ្វើទេ។${f?` ក្រុមហ៊ុនកំណត់ពិន័យ ${usd(f)} តាមច្បាប់ការងារ។`:''} បើមានមូលហេតុ សូមប្រាប់ក្រុមហ៊ុន។<br><button type="button" class="btn alt sm" style="margin-top:6px" onclick="wkReplyGo('${esc(rpKey(x))}')">✍️ ប្រាប់មូលហេតុ</button></span>`); }); }); };
 window.wkSet=(id,v)=>{ const o=ANS[id]||(ANS[id]={v:'',n:''}); o.v=v; const row=$('wr_'+id); row.classList.remove('miss');
   row.querySelectorAll('.wk-b button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); const i=$('wn_'+id); i.classList.toggle('hide',v!=='n'); if(v==='n') i.focus(); };
 window.wkNote=(id,v)=>{ (ANS[id]||(ANS[id]={v:'',n:''})).n=v; };
@@ -326,7 +339,7 @@ async function wkFlush(){
   try{ const Q=jget(LS_Q,{});
     for(const [id,rec] of Object.entries(Q)){
       try{ const j=await api('submit',{type:'work',data:rec,key:deviceKey()||bossKey()});
-        if(j&&j.pdfToken){ try{ autoPdf('work',rec,j.id,j.pdfToken); }catch(e){ api('savePdf',{id:j.id,token:j.pdfToken,type:'work',pdf:''}).catch(()=>{}); } }
+        if(j&&j.pdfToken){ try{ if(rec.reply) throw 0; autoPdf('work',rec,j.id,j.pdfToken); }catch(e){ api('savePdf',{id:j.id,token:j.pdfToken,type:'work',pdf:''}).catch(()=>{}); } }
         const q=jget(LS_Q,{}); delete q[id]; jset(LS_Q,q); jset(LS_LOG,logGet().map(x=>x.id===id?{...x,sent:true}:x)); drawLog();
       }catch(e){ if(/WRONG_PIN|NO_STAFF_PIN/.test(e.message)&&$('wkLog')) $('wkLog').insertAdjacentHTML('afterbegin','<div class="alert bad">PIN បុគ្គលិកត្រូវបានប្ដូរ — សូមចុច 🔒 ហើយបញ្ចូល PIN ថ្មី។ របាយការណ៍នៅក្នុងថេប្លេតនៅឡើយ។</div>'); break; }
     }
@@ -337,7 +350,7 @@ window.addEventListener('online',wkFlush); setInterval(wkFlush,60000);
 /* =====================================================================
    BOSS SIDE — tab 📋 ការងារប្រចាំថ្ងៃ
    ===================================================================== */
-let WORK=[], REV={}, wkM='', wkS='', ROWS=[];
+let WORK=[], REV={}, RPL={}, wkM='', wkS='', ROWS=[];
 const tasksOf=r=>Array.isArray(r.tasks)?r.tasks:[];
 function judge(a,m){ if(!a||!m||a==='na') return ''; if(a==='y'&&m==='bad') return 'false'; if(a==='n'&&m==='ok') return 'diff'; return 'same'; }
 function stat(r){ const rv=REV[r._id]; let y=0,n=0,na=0; tasksOf(r).forEach(t=>{ const a=(r.items&&r.items[t.id]||{}).v; if(a==='y')y++; else if(a==='n')n++; else if(a==='na')na++; });
@@ -428,7 +441,7 @@ window.wkBoss=function(){
   ROWS=[]; $('wkList').innerHTML=`<tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>វេន</th><th>ធ្វើរួច/សរុប</th><th>មិនបាន</th><th>ការត្រួតពិនិត្យ</th><th class="wk-noprint"></th></tr>`+
     (MS.length?MS.map(r=>{ const s=stat(r), tot=tasksOf(r).length; const ri=ROWS.push(r)-1;
       const rv=!s.rv?'<td class="wk-warn">⏳ មិនទាន់ត្រួត</td>':s.diff?`<td class="wk-bad">⚠️ ខុសគ្នា ${s.diff}/${s.chk}</td>`:`<td class="wk-ok">✅ ត្រឹមត្រូវ${s.chk?' '+s.chk+'/'+s.chk:''}</td>`;
-      const ea=earlyOf(r); return `<tr class="${s.diff?'wk-diff':''}"><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}<br><small class="muted">${esc(r.time||'')}</small>${ea?`<br><b style="color:var(--bad)">⏰ ផ្ញើមុនម៉ោង ${ea} ន.</b>`:''}</td><td><b>${esc(r.staff)}</b></td><td class="muted">${esc(lnOf(r))}</td><td>${s.y}/${tot}${s.na?' <small class="muted">(+'+s.na+' —)</small>':''}</td><td class="${s.n?'wk-warn':''}">${s.n||'—'}</td>${rv}<td class="wk-noprint" style="white-space:nowrap"><button class="btn sm" onclick="wkReview(${ri})">🔎 ${s.rv?'មើល/កែ':'ត្រួតពិនិត្យ'}</button> <button class="btn alt sm" onclick="wkDel(${ri})">🗑</button></td></tr>`; }).join(''):'<tr><td colspan="7" class="muted">មិនទាន់មានរបាយការណ៍</td></tr>');
+      const ea=earlyOf(r); return `<tr class="${s.diff?'wk-diff':''}"><td>${esc(dayName(r.date))} ${esc(fmtD(r.date))}<br><small class="muted">${esc(r.time||'')}</small>${ea?`<br><b style="color:var(--bad)">⏰ ផ្ញើមុនម៉ោង ${ea} ន.</b>`:''}</td><td><b>${esc(r.staff)}</b>${RPL[r._id]?'<br><b class="wk-warn">✍️ មានមូលហេតុពីបុគ្គលិក</b>':''}</td><td class="muted">${esc(lnOf(r))}</td><td>${s.y}/${tot}${s.na?' <small class="muted">(+'+s.na+' —)</small>':''}</td><td class="${s.n?'wk-warn':''}">${s.n||'—'}</td>${rv}<td class="wk-noprint" style="white-space:nowrap"><button class="btn sm" onclick="wkReview(${ri})">🔎 ${s.rv?'មើល/កែ':'ត្រួតពិនិត្យ'}</button> <button class="btn alt sm" onclick="wkDel(${ri})">🗑</button></td></tr>`; }).join(''):'<tr><td colspan="7" class="muted">មិនទាន់មានរបាយការណ៍</td></tr>');
   wkCmp();
 };
 const wrongAlone=(r,MS)=>r.list===ALONE&&MS.some(x=>x.list===N2&&x.date===r.date);
@@ -484,7 +497,7 @@ window.wkReview=i=>{
     <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="${a.v==='y'?'wk-ok':a.v==='n'?'wk-bad':'muted'}">បុគ្គលិក៖ <b>${esc(ANS_LBL[a.v]||'—')}</b>${a.n?' · '+esc(a.n):''}</span>
     <span class="wk-mk" id="wm_${t.id}"><button type="button" data-m="ok" onclick="wkMark('${t.id}','ok')">✔ ត្រឹមត្រូវ</button><button type="button" data-m="bad" onclick="wkMark('${t.id}','bad')">✖ ខុស</button>${(f=>f||(RV.marks[t.id]||{}).f?`<button type="button" data-m="fine" onclick="wkFine('${t.id}')">💵 ពិន័យ ${usd((RV.marks[t.id]||{}).f||f.a)}</button>`:'')(fineOf(r,t))}</span></div>
     <input class="wk-note ${RV.marks[t.id]&&RV.marks[t.id].m==='bad'?'':'hide'}" id="wmn_${t.id}" value="${esc((RV.marks[t.id]||{}).n||'')}" placeholder="មេកត់ពីមូលហេតុ (បើមាន)" oninput="wkMarkNote('${t.id}',this.value)"></div>`; }).join('');
-  $('dB').innerHTML=`<div style="max-width:640px"><details class="wk-noprint" style="margin-bottom:8px"><summary>✏️ កែឈ្មោះ / ថ្ងៃ / ម៉ោង របស់របាយការណ៍</summary><div class="fg"><label>ឈ្មោះបុគ្គលិក<input id="we_n" value="${esc(r.staff)}"></label><label>ថ្ងៃទី<input type="date" id="we_d" value="${esc(r.date)}"></label><label>ម៉ោង<input type="time" id="we_t" value="${esc(r.time||'')}"></label></div><button class="btn alt sm" id="we_s" onclick="wkEditSave()">💾 រក្សាទុកការកែ</button></details>${r.room?`<div class="alert ${r.roomStatus==='ត្រូវជួសជុល'?'bad':'ok'}">🚪 បន្ទប់ <b>${esc(r.room)}</b> · ${esc(r.roomStatus||'')}${r.issues&&r.issues.length?'<br>⚠️ '+r.issues.map(esc).join(' · '):''}</div>`:''}${r.leave?`<div class="muted">🕒 ម៉ោងចេញពីការងារ ${esc(r.leave)}</div>`:''}${r.notes?`<div class="alert warn">📝 ចំណាំបុគ្គលិក៖ ${esc(r.notes)}</div>`:''}${rows}
+  $('dB').innerHTML=`<div style="max-width:640px"><details class="wk-noprint" style="margin-bottom:8px"><summary>✏️ កែឈ្មោះ / ថ្ងៃ / ម៉ោង របស់របាយការណ៍</summary><div class="fg"><label>ឈ្មោះបុគ្គលិក<input id="we_n" value="${esc(r.staff)}"></label><label>ថ្ងៃទី<input type="date" id="we_d" value="${esc(r.date)}"></label><label>ម៉ោង<input type="time" id="we_t" value="${esc(r.time||'')}"></label></div><button class="btn alt sm" id="we_s" onclick="wkEditSave()">💾 រក្សាទុកការកែ</button></details>${r.room?`<div class="alert ${r.roomStatus==='ត្រូវជួសជុល'?'bad':'ok'}">🚪 បន្ទប់ <b>${esc(r.room)}</b> · ${esc(r.roomStatus||'')}${r.issues&&r.issues.length?'<br>⚠️ '+r.issues.map(esc).join(' · '):''}</div>`:''}${r.leave?`<div class="muted">🕒 ម៉ោងចេញពីការងារ ${esc(r.leave)}</div>`:''}${r.notes?`<div class="alert warn">📝 ចំណាំបុគ្គលិក៖ ${esc(r.notes)}</div>`:''}${(RPL[r._id]||[]).map(o=>`<div class="alert warn"><b>✍️ មូលហេតុពីបុគ្គលិក</b> (${esc(fmtD(o.date))} ${esc(o.time)})<div style="white-space:pre-wrap">${esc(o.notes)}</div></div>`).join('')}${rows}
     ${r.sig?`<div class="muted" style="margin-top:8px">ហត្ថលេខាបុគ្គលិក</div><img src="${esc(r.sig)}" alt="" style="max-width:260px;background:#fff;border:1px solid var(--line);border-radius:10px">`:''}
     <label style="margin-top:12px">💬 សារទៅបុគ្គលិក (បុគ្គលិកឃើញពេលបើកទំព័រ)<textarea id="wk_cm" rows="3" placeholder="ឧ. សូមសម្អាតបន្ទប់ឲ្យស្អាតជាងនេះ" maxlength="${CM_MAX}">${esc((old&&old.comment)||'')}</textarea></label>
     ${(o=>`<label class="check" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="wk_rem" ${o&&!o.rem&&o.m?'':'checked'} style="width:auto;margin:0"><span>💛 សាររំលឹក — លោតឡើងពេលបុគ្គលិកវាយឈ្មោះ (${REM_DAYS} ថ្ងៃ · មិនមែនលិខិតព្រមាន)</span></label>
@@ -513,9 +526,9 @@ window.wkRvSave=async()=>{
     if(old&&old._id) (OLDRV[r._id]=OLDRV[r._id]||[]).push(String(old._id));
     REV[r._id]={...rec,_id:j.id}; RV.old=REV[r._id]; // a retry replaces this one
     let kept=true;
-    const badIds=tasksOf(r).filter(t=>marks[t.id]&&marks[t.id].m==='bad').map(t=>t.id);
+    const badIds=tasksOf(r).filter(t=>marks[t.id]&&marks[t.id].m==='bad').map(t=>t.id), fin={}; badIds.forEach(id=>{ if(marks[id].f>0) fin[id]=marks[id].f; });
     if(comment||bad.length||warn){ const w=wcfg(); const a=(w.fb[r.staff]=Array.isArray(w.fb[r.staff])?w.fb[r.staff]:[]).filter(x=>!(x.ref===String(r._id)));
-      a.unshift({ref:String(r._id),d:r.date,s:lnOf(r),m:comment,bad,at:rec.at,...(warn?{warn,list:r.list||'',badIds}:rem?{rem:1,...(names.length?{names}:{})}:{})}); w.fb[r.staff]=a.slice(0,10); kept=await pushCfg(); }
+      a.unshift({ref:String(r._id),d:r.date,s:lnOf(r),m:comment,bad,at:rec.at,...(warn?{warn,list:r.list||'',badIds,...(Object.keys(fin).length?{fin}:{})}:rem?{rem:1,...(names.length?{names}:{})}:{})}); w.fb[r.staff]=a.slice(0,10); kept=await pushCfg(); }
     closeDlg(); wkBoss(); rvTidy(r._id,j); if(!kept) alert(NOKEEP);
   }catch(e){ alert('រក្សាទុកមិនបាន៖ '+e.message); btn.disabled=false; btn.textContent='💾 រក្សាទុកការត្រួតពិនិត្យ'; }
 };
@@ -568,7 +581,8 @@ window.wkPrint=()=>{
 const _renderAll=window.renderAll;
 window.renderAll=renderAll=function(){
   if(Array.isArray(S.forms)&&S.forms.some(r=>r.type==='work'||r.type==='workreview')){ const seen=new Set();
-    WORK=S.forms.filter(r=>r.type==='work'&&r.staff&&r.at).filter(r=>{ const k=r.staff+'|'+r.shift+'|'+r.at; if(seen.has(k)) return false; seen.add(k); return true; });
+    RPL={}; S.forms.filter(r=>r.type==='work'&&r.reply&&r.ref).sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(r=>{ const L=RPL[r.ref]=RPL[r.ref]||[]; if(!L.some(o=>o.at===r.at)) L.push(r); });
+    WORK=S.forms.filter(r=>r.type==='work'&&!r.reply&&r.staff&&r.at).filter(r=>{ const k=r.staff+'|'+r.shift+'|'+r.at; if(seen.has(k)) return false; seen.add(k); return true; });
     REV={}; S.forms.filter(r=>r.type==='workreview'&&r.ref).sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(r=>{ const o=REV[r.ref], L=OLDRV[r.ref]=OLDRV[r.ref]||[]; if(o&&o._id&&!L.includes(String(o._id))) L.push(String(o._id)); REV[r.ref]=r; });
     S.workRecs=WORK; S.forms=S.forms.filter(r=>r.type!=='work'&&r.type!=='workreview'); }
   _renderAll.apply(this,arguments); injectBoss(); wkBoss();
