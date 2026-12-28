@@ -1,4 +1,4 @@
-/* msg.js v15 */
+/* msg.js v17 */
 /* =====================================================================
    💬 MESSAGES & REQUEST REPLIES — A&J Kampot Hub
    - Boss page:  tab "💬 សារ & សំណើ" inside #boss
@@ -138,22 +138,29 @@ function ackBox(m){ const id=esc(m.id);
   if(ackedHere(m.id)) return `<div class="mg-req" style="background:var(--okbg)">✅ <b>អ្នកបានស៊ីញ៉េទទួលយករួចហើយ</b>${ackCfg()[m.id]?' · '+esc(when(ackCfg()[m.id])):''}</div>`;
   return `<div class="mg-req" style="background:#fff;border:1.5px solid var(--line)"><b>✍️ ស៊ីញ៉េទទួលយក</b>
   <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:15px;cursor:pointer"><input type="checkbox" id="mgAckOk_${id}" style="width:auto;margin:3px 0 0">ខ្ញុំបានអាន បានយល់ និងយល់ព្រម តាមសេចក្ដីសម្រេចខាងលើ${m.pay==='cut'||m.charge?' (រួមទាំងការកាត់ប្រាក់ខែ / ពិន័យ)':''}។</label>
-  <div class="sigwrap"><canvas id="mgSig_${id}"></canvas><div class="ph">✍️ ស៊ីញ៉េនៅទីនេះ</div></div>
+  ${askBox(m)}<div class="sigwrap"><canvas id="mgSig_${id}"></canvas><div class="ph">✍️ ស៊ីញ៉េនៅទីនេះ</div></div>
   <div class="mg-act"><button class="btn alt sm" onclick="sigClear('mgSig_${id}')">លុបហត្ថលេខា</button><button class="btn" style="background:var(--ok);border-color:var(--ok)" id="mgAckBtn_${id}" onclick="mgAck('${id}')">✅ ស៊ីញ៉េ & ផ្ញើទៅមេ</button></div></div>`; }
-function ackDone(a){ return `<div class="mg-req" style="background:var(--okbg)">✍️ <b>${esc(a.name||'')} បានស៊ីញ៉េទទួលយក</b> · ${esc(when(a.ciAt||a.at||''))}${typeof pImg==='function'&&a.sig?`<div style="max-width:220px;margin-top:4px;background:#fff;border-radius:8px">${pImg(a.sig)}</div>`:''}</div>`; }
+/* 📝 a company letter can ask for more than a signature: m.ask={opt:[choices the staff member picks from],why:'question answered in their own words'} */
+const askOf=m=>m.ask&&typeof m.ask==='object'?{opt:Array.isArray(m.ask.opt)?m.ask.opt.map(String):[],why:String(m.ask.why||'')}:{opt:[],why:''};
+function askBox(m){ const id=esc(m.id), q=askOf(m);
+  return (q.opt.length?`<div style="margin:10px 0"><b>សូមជ្រើសរើសមួយដោយខ្លួនឯង *</b>${q.opt.map((o,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;cursor:pointer"><input type="radio" name="mgOpt_${id}" value="${i}" style="width:auto;margin:5px 0 0"><span>${esc(o)}</span></label>`).join('')}</div>`:'')
+    +(q.why?`<label style="display:block;margin:10px 0"><b>${esc(q.why)} *</b><textarea id="mgWhy_${id}" rows="3" maxlength="600"></textarea></label>`:''); }
+function ackDone(a){ return `<div class="mg-req" style="background:var(--okbg)">✍️ <b>${esc(a.name||'')} បានស៊ីញ៉េទទួលយក</b> · ${esc(when(a.ciAt||a.at||''))}${a.choice?`<div>☑️ ${esc(a.choice)}</div>`:''}${a.why?`<div style="white-space:pre-line">✍️ ${esc(a.why)}</div>`:''}${typeof pImg==='function'&&a.sig?`<div style="max-width:220px;margin-top:4px;background:#fff;border-radius:8px">${pImg(a.sig)}</div>`:''}</div>`; }
 function initAckPads(){ document.querySelectorAll('canvas[id^="mgSig_"]').forEach(c=>{ if(c._mg) return; c._mg=1; try{ initSig(c.id); sigResize(c.id); }catch(e){} }); }
 window.mgAck=async id=>{ const m=msgs().find(x=>x.id===id); if(!m) return;
   if(!($('mgAckOk_'+id)||{}).checked) return alert('សូមធីក «ខ្ញុំបានអាន បានយល់ និងយល់ព្រម» ជាមុនសិន');
+  const q=askOf(m), on=document.querySelector(`input[name="mgOpt_${id}"]:checked`), choice=on?q.opt[+on.value]||'':'', why=(($('mgWhy_'+id)||{}).value||'').trim();
+  if(q.opt.length&&!choice) return alert('សូមជ្រើសរើសមួយ'); if(q.why&&!why){ $('mgWhy_'+id).focus(); return alert('សូមសរសេរមូលហេតុ'); }
   const sig=sigData('mgSig_'+id); if(!sig) return alert('សូមស៊ីញ៉េក្នុងប្រអប់ហត្ថលេខា');
   const b=$('mgAckBtn_'+id); if(b){ b.disabled=true; b.textContent='⏳ កំពុងផ្ញើ…'; }
   const now=new Date(), p=pp(now);
   const data={type:'msgack',msgId:m.id,ref:m.ref||'',name:canon(m.who),who:m.who||'',decision:m.cat||'',pay:m.pay||'',cut:m.cut||'',charge:m.charge||'',
-    text:'ខ្ញុំបានអាន បានយល់ និងយល់ព្រម',msg:String(m.m||'').slice(0,300),sig,date:p.date,time:p.time,at:now.toISOString(),ci:p.date,ciAt:now.toISOString(),device:typeof device==='function'?device():''};
+    text:'ខ្ញុំបានអាន បានយល់ និងយល់ព្រម',msg:String(m.m||'').slice(0,m.ask?MAX_TXT:300),...(choice?{choice}:{}),...(why?{why}:{}),sig,date:p.date,time:p.time,at:now.toISOString(),ci:p.date,ciAt:now.toISOString(),device:typeof device==='function'?device():''};
   try{ await api('submit',{type:'msgack',data,clientId:'ack-'+m.id+'-'+Date.now().toString(36),key:deviceKey()||bossKey()});
     jset(LS_ACK,[...(jget(LS_ACK,[])||[]),m.id].slice(-100)); alert('✅ បានស៊ីញ៉េទទួលយក — មេនឹងឃើញ'); drawStaff(); }
   catch(e){ alert('ផ្ញើមិនបាន៖ '+e.message+'\nសូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្ដងទៀត'); if(b){ b.disabled=false; b.textContent='✅ ស៊ីញ៉េ & ផ្ញើទៅមេ'; } } };
 DEFS.msgack={icon:'✍️',short:'ទទួលយកសារ',title:'Message Acknowledgment',full:'ការទទួលយកសារពីមេ / Message Acknowledgment',
-  sections:[{h:'ការទទួលយក / Acknowledgment',fields:[{k:'name',l:'ឈ្មោះ / Name'},{k:'date',l:'ថ្ងៃ / Date',t:'date'},{k:'time',l:'ម៉ោង / Time'},{k:'cut',l:'កាត់ប្រាក់ខែ / Salary deduction'},{k:'msg',l:'សារ / Message',t:'textarea',full:1},{k:'text',l:'សេចក្ដីបញ្ជាក់ / Statement',full:1}]}],
+  sections:[{h:'ការទទួលយក / Acknowledgment',fields:[{k:'name',l:'ឈ្មោះ / Name'},{k:'date',l:'ថ្ងៃ / Date',t:'date'},{k:'time',l:'ម៉ោង / Time'},{k:'cut',l:'កាត់ប្រាក់ខែ / Salary deduction'},{k:'msg',l:'សារ / Message',t:'textarea',full:1},{k:'choice',l:'ជម្រើសរបស់បុគ្គលិក / Staff choice',full:1},{k:'why',l:'មូលហេតុរបស់បុគ្គលិក / Staff explanation',t:'textarea',full:1},{k:'text',l:'សេចក្ដីបញ្ជាក់ / Statement',full:1}]}],
   sigs:[{k:'sig',l:'ហត្ថលេខាទទួលយក / Acknowledgment Signature'}],
   date:r=>r.date||'',room:()=>'',name:r=>r.name||'',idn:()=>'',extra:r=>'✍️ '+(r.text||'')};
 
