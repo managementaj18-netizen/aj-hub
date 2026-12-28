@@ -20,9 +20,9 @@
 <script src="precheck.js?v=5" defer></script>
 <script src="attend.js?v=12" defer></script>
 <script src="work.js?v=47" defer></script>
-<script src="msg.js?v=15" defer></script>
+<script src="msg.js?v=16" defer></script>
 <script src="rules.js?v=4" defer></script>
-<script src="weekly.js?v=1" defer></script>
+<script src="weekly.js?v=2" defer></script>
 <script src="payrep.js?v=4" defer></script>
 <script src="home.js?v=1" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -732,6 +732,40 @@ const DEFS = {
     onRender:()=>{ const h=G.host.querySelector('h2'); if(h) h.insertAdjacentHTML('beforebegin',`<div class="alert" style="margin-top:10px;border:1.5px solid var(--bad);background:#fbeeed;border-radius:10px;padding:10px 12px"><b>⚠️ សេចក្ដីជូនដំណឹងពីក្រុមហ៊ុន</b><p style="margin:6px 0 0">${esc(DEFS.guard.text[0])}</p><p style="margin:6px 0 0">${esc(DEFS.guard.text[1])}</p></div>`); },
     date:r=>r.nightDate, room:()=>'', name:r=>r.name, idn:r=>lbl(r.shift||''), extra:r=>lbl(r.shift||'')+' · '+fmtD(r.nightDate)
   },
+  compmiss: {
+    icon:'📝', short:'ខកខាន ID ភ្ញៀវរួម', title:'លិខិតទទួលខុសត្រូវរបស់បុគ្គលិក', full:'លិខិតទទួលខុសត្រូវរបស់បុគ្គលិក — ករណីមិនបានយកឯកសារភ្ញៀវរួម / Staff Responsibility Letter',
+    sections:[
+      {h:'១. បុគ្គលិក / Staff', fields:[
+        {k:'name',l:'ឈ្មោះបុគ្គលិក / Staff name',req:1},
+        {k:'shift',l:'វេន / Shift',t:'select',opts:['វេនព្រឹក','វេនថ្ងៃ / ល្ងាច','វេនយប់ ១','វេនយប់ ២','វេនយប់ ៣'],req:1},
+        {k:'incDate',l:'ថ្ងៃកើតហេតុ / Date',t:'date',def:'today',req:1},
+        {k:'incTime',l:'ម៉ោងភ្ញៀវរួមចូល / Time in',t:'time',req:1}]},
+      {h:'២. បន្ទប់ និងភ្ញៀវ / Room and guest', fields:[
+        {k:'room',l:'លេខបន្ទប់ / Room No.',req:1},
+        {k:'guestName',l:'ឈ្មោះភ្ញៀវកក់បន្ទប់ / Registered guest',req:1},
+        {k:'compCount',l:'ចំនួនភ្ញៀវរួម / Companions',t:'number',req:1},
+        {k:'outTime',l:'ម៉ោងភ្ញៀវរួមចេញ (បើដឹង) / Time out',t:'time'},
+        {k:'known',l:'អ្វីដែលដឹងអំពីភ្ញៀវរួម (ឈ្មោះ លេខទូរស័ព្ទ យានជំនិះ…) — បើមិនដឹង សរសេរ «មិនដឹង»',t:'textarea',full:1,req:1}]},
+      {h:'៣. អ្វីដែលមិនបានធ្វើ / What was missed', fields:[
+        {k:'missed',l:'ចុចធីកអ្វីដែលខ្វះ *',t:'checks',full:1,req:1,opts:['មិនបានសុំមើល ឬថតអត្តសញ្ញាណប័ណ្ណ / លិខិតឆ្លងដែន','មិនបានឱ្យបំពេញទម្រង់ភ្ញៀវរួម','មិនបានឱ្យភ្ញៀវរួមស៊ីញ៉េ','មិនបានយកលេខទូរស័ព្ទ']},
+        {k:'why',l:'មូលហេតុ / Reason',t:'select',opts:['ភ្លេច','រវល់ការងារផ្សេង','មិនបានឃើញភ្ញៀវរួមចូល','ភ្ញៀវមិនព្រមឱ្យ','ផ្សេងៗ'],req:1},
+        {k:'told',l:'បានប្រាប់ប្រធានក្រុម ឬថ្នាក់លើទេ?',t:'select',opts:['បានប្រាប់ភ្លាម','ប្រាប់ក្រោយមក','មិនបានប្រាប់'],req:1},
+        {k:'whyText',l:'សូមពន្យល់ឱ្យច្បាស់ថាមានអ្វីកើតឡើង / Explain',t:'textarea',full:1,req:1},
+        {k:'fixed',l:'ឥឡូវនេះបានយកឯកសារវិញហើយឬនៅ?',t:'select',full:1,opts:['បានយកគ្រប់ហើយ','ភ្ញៀវរួមនៅក្នុងបន្ទប់ នឹងទៅយកភ្លាម','ភ្ញៀវរួមចេញទៅហើយ យកមិនបាន','ភ្ញៀវមិនព្រមឱ្យ'],req:1}]}],
+    textTitle:'៤. សេចក្ដីទទួលខុសត្រូវ / Statement',
+    text:['១. ខ្ញុំដឹងថា ក្រុមហ៊ុនអនុវត្តតាមគោលការណ៍របស់អាជ្ញាធរ ហើយតម្រូវឱ្យបុគ្គលិកសុំឯកសារពីភ្ញៀវរួម ឬដៃគូរបស់ភ្ញៀវ គ្រប់រូប គ្រប់ពេល ទាំងថ្ងៃ ទាំងយប់ មុនពេលឡើងបន្ទប់៖ មើល និងថតអត្តសញ្ញាណប័ណ្ណ ឬលិខិតឆ្លងដែន (ដើម្បីដឹងអត្តសញ្ញាណ និងអាយុ) យកលេខទូរស័ព្ទ និងឱ្យគាត់បំពេញ ហើយស៊ីញ៉េទម្រង់ភ្ញៀវរួម។',
+      '២. ខ្ញុំទទួលស្គាល់ថា ក្នុងករណីខាងលើ ខ្ញុំមិនបានអនុវត្តតាមគោលការណ៍នេះ ហើយខ្ញុំទទួលខុសត្រូវចំពោះកំហុសក្នុងការងាររបស់ខ្ញុំ។',
+      '៣. ដោយសារខ្ញុំមិនបានយកឯកសារ ក្រុមហ៊ុនគ្មានអ្វីសម្រាប់យោងទេ។ ដូច្នេះ ប្រសិនបើមានបញ្ហាកើតឡើងពាក់ព័ន្ធនឹងភ្ញៀវ ឬភ្ញៀវរួមខាងលើ ខ្ញុំត្រូវចូលខ្លួនបកស្រាយការពិតជូនអាជ្ញាធរមានសមត្ថកិច្ចដោយខ្លួនឯង អំពីអ្វីដែលខ្ញុំបានឃើញ បានដឹង និងមូលហេតុដែលខ្ញុំមិនបានយកឯកសារ។',
+      '៤. ប្រសិនបើភ្ញៀវរួមនៅក្នុងសណ្ឋាគារ ខ្ញុំនឹងទៅសុំឯកសារឱ្យបានគ្រប់ភ្លាម។ បើភ្ញៀវមិនព្រម ខ្ញុំនឹងរាយការណ៍ទៅប្រធានក្រុម ឬថ្នាក់លើភ្លាម។',
+      '៥. ខ្ញុំសន្យាមិនឱ្យកើតឡើងម្ដងទៀត ហើយយល់ថាក្រុមហ៊ុននឹងពិចារណាតាម «ច្បាប់ការងារ» របស់ក្រុមហ៊ុន។',
+      'បញ្ជាក់៖ លិខិតនេះកត់ត្រាកំហុសក្នុងការងារ និងការពិតដែលបុគ្គលិកដឹង។ វាមិនមានន័យថាបុគ្គលិកទទួលខុសត្រូវជំនួសអំពើរបស់ភ្ញៀវ ឬភ្ញៀវរួមទេ។'],
+    agree:'ខ្ញុំបានអាន និងយល់ច្បាស់។ ព័ត៌មានខាងលើពិតប្រាកដ ហើយខ្ញុំស៊ីញ៉េដោយស្ម័គ្រចិត្ត',
+    sigs:[{k:'sig',l:'ហត្ថលេខាបុគ្គលិក / Staff Signature',req:1},{k:'leadSig',l:'ហត្ថលេខាប្រធានក្រុម ឬសាក្សី (បើមាន) / Team leader or witness'}],
+    onRender:()=>{ const fill=()=>{ const i=$('g_name'), c=window.ajCfg&&ajCfg.get&&ajCfg.get(), n=((c&&c.staff)||[]).map(x=>x.name).filter(Boolean); if(G.type!=='compmiss'||!i||!n.length||$('dl_staff')) return; i.setAttribute('list','dl_staff'); i.insertAdjacentHTML('afterend','<datalist id="dl_staff">'+n.map(x=>`<option value="${esc(x)}">`).join('')+'</datalist>'); };
+      const pol=G.host.querySelector('.policy'); if(pol){ pol.style.maxHeight='none'; pol.style.overflow='visible'; } /* the whole statement is visible before signing */
+      const go=()=>{ fill(); if(window.ajCfg&&ajCfg.load) Promise.resolve(ajCfg.load(deviceKey()||bossKey())).then(fill).catch(()=>{}); }; window.ajCfg?go():setTimeout(go,800); }, /* staff names to tap; typing still works offline */
+    date:r=>r.incDate, room:r=>r.room, name:r=>r.name, idn:r=>lbl(r.shift||''), extra:r=>'ភ្ញៀវ៖ '+(r.guestName||'')+' · '+(r.why||'')
+  },
   luggage: {
     icon:'🧳', short:'ផ្ញើឥវ៉ាន់', title:'Luggage Storage', full:'ទំហំផ្ទុកទំនិញ / Luggage Storage Form',
     sections:[
@@ -870,8 +904,8 @@ const DEFS = {
 };
 const CHECKIN_META = {icon:'✍️', short:'ឆែកអ៊ីន', title:'Guest Check-in', full:'Guest Registration & Declaration'};
 const TABLET_TYPES = ['booking','checkin','arrival','companion','guarantee','cancel','luggage','service','leave','stock','drinks'];
-const LIST_TYPES = [...TABLET_TYPES,'guard']; /* boss list/filter only — 🛡️ guard report is opened by staff from «💬 សារពីមេ», never a locked tablet form */
-const QR_TYPES = [...TABLET_TYPES,'hk','scan','decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
+const LIST_TYPES = [...TABLET_TYPES,'guard','compmiss']; /* boss list/filter only — 🛡️ guard report is opened by staff from «💬 សារពីមេ», never a locked tablet form */
+const QR_TYPES = [...TABLET_TYPES,'compmiss','hk','scan','decl','view','payroll']; // payroll QR opens the boss page (password) straight on a new slip
 const qrHash = t => t==='payroll'?'#payroll':t==='view'?'#view':t==='hk'?'#hk':'#f/'+t;
 const HK_META = {icon:'🧹', short:'អ្នកសម្អាត', title:'Housekeeping · Room cleaning', full:'Housekeeping (អ្នកសម្អាត)'};
 const DECL_URL = 'https://aj-guest-declaration-23-08-26.netlify.app/';
@@ -1022,7 +1056,7 @@ function route(){
   const h=location.hash.replace('#',''); clearTimeout(window._rt);
   ['vHome','vTablet','vForm','vBoss','vStaff','vLock','vView'].forEach(v=>$(v).classList.add('hide'));
   const T=TAB(); $('lockBtn').classList.toggle('hide',!T);
-  if(T&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/rules'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
+  if(T&&!unlocked()&&h!=='boss'&&h!=='payroll'&&h!=='view'&&h!=='hk'&&h!=='f/attend'&&h!=='f/work'&&h!=='f/msg'&&h!=='f/leave'&&h!=='f/guard'&&h!=='f/compmiss'&&h!=='f/rules'&&h!=='f/'+T.form&&!(T.form==='checkin'&&h==='tablet')&&!(PAIR.includes(T.form)&&['f/booking','f/checkin','tablet'].includes(h))){ history.replaceState(null,'','#f/'+T.form); return route(); }
   const ft=h==='tablet'?'checkin':(h.startsWith('f/')?h.slice(2):'');
   if(ft&&(ft==='checkin'||(DEFS[ft]&&!DEFS[ft].bossOnly))&&!deviceKey()) return tabletSetup(ft);
   if(h==='tablet'||h==='f/checkin'){ $('vTablet').classList.remove('hide'); initTabletCommon(); const first=!ciInit; initCheckin(); applyPrefill('checkin'); flowSwitch('checkin');
@@ -1446,7 +1480,7 @@ function gCollectNumbersOnly(){const r={};for(const f of allFields(G.type)){if(f
 async function submitGeneric(){
   if(G.type==='arrival') return arrSaveDraft();
   const d=DEFS[G.type];
-  for(const f of allFields(G.type)) if(f.req && !$('g_'+f.k).value.trim()) return alert('សូមបំពេញ / Please fill: '+lbl(f.l));
+  for(const f of allFields(G.type)) if(f.req && !(f.t==='checks'?$('g_'+f.k).querySelector('input:checked'):$('g_'+f.k).value.trim())) return alert('សូមបំពេញ / Please fill: '+lbl(f.l));
   if($('g_item')&&$('g_item').value===NEW_ITEM&&!$('g_newItem').value.trim()) return alert('សូមវាយឈ្មោះមុខទំនិញថ្មី / Please type the new item name');
   if(d.agree && !$('g_agree').checked) return alert('សូមធីកយល់ព្រម / Please tick to agree');
   for(const s of d.sigs) if(s.req && !sigs['gs_'+s.k]?.dirty) return alert('សូមស៊ីញ៉េ / Please sign: '+lbl(s.l));
@@ -2380,6 +2414,7 @@ function renderLauncher(){
     ['🧳','ផ្ញើឥវ៉ាន់',`${cnt('luggage')} ខែនេះ`,"$('ciT').value='luggage';renderForms();showTab('forms')"],
     ['🛎️','សេវាកម្មភ្ញៀវ',`${cnt('service')} ខែនេះ`,"$('ciT').value='service';renderForms();showTab('forms')"],
     ['📄','សំណើច្បាប់',`${cnt('leave')} ខែនេះ`,"$('ciT').value='leave';renderForms();showTab('forms')"],
+    ['📝','ខកខាន ID ភ្ញៀវរួម',`${cnt('compmiss')} ខែនេះ`,"$('ciT').value='compmiss';renderForms();showTab('forms')"],
     ['🛡️','យាមខាងក្រៅ',`${cnt('guard')} ខែនេះ`,"$('ciT').value='guard';renderForms();showTab('forms')"],
     ['📦','ស្តុក & ភេសជ្ជៈ',`${stockLevels('stock').filter(o=>o.min&&o.qty<=o.min).length} ជិតអស់`,"showTab('stock')"],
     ['🖨','Inhouse Report','បោះពុម្ពថ្ងៃនេះ',"$('day').value=todayStr();openInhouse()"],
@@ -2398,7 +2433,7 @@ function renderLauncher(){
 }
 
 /* Opening a QR / link (#f/<form>) on a page load switches this tablet to that form, so every QR works on any device */
-(function(){ const h=location.hash.replace('#',''); const T=TAB(); if(T&&h.startsWith('f/')){ const f=h.slice(2); if(f!==T.form&&f!=='guard'&&(f==='checkin'||(DEFS[f]&&!DEFS[f].bossOnly))) setTAB(Object.assign({},T,{form:f,at:new Date().toISOString()})); } })();
+(function(){ const h=location.hash.replace('#',''); const T=TAB(); if(T&&h.startsWith('f/')){ const f=h.slice(2); if(f!==T.form&&f!=='guard'&&f!=='compmiss'&&(f==='checkin'||(DEFS[f]&&!DEFS[f].bossOnly))) setTAB(Object.assign({},T,{form:f,at:new Date().toISOString()})); } })();
 /* ---------- Booking list on the tablet: waiting / checked-in ---------- */
 let BKL={f:'reserved',q:'',list:[]};
 function bklDate(d){ if(!d) return ''; const p=String(d).slice(0,10).split('-'); return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(d); }

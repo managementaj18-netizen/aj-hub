@@ -15,7 +15,7 @@ if(typeof DEFS==='undefined'||typeof S==='undefined') return;
 const LS_SENT='ajhub_weekly_sent';
 const PART={req:10,checkin:5,guest:8};
 const CATS=[
-  {k:'req',n:'① សំណើបុគ្គលិក',en:'Staff Requests',types:['leave']},
+  {k:'req',n:'① សំណើបុគ្គលិក',en:'Staff Requests',types:['leave','compmiss']},
   {k:'checkin',n:'② ហ្វម Check-in',en:'Check-in Forms',types:['checkin']},
   {k:'guest',n:'③ ហ្វមភ្ញៀវផ្សេងៗ',en:'Booking · Cancellation · Other guest forms',types:['booking','cancel','luggage','service','arrival','companion','guarantee','decl']}];
 const jget=(k,d)=>{try{const v=JSON.parse(ls.get(k)||'null');return v==null?d:v}catch(e){return d}};

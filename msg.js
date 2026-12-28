@@ -182,7 +182,8 @@ function drawStaff(){ const box=$('mgMain'); if(!box) return;
     ${(()=>{ const A=msgs().filter(isAll), card=m=>msgCard(m,!seenAny(m.id)), fresh=m=>Date.now()-Date.parse(m.at)<FRESH_DAYS*864e5, O=A.filter(m=>!fresh(m));
       const h=A.filter(fresh).map(card).join('')+(O.length?`<details id="mgOld" style="margin:10px 0"><summary class="muted" style="cursor:pointer;padding:8px 0">🗂 សារចាស់ៗ (${O.length})</summary>${O.map(card).join('')}</details>`:''); markSeen('all',A.map(m=>m.id)); return h; })()}
     <p class="muted" style="font-size:13px">📄 ចង់ស្នើសុំច្បាប់ / ប្ដូរវេន / ឈប់? → <a href="#f/leave">បំពេញ «លិខិតស្នើសុំ»</a> ហើយត្រឡប់មកទីនេះដើម្បីមើលចម្លើយពីមេ (ក្នុងផ្នែករបស់អ្នក)។</p>
-    <p style="font-size:14px;margin:8px 0;padding:8px 10px;border:1.5px solid var(--bad);border-radius:10px;background:#fbeeed">🛡️ <b>វេនយប់ ២ និងវេនយប់ ៣៖</b> <a href="#f/guard">បំពេញ «របាយការណ៍យាមខាងក្រៅ»</a> ចុចធីក ឆ្លើយ ហើយស៊ីញ៉េ → ផ្ញើទៅមេ</p>`;
+    <p style="font-size:14px;margin:8px 0;padding:8px 10px;border:1.5px solid var(--bad);border-radius:10px;background:#fbeeed">🛡️ <b>វេនយប់ ២ និងវេនយប់ ៣៖</b> <a href="#f/guard">បំពេញ «របាយការណ៍យាមខាងក្រៅ»</a> ចុចធីក ឆ្លើយ ហើយស៊ីញ៉េ → ផ្ញើទៅមេ</p>
+    <p style="font-size:14px;margin:8px 0;padding:8px 10px;border:1.5px solid var(--bad);border-radius:10px;background:#fbeeed">📝 <b>មិនបានយក ID ភ្ញៀវរួម?</b> <a href="#f/compmiss">បំពេញ «លិខិតទទួលខុសត្រូវរបស់បុគ្គលិក»</a> ហើយស៊ីញ៉េ → ផ្ញើទៅមេ</p>`;
     return; }
   const g=grpByKey(ME); if(!g){ ME=''; return drawStaff(); }
   const S={has:id=>seenSet(ME).has(id)||seenAny(id)}, L=msgs().filter(m=>forMe(m,ME));
