@@ -66,6 +66,7 @@ function wkPaper(r){ const rv=REV[r._id]||null; const T=Array.isArray(r.tasks)?r
   ${r.issues&&r.issues.length?pF('Problems / បញ្ហា',r.issues.join(', '),true):''}
   <table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:12px"><tr><th ${td}>#</th><th ${td}>ការងារ / Task</th><th ${td}>Staff</th>${rv?`<th ${td}>Boss</th>`:''}</tr>${rows}</table>
   ${r.notes?pF('Notes / ចំណាំ',r.notes,true):''}${rv&&rv.comment?pF('Boss comment / សារពីមេ',rv.comment,true):''}</div>
+  ${(P=>P.length?`<div class="pbody"><h4>PHOTOS · រូបថត</h4><div class="photos2">${P.map(([v,c])=>`<figure class="avoid">${pImg(v)}<figcaption>${esc(c)}</figcaption></figure>`).join('')}</div></div>`:'')(photosOf(r))}
   <div class="sigrow avoid">${pCell('Staff / ឈ្មោះ',`<div class="ln">${esc(r.staff||'')}</div>`)}${pCell('Signature / ហត្ថលេខា',`<div class="sigbox">${pImg(r.sig)}</div>`)}${pCell('Date / ថ្ងៃទី',`<div class="ln">${esc(dmy(r.date))}</div>`)}</div>
   <div class="foot">A&amp;J Kampot Boutique · ${esc(r.at?new Date(r.at).toLocaleString('en-GB'):'')} ${r._id?'· '+esc(r._id):''}</div></div>`; }
 if(!TABLET_TYPES.includes('work')) TABLET_TYPES.push('work');
@@ -87,6 +88,8 @@ const css=document.createElement('style'); css.textContent=`
 .wk-row input.wk-note{margin-top:8px}
 .wk-row.miss{border-color:var(--bad)}
 .rc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}.rc-g button{min-height:50px;font:inherit;font-size:18px;font-weight:700;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}.rc-g button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.rc-ph{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.rc-p{position:relative;width:104px;height:104px}.rc-p img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.rc-p button{position:absolute;top:-6px;right:-6px;width:36px;height:36px;border-radius:50%;border:2px solid #fff;background:var(--bad);color:#fff;font-size:16px;cursor:pointer}
+.rc-add{width:104px;height:104px;margin:0;border:2px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:#fff}.rc-add input{position:absolute;opacity:0;width:1px;height:1px}
 .rc-i{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}.rc-i button{min-height:46px;padding:8px 12px;font:inherit;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}.rc-i button.on{background:var(--badbg);border-color:var(--bad);color:var(--bad);font-weight:700}
 .wk-fb{border-left:5px solid var(--warn);background:var(--warnbg);border-radius:12px;padding:10px 12px;margin:8px 0}
 .wk-fb.seen{opacity:.7}.wk-fb ul{margin:6px 0 0;padding-left:20px}
@@ -282,15 +285,15 @@ const rcSel=()=>Object.keys(RC).sort();
 function rcDraw(focus){ const el=$('wk_rc'); if(!el) return; const F={}; RC_ROOMS().forEach(r=>(F[r[0]]=F[r[0]]||[]).push(r));
   const b=(r,k,v,t)=>`<button type="button" id="rc${r}${k}${v}" class="${RC[r][k]===v?'on':''}" data-v="${v==='x'||k==='g'?'na':v}" aria-pressed="${RC[r][k]===v}" onclick="rcSet('${r}','${k}','${v}')">${t}</button>`;
   el.innerHTML=`<h3>🚪 ចុចបន្ទប់ដែលអ្នកបានឆែក *</h3><div class="note">ចុចតែបន្ទប់ដែលអ្នកបានទៅមើលពិតប្រាកដ។ សរសេរតាមអ្វីដែលអ្នកឃើញផ្ទាល់ភ្នែក។</div>${Object.keys(F).map(f=>`<div style="margin:10px 0 4px;font-weight:700">ជាន់ទី ${esc(f)}</div><div class="rc-g">${F[f].map(r=>`<button type="button" id="rcr${r}" class="${RC[r]?'on':''}" aria-pressed="${!!RC[r]}" onclick="rcRoom('${r}')">${r}</button>`).join('')}</div>`).join('')}
-  ${rcSel().map(r=>{ const o=RC[r]; return `<div class="wk-row" id="rcc${r}" style="margin-top:12px"><div class="wk-t" style="font-size:19px">បន្ទប់ ${r}</div><div class="wk-b" style="grid-template-columns:repeat(2,1fr)">${b(r,'g','y','🧑 មានភ្ញៀវ')}${b(r,'g','n','គ្មានភ្ញៀវ')}</div><div class="wk-b" style="margin-top:8px">${b(r,'v','y','✔ គ្មានបញ្ហា')}${b(r,'v','n','⚠️ មានបញ្ហា')}${b(r,'v','x','មិនបានចូល')}</div>${o.v==='n'?`<div class="rc-i">${ROOM_ISSUES.map((x,i)=>`<button type="button" id="rci${r}_${i}" class="${o.is.includes(i)?'on':''}" aria-pressed="${o.is.includes(i)}" onclick="rcIss('${r}',${i})">${esc(x)}</button>`).join('')}</div><input id="rct${r}" maxlength="100" placeholder="សរសេរបន្ថែម (បើមាន)" value="${esc(o.t)}" oninput="rcTxt('${r}',this.value)">`:''}</div>`; }).join('')}`;
+  ${rcSel().map(r=>{ const o=RC[r]; return `<div class="wk-row" id="rcc${r}" style="margin-top:12px"><div class="wk-t" style="font-size:19px">បន្ទប់ ${r}</div><div class="wk-b" style="grid-template-columns:repeat(2,1fr)">${b(r,'g','y','🧑 មានភ្ញៀវ')}${b(r,'g','n','គ្មានភ្ញៀវ')}</div><div class="wk-b" style="margin-top:8px">${b(r,'v','y','✔ គ្មានបញ្ហា')}${b(r,'v','n','⚠️ មានបញ្ហា')}${b(r,'v','x','មិនបានចូល')}</div>${o.v==='n'?`<div class="rc-i">${ROOM_ISSUES.map((x,i)=>`<button type="button" id="rci${r}_${i}" class="${o.is.includes(i)?'on':''}" aria-pressed="${o.is.includes(i)}" onclick="rcIss('${r}',${i})">${esc(x)}</button>`).join('')}</div><input id="rct${r}" maxlength="100" placeholder="សរសេរបន្ថែម (បើមាន)" value="${esc(o.t)}" oninput="rcTxt('${r}',this.value)">`:''}${rcPhotos(r)}</div>`; }).join('')}`;
   if(focus&&$(focus)) $(focus).focus({preventScroll:true}); }
-window.rcRoom=r=>{ if(RC[r]){ const o=RC[r]; if((o.is.length||o.t)&&!confirm(`លុបចម្លើយបន្ទប់ ${r}?`)) return; delete RC[r]; } else RC[r]={g:'',v:'',is:[],t:''}; rcDraw('rcr'+r); };
+window.rcRoom=r=>{ if(RC[r]){ const o=RC[r]; if((o.is.length||o.t||o.ph.length)&&!confirm(`លុបចម្លើយបន្ទប់ ${r}?`)) return; delete RC[r]; } else RC[r]={g:'',v:'',is:[],t:'',ph:[],np:false}; rcDraw('rcr'+r); };
 window.rcSet=(r,k,v)=>{ RC[r][k]=v; rcDraw('rc'+r+k+v); };
 window.rcIss=(r,i)=>{ const a=RC[r].is, p=a.indexOf(i); if(p<0) a.push(i); else a.splice(p,1); rcDraw('rci'+r+'_'+i); };
 window.rcTxt=(r,v)=>{ RC[r].t=v; };
-const rcBad=()=>{ for(const r of rcSel()){ const o=RC[r]; const m=!o.g?'សូមចុច មានភ្ញៀវ ឬ គ្មានភ្ញៀវ':!o.v?'សូមចុច គ្មានបញ្ហា / មានបញ្ហា / មិនបានចូល':o.v==='n'&&!o.is.length?'សូមជ្រើសបញ្ហា':o.v==='n'&&o.is.includes(ROOM_ISSUES.length-1)&&!o.t.trim()?'សូមសរសេរថាបញ្ហាអ្វី':''; if(m) return [r,m]; } return null; };
-const rcRec=()=>{ const S=rcSel(), rc=S.map(r=>{ const o=RC[r], n=o.v==='n', t=o.t.trim(); return {r,g:o.g,v:o.v,...(n?{is:o.is.slice().sort((a,b)=>a-b).map(i=>ROOM_ISSUES[i]),...(t?{t}:{})}:{})}; }), L=(t,f)=>{ const x=rc.filter(f).map(o=>o.r); return x.length?t+' '+x.join(', '):''; };
-  return {room:S.join('-'),roomStatus:[L('មានភ្ញៀវ',o=>o.g==='y'),L('គ្មានភ្ញៀវ',o=>o.g==='n'),L('មិនបានចូល',o=>o.v==='x')].filter(Boolean).join(' · '),issues:rc.filter(o=>o.v==='n').map(o=>o.r+': '+o.is.join(', ')+(o.t?' ('+o.t+')':'')),rc}; };
+const rcBad=()=>{ for(const r of rcSel()){ const o=RC[r]; const m=!o.g?'សូមចុច មានភ្ញៀវ ឬ គ្មានភ្ញៀវ':!o.v?'សូមចុច គ្មានបញ្ហា / មានបញ្ហា / មិនបានចូល':o.v==='n'&&!o.is.length?'សូមជ្រើសបញ្ហា':o.v==='n'&&o.is.includes(ROOM_ISSUES.length-1)&&!o.t.trim()?'សូមសរសេរថាបញ្ហាអ្វី':o.v==='n'&&!o.ph.length&&!o.np?'សូមថតរូបបញ្ហា (បើថតមិនបាន សូមធីក «ថតរូបមិនបាន»)':''; if(m) return [r,m]; } return null; };
+const rcRec=()=>{ const P={}; let pn=0; const S=rcSel(), rc=S.map(r=>{ const o=RC[r], n=o.v==='n', t=o.t.trim(); return {r,g:o.g,v:o.v,...(n?{is:o.is.slice().sort((a,b)=>a-b).map(i=>ROOM_ISSUES[i]),...(t?{t}:{}),...(o.np&&!o.ph.length?{np:1}:{})}:{}),...(o.v!=='x'&&o.ph.length?{ph:o.ph.map(d=>{ const k='photo'+(++pn); P[k]=d; return k; })}:{})}; }), L=(t,f)=>{ const x=rc.filter(f).map(o=>o.r); return x.length?t+' '+x.join(', '):''; };
+  return {room:S.join('-'),roomStatus:[L('មានភ្ញៀវ',o=>o.g==='y'),L('គ្មានភ្ញៀវ',o=>o.g==='n'),L('មិនបានចូល',o=>o.v==='x')].filter(Boolean).join(' · '),issues:rc.filter(o=>o.v==='n').map(o=>o.r+': '+o.is.join(', ')+(o.t?' ('+o.t+')':'')),rc,...P}; };
 /* 👤 staff tap their name (the list in 🕒 វត្តមាន) instead of typing it, so one person always has one spelling. Nobody is chosen beforehand: tablets are shared.
    Typing stays for a person who is not in the list yet, and when the list could not be loaded. */
 function drawPick(){ const S=staffList(), el=$('wk_pick'); if(!el) return; $('wk_nameL').classList.toggle('hide',S.length>0); if(!S.length){ el.innerHTML=''; return; }
@@ -306,6 +309,21 @@ function fineTags(li){ if(!window.ajFine) return; const got=new Map();
     if(el) el.insertAdjacentHTML('beforeend',`<br><span class="wk-ftag">💵 មិនធ្វើ (គ្មានមូលហេតុ) = ពិន័យ $${f.a.toFixed(2)}</span>`); });
   if(!got.size) return; const sum=[...got.values()].reduce((a,b)=>a+b,0), first=document.querySelector('#wkBody .wk-row,.wk-row');
   if(first) first.insertAdjacentHTML('beforebegin',`<div class="alert warn" style="margin:8px 0">💵 ការងារណាមិនបានធ្វើ ដោយគ្មានមូលហេតុសមស្រប ត្រូវពិន័យតាមតម្លៃក្បែរការងារនោះ (តាម «📜 ច្បាប់ការងារ» សន្លឹកទី ២)។ បើមិនធ្វើទាំងអស់ ពិន័យអតិបរមា <b>$${sum.toFixed(2)}</b> ក្នុងមួយវេន។ ការងារមួយដែលមានច្រើនបន្ទាត់ គិតពិន័យតែម្ដង។</div>`); }
+/* 📷 room photos: kept on the record as photo1, photo2 … (the server puts each one in Google Drive); rc[].ph says which photo belongs to which room */
+const PH_ROOM=3, PH_ALL=12, phCount=()=>rcSel().reduce((n,r)=>n+(RC[r].v==='x'?0:RC[r].ph.length),0);
+function shrinkPhoto(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onerror=()=>{ URL.revokeObjectURL(u); no(new Error('photo')); };
+  im.onload=()=>{ const k=Math.min(1,1100/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.62)); }; im.src=u; }); }
+const rcPhotos=r=>{ const o=RC[r], bad=o.v==='n'; if(!o.v||o.v==='x') return '';
+  return `<div style="margin-top:10px;font-weight:700">📷 រូបថត ${bad?'បញ្ហា *':'(បើមាន)'}</div><div class="rc-ph">${o.ph.map((d,i)=>`<div class="rc-p"><img src="${d}" alt="រូបបន្ទប់ ${r} ទី ${i+1}"><button type="button" aria-label="លុបរូប" onclick="rcPhDel('${r}',${i})">✕</button></div>`).join('')}${o.ph.length<PH_ROOM?`<label class="rc-add" id="rcp${r}" tabindex="-1"><input type="file" accept="image/*" multiple onchange="rcPhAdd('${r}',this)"><span style="font-size:26px">📷</span><span>ថតរូប</span></label>`:''}</div>${bad&&!o.ph.length?`<label class="check" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="rcn${r}" ${o.np?'checked':''} onchange="rcNoPh('${r}',this.checked)" style="width:auto;margin:0"><span>ថតរូបមិនបាន (ឧ. បញ្ហាសំឡេង)</span></label>`:''}`; };
+window.rcPhAdd=async(r,inp)=>{ const F=[...inp.files]; inp.value=''; const o=RC[r]; if(!o) return;
+  for(const f of F){ if(o.ph.length>=PH_ROOM) break; if(phCount()>=PH_ALL){ alert(`រូបពេញហើយ (${PH_ALL} សន្លឹកក្នុងមួយរបាយការណ៍)`); break; }
+    try{ const d=await shrinkPhoto(f); if(o.ph.length<PH_ROOM&&phCount()<PH_ALL){ o.ph.push(d); o.np=false; } }catch(e){ alert('បើករូបនេះមិនបាន — សូមថតម្ដងទៀត'); } }
+  if(RC[r]===o) rcDraw('rcp'+r); };
+window.rcPhDel=(r,i)=>{ RC[r].ph.splice(i,1); rcDraw('rcp'+r); };
+window.rcNoPh=(r,v)=>{ RC[r].np=v; };
+/* photos of a saved report: [[value, caption]] */
+const photosOf=r=>(Array.isArray(r.rc)?r.rc:[]).flatMap(o=>(o.ph||[]).filter(k=>/^photo\d+$/.test(k)&&r[k]).map(k=>[r[k],'បន្ទប់ '+o.r+(o.is?' · '+o.is.join(', '):'')]));
+const noPhotoRooms=r=>(Array.isArray(r.rc)?r.rc:[]).filter(o=>o.np).map(o=>o.r);
 const nmKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9\u1780-\u17ff]/g,'');
 const sameName=(a,b)=>{ const x=nmKey(canon(linkOf(a))), y=nmKey(canon(linkOf(b))); return x.length>=3&&y.length>=3&&(x===y||x.includes(y)||y.includes(x)); };
 window.wkMine=()=>{ const box=$('wk_letters'), li=listById(LIST); if(!box||!li) return; const n=($('wk_name')||{}).value||''; if(!li.room) endNote(li,n.trim());
@@ -340,10 +358,10 @@ window.wkSubmit=async()=>{
   const items={}; T.forEach(x=>{ const a=ANS[x.id]; items[x.id]={v:a.v,...(a.n&&a.v==='n'?{n:String(a.n).trim().slice(0,300)}:{})}; });
   const rec={type:'work',staff:n,list:LIST,listName:titleOf(li),...(RR||{}),...(li.leave&&$('wk_leave').value?{leave:$('wk_leave').value}:{}),date,time:p.time,...(E?{endT:E}:!li.room&&halfOut(n)?{half:true}:{}),at:now.toISOString(),ci:date,ciAt:now.toISOString(),device:device(),tasks:T,items,notes:($('wk_notes').value||'').trim().slice(0,600),sig:sigData('wk_sig')};
   const L=logGet(); L.push({id,staff:n,list:LIST,room,date,time:p.time,sent:false}); jset(LS_LOG,L);
-  const Q=jget(LS_Q,{}); Q[id]=rec; jset(LS_Q,Q);
+  const Q=jget(LS_Q,{}); Q[id]=rec; const kept=jset(LS_Q,Q);
   jset(LS_LAST,n); const me=myNames().filter(x=>x!==n); me.unshift(n); jset(LS_ME,me.slice(0,3));
   { const u=jget(LS_UNL,{})||{}; if(GROUP&&u[GROUP]){ delete u[GROUP]; jset(LS_UNL,u); } }
-  GROUP=null; LIST=null; $('wkMain').innerHTML=`<div class="wk-done">✅ ${esc(n)}<br>បានផ្ញើរបាយការណ៍ម៉ោង ${esc(p.time)}<div style="font-size:15px;font-weight:400;margin-top:8px">អរគុណ!</div></div>`;
+  GROUP=null; LIST=null; $('wkMain').innerHTML=`<div class="wk-done">✅ ${esc(n)}<br>បានផ្ញើរបាយការណ៍ម៉ោង ${esc(p.time)}<div style="font-size:15px;font-weight:400;margin-top:8px">${kept?'អរគុណ!':'⚠️ កុំបិទទំព័រនេះ រហូតឃើញ «☁️ ផ្ញើរួច» ខាងក្រោម'}</div></div>`;
   window.scrollTo(0,0); drawLog(); clearTimeout(doneT); doneT=setTimeout(()=>{ if(!LIST) drawMain(); },3500); wkFlush();
 };
 function drawLog(){
@@ -515,13 +533,14 @@ window.wkReview=i=>{
     <span class="wk-mk" id="wm_${t.id}"><button type="button" data-m="ok" onclick="wkMark('${t.id}','ok')">✔ ត្រឹមត្រូវ</button><button type="button" data-m="bad" onclick="wkMark('${t.id}','bad')">✖ ខុស</button>${(f=>f||(RV.marks[t.id]||{}).f?`<button type="button" data-m="fine" onclick="wkFine('${t.id}')">💵 ពិន័យ ${usd((RV.marks[t.id]||{}).f||f.a)}</button>`:'')(fineOf(r,t))}</span></div>
     <input class="wk-note ${RV.marks[t.id]&&RV.marks[t.id].m==='bad'?'':'hide'}" id="wmn_${t.id}" value="${esc((RV.marks[t.id]||{}).n||'')}" placeholder="មេកត់ពីមូលហេតុ (បើមាន)" oninput="wkMarkNote('${t.id}',this.value)"></div>`; }).join('');
   $('dB').innerHTML=`<div style="max-width:640px"><details class="wk-noprint" style="margin-bottom:8px"><summary>✏️ កែឈ្មោះ / ថ្ងៃ / ម៉ោង របស់របាយការណ៍</summary><div class="fg"><label>ឈ្មោះបុគ្គលិក<input id="we_n" value="${esc(r.staff)}"></label><label>ថ្ងៃទី<input type="date" id="we_d" value="${esc(r.date)}"></label><label>ម៉ោង<input type="time" id="we_t" value="${esc(r.time||'')}"></label></div><button class="btn alt sm" id="we_s" onclick="wkEditSave()">💾 រក្សាទុកការកែ</button></details>${r.room?`<div class="alert ${r.roomStatus==='ត្រូវជួសជុល'||(r.issues||[]).length?'bad':'ok'}">🚪 បន្ទប់ <b>${esc(r.room)}</b> · ${esc(r.roomStatus||'')}${r.issues&&r.issues.length?'<br>⚠️ '+r.issues.map(esc).join(' · '):''}</div>`:''}${r.leave?`<div class="muted">🕒 ម៉ោងចេញពីការងារ ${esc(r.leave)}</div>`:''}${r.notes?`<div class="alert warn">📝 ចំណាំបុគ្គលិក៖ ${esc(r.notes)}</div>`:''}${(RPL[r._id]||[]).map(o=>`<div class="alert warn"><b>✍️ មូលហេតុពីបុគ្គលិក</b> (${esc(fmtD(o.date))} ${esc(o.time)})<div style="white-space:pre-wrap">${esc(o.notes)}</div></div>`).join('')}${rows}
+    ${photosOf(r).length?`<h3>📷 រូបថតបន្ទប់</h3>${imgsHTML(photosOf(r))}`:''}${noPhotoRooms(r).length?`<div class="alert warn">📷 បុគ្គលិកធីកថា ថតរូបមិនបាន៖ ${esc(noPhotoRooms(r).join(', '))}</div>`:''}
     ${r.sig?`<div class="muted" style="margin-top:8px">ហត្ថលេខាបុគ្គលិក</div><img src="${esc(r.sig)}" alt="" style="max-width:260px;background:#fff;border:1px solid var(--line);border-radius:10px">`:''}
     <label style="margin-top:12px">💬 សារទៅបុគ្គលិក (បុគ្គលិកឃើញពេលបើកទំព័រ)<textarea id="wk_cm" rows="3" placeholder="ឧ. សូមសម្អាតបន្ទប់ឲ្យស្អាតជាងនេះ" maxlength="${CM_MAX}">${esc((old&&old.comment)||'')}</textarea></label>
     ${(o=>`<label class="check" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="wk_rem" ${o&&!o.rem&&o.m?'':'checked'} style="width:auto;margin:0"><span>💛 សាររំលឹក — លោតឡើងពេលបុគ្គលិកវាយឈ្មោះ (${REM_DAYS} ថ្ងៃ · មិនមែនលិខិតព្រមាន)</span></label>
     <input id="wk_rnames" value="${esc(((o&&o.names)||[]).join(', '))}" placeholder="ឈ្មោះផ្សេងរបស់គាត់ (បើមាន) — ដាក់សញ្ញាក្បៀស , រវាងឈ្មោះ">`)(fbOf(r.staff).find(x=>x&&x.ref===String(r._id)))}
     <label style="margin-top:8px">🔴 លិខិតព្រមាន (បង្ហាញពណ៌ក្រហមពេលបុគ្គលិកបើក checklist រយៈពេល ${WARN_DAYS} ថ្ងៃ)<select id="wk_warn">${[0,1,2,3].map(v=>`<option value="${v}" ${((old&&old.warn)||0)==v?'selected':''}>${v?'លើកទី '+KH_NUM(v):'— គ្មាន —'}</option>`).join('')}</select></label>
     <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn big" id="wkRvSave" onclick="wkRvSave()">💾 រក្សាទុកការត្រួតពិនិត្យ</button><button class="btn alt" onclick="wkRepPdf(this)">⬇ PDF</button><button class="btn alt" onclick="wkRepDrive(this)">☁️ Drive</button><button class="btn alt" onclick="wkRepPrint()">🖨 បោះពុម្ព</button><button class="btn alt" onclick="wkRepShare()">📤 ផ្ញើបន្ត</button><button class="btn alt" onclick="closeDlg()">បោះបង់</button></div><div id="wkRvMsg" class="muted"></div></div>`;
-  tasksOf(r).forEach(t=>paintMark(t.id)); $('dlg').showModal();
+  tasksOf(r).forEach(t=>paintMark(t.id)); $('dlg').showModal(); if(photosOf(r).length) hydrateImages();
 };
 function paintMark(id){ const w=$('wm_'+id); if(!w) return; const m=(RV.marks[id]||{}).m; w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==='fine'?(RV.marks[id]||{}).f>0:b.dataset.m===m)); const n=$('wmn_'+id); if(n) n.classList.toggle('hide',m!=='bad'); }
 window.wkMark=(id,m)=>{ const o=RV.marks[id]||(RV.marks[id]={}); if(o.m===m) delete RV.marks[id]; else o.m=m; paintMark(id); };
